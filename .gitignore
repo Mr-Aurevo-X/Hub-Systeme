@@ -15,3 +15,9 @@ secrets.json
 installer.token
 backend/tools/winclean_runtime/logs/*
 !backend/tools/winclean_runtime/logs/.gitkeep
+
+# Rapports et journaux d'execution locaux : ne jamais publier
+**/logs/*
+!**/logs/.gitkeep
+*.log
+*.logpath
