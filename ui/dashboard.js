@@ -38,6 +38,10 @@ const ARC_LEN = 141.37;
 
 let metricsUrl = "";
 let tickTimer = null;
+let bbTimer = null;
+let bbLast = null;
+const BB_POLL_MS = 15000;
+const BB_TEMPS = ["cpu", "gpu", "disque", "acpi"];
 let clockTimer = null;
 const hist = { cpu: [], ram: [], gpu: [], netUp: [], netDown: [] };
 let peakDn = 0;
@@ -118,6 +122,13 @@ function metricsMarkup() {
           <small>${esc(t("dashProcs"))}</small>
           <b id="procCount">—</b>
           <em>${esc(t("dashProcsEm"))}</em>
+        </article>
+        <article class="kpi kpi-bb" id="bbCard" hidden>
+          <small><span class="bb-dot" aria-hidden="true"></span>BlackBox</small>
+          <b id="bbState">—</b>
+          <em id="bbIncident"></em>
+          <span class="bb-temps" id="bbTemps" hidden></span>
+          <button type="button" class="hub-btn bb-open" id="bbOpen">${esc(t("bbOpen"))}</button>
         </article>
       </section>
       <section class="bottom-row" aria-label="${esc(t("dashBottomAria"))}">
@@ -442,7 +453,72 @@ async function mountTiles() {
   });
 }
 
+function bbAgo(ms) {
+  const min = Math.max(1, Math.round(ms / 60000));
+  if (min < 60) return t("bbAgoMin", { n: min });
+  const h = Math.round(min / 60);
+  if (h < 48) return t("bbAgoHour", { n: h });
+  return t("bbAgoDay", { n: Math.round(h / 24) });
+}
+
+function renderBlackBox() {
+  const card = el("bbCard");
+  const d = bbLast;
+  if (!card || !d) return;
+  card.hidden = false;
+  card.closest(".mid-row")?.classList.add("has-bb");
+  card.dataset.state = d.recorder;
+  const now = Date.now();
+  let state;
+  if (d.recorder === "recording") state = t("bbRecording");
+  else if (d.recorder === "silent") state = t("bbSilent", { ago: bbAgo(now - (d.lastSample || now)) });
+  else if (d.recorder === "stopped") state = t("bbStopped");
+  else state = d.installed ? t("bbAbsent") : t("bbNotInstalled");
+  el("bbState").textContent = state;
+  const inc = d.lastIncident;
+  el("bbIncident").textContent =
+    d.recorder === "absent" ? "" : inc ? t("bbLastIncident", { kind: t(`bbKind_${inc.kind}`), ago: bbAgo(now - inc.t), n: d.reports }) : t("bbNoIncident");
+  const parts = [];
+  for (const kind of BB_TEMPS) {
+    const values = (d.temps || []).filter((x) => x.kind === kind).map((x) => x.c);
+    if (values.length) parts.push(`${t(`bbTemp_${kind}`)} ${Math.round(Math.max(...values))}°C`);
+  }
+  const temps = el("bbTemps");
+  temps.hidden = d.recorder !== "recording" || parts.length === 0;
+  temps.textContent = parts.join(" · ");
+  const btn = el("bbOpen");
+  btn.disabled = !d.installed;
+  btn.title = d.installed ? "" : t("bbNotFound");
+}
+
+async function tickBlackBox() {
+  const a = api();
+  if (document.hidden || !a || !a.dashboard || !a.dashboard.get_blackbox) return;
+  try {
+    const res = await a.dashboard.get_blackbox();
+    if (res && res.ok) {
+      bbLast = res;
+      renderBlackBox();
+    }
+  } catch {
+    /* bridge busy — next tick */
+  }
+}
+
+async function openBlackBox() {
+  const a = api();
+  if (!a || !a.dashboard || !a.dashboard.open_blackbox) return;
+  const res = await a.dashboard.open_blackbox();
+  const status = el("dashStatus");
+  if (status && (!res || !res.ok)) status.textContent = (res && res.error) || t("bbNotFound");
+}
+
 export function unmount() {
+  if (bbTimer) {
+    clearInterval(bbTimer);
+    bbTimer = null;
+  }
+  bbLast = null;
   if (tickTimer) {
     clearInterval(tickTimer);
     tickTimer = null;
@@ -465,6 +541,9 @@ export async function mount(root) {
   const status = el("dashStatus");
   if (status) status.textContent = t("dashStatus");
   await mountTiles();
+  el("bbOpen")?.addEventListener("click", openBlackBox);
+  void tickBlackBox();
+  bbTimer = setInterval(tickBlackBox, BB_POLL_MS);
   clock();
   clockTimer = setInterval(clock, 1000);
   metricsUrl = await resolveMetricsUrl();

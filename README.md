@@ -31,6 +31,7 @@ Hub **Système** — ménage, mémoire, processus, désinstallation. Une fenêtr
 - Confirmation avant toute action qui change le système
 - Interface FR | EN
 - Accueil en lecture seule (CPU · RAM · GPU · disques)
+- Carte **BlackBox** sur l’Accueil si l’enregistreur de vol est présent : état de l’enregistrement, dernier incident, températures, bouton « Ouvrir BlackBox » (lancé sans les droits admin). Lecture seule de `etat.json` et `blackbox.json`, rien n’est envoyé à BlackBox
 
 ## Sur ton PC
 

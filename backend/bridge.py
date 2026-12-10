@@ -34,6 +34,7 @@ from security import (  # noqa: E402
 from suite_launch import launch_suite_app, resolve_suite_accent, resolve_suite_language  # noqa: E402
 from window_chrome import WindowChromeMixin  # noqa: E402
 import hub_update  # noqa: E402
+import blackbox_card  # noqa: E402
 
 from tools.sysinspect import driver_view as mod_drivers  # noqa: E402
 from tools.sysinspect import event_peek as mod_events  # noqa: E402
@@ -1298,6 +1299,20 @@ $ramUsed = if ($os.TotalVisibleMemorySize) {
 
     def list_modules(self) -> dict:
         return {"ok": True, "modules": self._hub.module_catalog()}
+
+    def get_blackbox(self) -> dict:
+        """Read-only BlackBox status (etat.json + app pointer); nothing is written."""
+        try:
+            return {"ok": True, **blackbox_card.status(int(time.time() * 1000))}
+        except Exception as exc:  # noqa: BLE001
+            return {"ok": False, "error": str(exc)}
+
+    def open_blackbox(self) -> dict:
+        try:
+            blackbox_card.open_app()
+            return {"ok": True}
+        except (OSError, ValueError) as exc:
+            return {"ok": False, "error": str(exc)}
 
 class Api(WindowChromeMixin):
     """Root pywebview.api — namespaces systemclean / processhub / …"""
