@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 Mr-Aurevo-X */
 /* PC Command — Apps in-hub (exclusive views + Matrix boot) */
 (() => {
   const catalog = window.PC_COMMAND_CATALOG;

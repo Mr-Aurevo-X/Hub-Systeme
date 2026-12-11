@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 Mr-Aurevo-X */
 /* Standalone tool windows — PC Command chrome (when NOT ?embed=1).
  * Synced via scripts/sync-ui-kit.ps1 into ui/vendor/pc-command-kit/components/.
  * Default look = Void Glow (tokens from base.css / presets).

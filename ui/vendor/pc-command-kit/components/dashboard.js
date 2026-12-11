@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 Mr-Aurevo-X */
 /* PC Command 14 — cyber home UI + live poll (1s) */
 
 (() => {

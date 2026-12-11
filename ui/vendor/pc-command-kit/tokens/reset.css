@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 Mr-Aurevo-X */
 /* La Suite — shared reset */
 *, *::before, *::after { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }

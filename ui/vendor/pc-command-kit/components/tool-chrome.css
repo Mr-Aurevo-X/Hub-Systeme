@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 Mr-Aurevo-X */
 /* Standalone tool windows — custom frameless chrome (no OS caption).
  * Drag via window_start_drag; resize via pointer-driven get/set_window_bounds
  * (SetWindowPos), with window_start_resize fallback (needs WS_THICKFRAME).

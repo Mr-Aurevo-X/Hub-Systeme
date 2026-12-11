@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 Mr-Aurevo-X */
 /* Embed mode — hide duplicate chrome when ?embed=1 (in-hub module iframe).
  *
  * Critical: suite tools use `.shell { display:grid; grid-template-columns: var(--sidebar) 1fr }`.
