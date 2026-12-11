@@ -92,8 +92,41 @@ New-Item -ItemType Directory -Force -Path $Dist | Out-Null
 $cfgDir = Join-Path $Work "config"
 New-Item -ItemType Directory -Force -Path $cfgDir | Out-Null
 
+function New-VersionFile {
+    # Windows "Details" tab of the exe: publisher, product, copyright and version from version.json.
+    $tag = [string]((Get-Content -LiteralPath (Join-Path $Root "version.json") -Raw | ConvertFrom-Json).tag)
+    $parts = @(($tag.TrimStart("v") -split "[.-]") | Select-Object -First 3 | ForEach-Object { [int]$_ })
+    while ($parts.Count -lt 4) { $parts += 0 }
+    $tuple = ($parts -join ", ")
+    $dotted = ($parts -join ".")
+    $path = Join-Path $Work "version-info.txt"
+    $text = @"
+VSVersionInfo(
+  ffi=FixedFileInfo(filevers=($tuple), prodvers=($tuple), mask=0x3f, flags=0x0, OS=0x40004,
+                    fileType=0x1, subtype=0x0, date=(0, 0)),
+  kids=[
+    StringFileInfo([StringTable('040904B0', [
+      StringStruct('CompanyName', 'Mr-Aurevo-X'),
+      StringStruct('FileDescription', 'PC Command | System'),
+      StringStruct('FileVersion', '$dotted'),
+      StringStruct('InternalName', '$OutName'),
+      StringStruct('LegalCopyright', 'Copyright (C) 2026 Mr-Aurevo-X. GPL-3.0-or-later.'),
+      StringStruct('OriginalFilename', '$OutName.exe'),
+      StringStruct('ProductName', 'PC Command | System (Hub-Systeme)'),
+      StringStruct('ProductVersion', '$dotted'),
+      StringStruct('Comments', 'https://github.com/Mr-Aurevo-X/Hub-Systeme')])]),
+    VarFileInfo([VarStruct('Translation', [1033, 1200])])
+  ]
+)
+"@
+    # No BOM: PyInstaller evaluates this file as Python.
+    [IO.File]::WriteAllText($path, $text, (New-Object System.Text.UTF8Encoding($false)))
+    return $path
+}
+
 $pyiArgs = @(
     "-m", "PyInstaller",
+    "--version-file", (New-VersionFile),
     "--noconfirm", "--clean",
     "--onefile", "--noconsole", "--uac-admin", "--noupx",
     "--name", $OutName,
@@ -118,11 +151,15 @@ $pyiArgs += (Join-Path $Root "host.py")
 
 Write-Host ">> PyInstaller"
 $prevCfg = $env:PYINSTALLER_CONFIG_DIR
+$prevPath = $env:PATH
 $env:PYINSTALLER_CONFIG_DIR = $cfgDir
+# PyInstaller looks for DLLs on PATH: keep it to Windows so other tools' copies never ship.
+$env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
 try {
     Invoke-Native "PyInstaller" $py $pyiArgs
 } finally {
     $env:PYINSTALLER_CONFIG_DIR = $prevCfg
+    $env:PATH = $prevPath
 }
 $exe = Join-Path $Dist "$OutName.exe"
 if (-not (Test-Path -LiteralPath $exe)) { throw "Expected output missing: $exe" }

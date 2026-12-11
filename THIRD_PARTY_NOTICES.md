@@ -28,7 +28,7 @@ the installer. Versions are the ones pinned in `requirements.txt` and used by `s
 | Python 3.13 runtime and standard library (`python313.dll`, extension modules) | PSF-2.0 | https://www.python.org — includes zlib (zlib license), Expat (`pyexpat`, MIT), bzip2 (`_bz2`, bzip2 license), liblzma (`_lzma`, 0BSD / public domain), libmpdec (`_decimal`, BSD-2-Clause) |
 | OpenSSL 3 (`libcrypto-3.dll`, `libssl-3.dll`) | Apache-2.0 | Shipped with Python, used for the HTTPS update check |
 | libffi (`libffi-8.dll`) | MIT | Shipped with Python |
-| Microsoft Visual C++ runtime (`VCRUNTIME140.dll`, `VCRUNTIME140_1.dll`) and Universal CRT (`ucrtbase.dll`, `api-ms-win-*.dll`) | Microsoft redistributable license | Microsoft system libraries redistributed with Python |
+| Microsoft Visual C++ runtime (`VCRUNTIME140.dll`, `VCRUNTIME140_1.dll`) | Microsoft redistributable license | Microsoft libraries redistributed with Python. The Universal CRT is not shipped: Windows 10 and 11 include it. |
 | PyInstaller 6.12 bootloader | GPL-2.0-or-later with the bootloader exception | https://pyinstaller.org |
 | Microsoft WebView2 SDK (`Microsoft.Web.WebView2.Core.dll`, `Microsoft.Web.WebView2.WinForms.dll`, `WebView2Loader.dll`) | BSD-3-Clause-style license, Copyright (C) Microsoft Corporation | Shipped inside pywebview |
 | `WebBrowserInterop.x64.dll`, `WebBrowserInterop.x86.dll` | BSD-3-Clause | Part of pywebview |

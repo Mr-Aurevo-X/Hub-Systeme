@@ -1,6 +1,6 @@
 # Copyright (C) 2026 Mr-Aurevo-X
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Runtime dependencies bundled in the Windows build (scripts/Build-PCCommand-Binaries.ps1 installs
+# Runtime dependencies bundled in the Windows build (scripts/build.ps1 installs
 # exactly these into .venv).
 pywebview==5.4
 psutil==6.1.1
