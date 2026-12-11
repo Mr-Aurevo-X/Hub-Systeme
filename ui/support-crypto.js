@@ -12,10 +12,14 @@
     fr: {
       same_as_eth: "même adresse qu’ETH",
       same_as_sol: "même adresse que SOL",
+      no_destination_tag: "portefeuille personnel : pas de destination tag",
+      no_memo: "portefeuille personnel : pas de mémo",
     },
     en: {
       same_as_eth: "same address as ETH",
       same_as_sol: "same address as SOL",
+      no_destination_tag: "personal wallet: no destination tag",
+      no_memo: "personal wallet: no memo",
     },
   };
 
@@ -23,7 +27,7 @@
     fr: {
       title: "Dons crypto",
       blurb:
-        "Tips facultatifs pour l’atelier. Copie l’adresse depuis ce tableau — jamais depuis une capture d’écran.",
+        "Les dons sont volontaires : ce n’est pas un prix de licence, ils n’achètent ni support, ni mise à jour, ni droit. Aucun remboursement possible (transaction irréversible). Vérifiez l’adresse et le réseau avant d’envoyer, et copiez l’adresse depuis ce tableau, jamais depuis une capture d’écran.",
       asset: "Actif",
       network: "Réseau",
       address: "Adresse",
@@ -37,7 +41,7 @@
     en: {
       title: "Crypto tips",
       blurb:
-        "Optional tips for the workshop. Copy the address from this table — never from a screenshot.",
+        "Donations are voluntary: they are not a license fee and buy no support, update or right. No refund is possible (transactions are irreversible). Check the address and the network before sending, and copy the address from this table, never from a screenshot.",
       asset: "Asset",
       network: "Network",
       address: "Address",
@@ -344,6 +348,7 @@
         name: "XRP",
         network: "XRP Ledger",
         address: "rEtVrJSb3BTANFKT2aTCS9jUahp74v3U6K",
+        note: "no_destination_tag",
       },
       {
         id: "xlm",
@@ -351,6 +356,7 @@
         name: "Stellar",
         network: "Stellar",
         address: "GDISSPFVTPNKMVMX5OSNJBLS2DYBMP4ZTBPRSORHWXI4NJHFS5KKSBRN",
+        note: "no_memo",
       },
     ],
   };
