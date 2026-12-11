@@ -298,28 +298,33 @@ try {
         }
 
         'officialUninstall' {
-            $appsPayload = @($p.apps)
-            if (-not $appsPayload) { Fail 'apps requis'; break }
+            # Uninstall commands are never taken from the caller: they are read again from the
+            # registry / AppX for the keyword, and the caller only picks entries by index.
+            $kw = [string]$p.keyword
+            $picks = @($p.picks | Where-Object { $_ -ne $null } | ForEach-Object { [int]$_ })
+            if ([string]::IsNullOrWhiteSpace($kw) -or -not $picks) { Fail 'keyword et selection requis'; break }
+            $found = @(Find-WinCleanInstalledApps -Keyword $kw -BaseDir $Global:WinCleanRoot)
             $results = @()
-            foreach ($a in $appsPayload) {
-                $appObj = [PSCustomObject]@{
-                    Name            = [string]$a.Name
-                    Kind            = [string]$a.Kind
-                    Path            = [string]$a.Path
-                    UninstallString = [string]$a.UninstallString
-                    PackageFullName = [string]$a.PackageFullName
-                    Verdict         = [string]$a.Verdict
-                }
-                $results += (Invoke-WinCleanOfficialUninstall -App $appObj -LogPath $Global:WinCleanCurrentLog -BaseDir $Global:WinCleanRoot)
+            foreach ($i in ($picks | Select-Object -Unique)) {
+                if ($i -lt 0 -or $i -ge $found.Count) { continue }
+                $results += (Invoke-WinCleanOfficialUninstall -App $found[$i] -LogPath $Global:WinCleanCurrentLog -BaseDir $Global:WinCleanRoot)
             }
+            if (-not $results) { Fail 'selection invalide'; break }
             Ok @{ results = $results }
         }
 
         'purgeLeftovers' {
-            $hitsPayload = @($p.hits)
-            if (-not $hitsPayload) { Fail 'hits requis'; break }
+            # Same rule for paths: only leftovers found again for this keyword can be deleted.
+            $kw = [string]$p.keyword
+            $picks = @($p.picks | Where-Object { $_ -ne $null } | ForEach-Object { [int]$_ })
+            if ([string]::IsNullOrWhiteSpace($kw) -or -not $picks) { Fail 'keyword et selection requis'; break }
+            $apps = @(Find-WinCleanInstalledApps -Keyword $kw -BaseDir $Global:WinCleanRoot)
+            $locs = @($apps | Where-Object { $_.Path } | ForEach-Object { $_.Path } | Select-Object -Unique)
+            $found = @(Find-WinCleanLeftovers -Keyword $kw -InstallLocations $locs -BaseDir $Global:WinCleanRoot)
             $hits = @()
-            foreach ($h in $hitsPayload) {
+            foreach ($i in ($picks | Select-Object -Unique)) {
+                if ($i -lt 0 -or $i -ge $found.Count) { continue }
+                $h = $found[$i]
                 $hits += [PSCustomObject]@{
                     Selected = $true
                     Verdict  = [string]$h.Verdict
@@ -329,6 +334,7 @@ try {
                     Bytes    = [long]$h.Bytes
                 }
             }
+            if (-not $hits) { Fail 'selection invalide'; break }
             $before = New-WinCleanDiskSnapshot -Label 'before-purge'
             $r = Remove-WinCleanLeftoverHits -Hits $hits -LogPath $Global:WinCleanCurrentLog -BaseDir $Global:WinCleanRoot
             $after = New-WinCleanDiskSnapshot -Label 'after-purge'
