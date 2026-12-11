@@ -4,7 +4,7 @@
  * Author: Mr-Aurevo-X | https://github.com/Mr-Aurevo-X
  */
 /**
- * Shared UninstX-grade in-hub helpers â€” native DOM only (no iframe).
+ * Shared in-hub helpers — native DOM only (no iframe).
  */
 import { apiNs, esc } from "../_hub_util.js";
 import { t } from "../i18n.js";

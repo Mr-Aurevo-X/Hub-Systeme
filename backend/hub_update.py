@@ -144,7 +144,7 @@ def resolve_hub_exe_dir(hub_id: str | None = None) -> Path | None:
     Frozen / shipped: parent of ``sys.executable`` — wherever the user put it
     (Desktop, USB, Downloads, Programs…). That is the path shown in About.
 
-    Dev (Lancer.cmd): search common locations for the exe; never return monorepo.
+    From source (Lancer.cmd): search common locations for the exe; never return the source folder.
     """
     if getattr(sys, "frozen", False):
         try:
@@ -203,13 +203,13 @@ def resolve_hub_exe_dir(hub_id: str | None = None) -> Path | None:
 def about_local_paths(app_dir: Path, *, hub_id: str | None = None) -> dict[str, Any]:
     """Labeled absolute paths for About — uninstall / manual cleanup guidance.
 
-    Never expose monorepo / SoT / clone paths (even when running via Lancer.cmd).
+    Never expose the source folder (even when running via Lancer.cmd).
     ``app_dir`` is kept for API compatibility; it is not shown in the UI.
 
     Install path = real folder of the running / found Launch-Hub-*.exe
     (Desktop, USB, …) — never a invented Programs path.
     """
-    _ = app_dir  # API compat — never surface SoT/clone in About
+    _ = app_dir  # API compat — never surface the source folder in About
     hub_key = normalize_hub_id(hub_id or "")
     entries: list[dict[str, Any]] = []
 
@@ -532,7 +532,7 @@ def _crypto_json_candidates() -> list[Path]:
     ]
 
 def load_crypto_donations() -> list[dict[str, Any]]:
-    """Load allowlisted crypto tip addresses from adjacent JSON (SoT sync)."""
+    """Load allowlisted crypto tip addresses from adjacent JSON."""
     global _CRYPTO_CACHE
     if _CRYPTO_CACHE is not None:
         return list(_CRYPTO_CACHE)

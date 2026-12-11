@@ -134,7 +134,7 @@ function dmFilesFromProgress(prog) {
   return [];
 }
 
-/* DiskMap Map — squarified treemap (Bruls et al.), ported from DiskMap/ui/app.js SoT */
+/* DiskMap Map — squarified treemap (Bruls et al.) */
 const DM_TOP_N = 12;
 const DM_PALETTE = [
   "#e03545", "#c43a4a", "#a84555", "#8b5568", "#6d6578",

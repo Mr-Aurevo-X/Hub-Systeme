@@ -11,7 +11,7 @@
 import { mountModuleShell, waitNs, esc, pollUntil } from "./_in_hub.js";
 import { t } from "../i18n.js";
 
-/** SoT WinCleaner TRACE_CAT_IDS — Screenshots off by default + ConfirmStrong. */
+/** Trace categories. Screenshots are off by default and need a stronger confirmation. */
 const TRACE_CAT_IDS = [
   "Recent",
   "JumpLists",

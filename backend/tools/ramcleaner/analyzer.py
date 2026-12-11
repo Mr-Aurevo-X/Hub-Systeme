@@ -4,7 +4,6 @@
 
 """Ram Cleaner — scan + classify processes for safe end-task recommendations.
 
-Adapted from Lab/Ram Cleaner SoT for Hub-Systeme in-process use.
 Paths resolve from this package (Path(__file__)), never from CWD.
 """
 from __future__ import annotations

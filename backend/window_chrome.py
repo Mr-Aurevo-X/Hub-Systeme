@@ -6,7 +6,7 @@
 
 Drag and edge-resize go through js_api only (ReleaseCapture + WM_NCLBUTTONDOWN,
 plus pointer-driven SetWindowPos via get/set_window_bounds).
-Do NOT install a Win32 WndProc NCHITTEST subclass â€” that path blacks out WebView2.
+Do NOT install a Win32 WndProc NCHITTEST subclass — that path blacks out WebView2.
 """
 from __future__ import annotations
 
@@ -146,7 +146,7 @@ def nc_drag(hwnd: int, ht: int) -> dict:
 
 
 class WindowChromeMixin:
-    """Mixin for tool Api classes â€” expects self._window set via set_window / bind."""
+    """Mixin for tool Api classes — expects self._window set via set_window / bind."""
 
     _window: Any = None
     _maximized: bool = False
@@ -218,7 +218,7 @@ class WindowChromeMixin:
         return nc_drag(self._resolve_hwnd(), ht)
 
     def get_window_bounds(self) -> dict:
-        """Screen rect â€” used by pointer-driven frameless resize."""
+        """Screen rect — used by pointer-driven frameless resize."""
         if sys.platform != "win32":
             return {"ok": False, "error": "unsupported"}
         return window_bounds(self._resolve_hwnd())

@@ -4,7 +4,7 @@
  * Author: Mr-Aurevo-X | https://github.com/Mr-Aurevo-X
  */
 /**
- * RamCleaner — native in-hub (Lab/Ram Cleaner SoT parity).
+ * RamCleaner — native in-hub view.
  * Bridge: pywebview.api.ramcleaner.*
  * ConfirmGate on ALL mutators (kill_selected / trim_selected).
  */

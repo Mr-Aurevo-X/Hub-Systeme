@@ -110,11 +110,7 @@ def _safe_app_name(name: str) -> str | None:
 
 
 def _app_folder(root: Path, app_name: str) -> Path | None:
-    """Resolve app folder under a candidate root (flat layout only).
-
-    Hub mini-apps ship in-hub; standalone fallbacks are Opti, GameChangelog, etc.
-    outside ``01_Hubs/Hub-*`` — not ``_source_apps/`` reference clones.
-    """
+    """Resolve app folder under a candidate root (flat layout only)."""
     try:
         root_r = root.resolve()
     except OSError:
@@ -169,14 +165,13 @@ def resolve_suite_app_cmd(name: str) -> Path | None:
             if _cmd_has_launcher_mark(p):
                 return p
             unmarked.append(p)
-        # any Lancer*.cmd with mark
         for p in sorted(folder.glob("Lancer*.cmd")):
             if not p.is_file():
                 continue
             if _cmd_has_launcher_mark(p):
                 return p
             unmarked.append(p)
-    # Lab / legacy launchers often omit the Suite mark — still launch Lancer.cmd.
+    # Older launchers have no Suite mark: used only when no marked one exists.
     return unmarked[0] if unmarked else None
 
 

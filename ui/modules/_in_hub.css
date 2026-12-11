@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Author: Mr-Aurevo-X | https://github.com/Mr-Aurevo-X
  */
-/* Shared native in-hub module chrome (UninstX-grade) â€” no nested windows */
+/* Shared native in-hub module chrome — no nested windows */
 
 .hub-inhub {
   display: flex;
@@ -370,7 +370,7 @@
   transition: width 0.2s ease;
 }
 
-/* DiskMap Map segment â€” squarified treemap (ported from DiskMap SoT) */
+/* DiskMap Map segment — squarified treemap */
 .hub-inhub .dm-map-shell {
   flex: 1;
   min-height: 0;
@@ -639,7 +639,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-/* Scrollbar dark theme â€” WebKit + Firefox */
+/* Scrollbar dark theme — WebKit + Firefox */
 .hub-main,
 #hubView,
 .hub-inhub-body,
