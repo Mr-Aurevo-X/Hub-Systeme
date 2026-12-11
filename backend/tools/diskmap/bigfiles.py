@@ -11,9 +11,21 @@ from pathlib import Path
 from typing import Any, Callable
 
 
+def _strip_device_prefix(path: Path) -> Path:
+    # \\?\C:\Windows has a different drive than C:\Windows, so it would slip past the list below.
+    raw = str(path)
+    for prefix in ("\\\\?\\", "\\\\.\\", "\\??\\"):
+        if raw.startswith(prefix):
+            rest = raw[len(prefix):]
+            if rest[:4].upper() == "UNC\\":
+                return Path("\\\\" + rest[4:])
+            return Path(rest)
+    return path
+
+
 def _path_forbidden(path: Path) -> str | None:
     try:
-        resolved = path.expanduser().resolve(strict=False)
+        resolved = _strip_device_prefix(_strip_device_prefix(path).expanduser().resolve(strict=False))
     except OSError:
         return "Chemin invalide"
     if resolved.parent == resolved:
