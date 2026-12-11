@@ -64,12 +64,14 @@ def _suite_candidate_roots() -> list[Path]:
     try:
         app_parent = app_dir().resolve().parent
         roots.append(app_parent)
-        # Hubs live under Atelier; Lab tools are siblings under Dev Central Tree.
-        tree = app_parent.parent
-        for rel in ("L'Atelier Windows", "Lab", "AtelierWindows"):
-            cand = tree / rel
-            if cand.is_dir():
-                roots.append(cand.resolve())
+        # Source checkouts only: installed, the grandparent is the drive root, where any user
+        # can create these folders and get a script run with the Hub's admin token.
+        if not getattr(sys, "frozen", False):
+            tree = app_parent.parent
+            for rel in ("L'Atelier Windows", "Lab", "AtelierWindows"):
+                cand = tree / rel
+                if cand.is_dir():
+                    roots.append(cand.resolve())
     except OSError:
         pass
     for key in ("MRAUREVOX_SUITE_ROOT", "MRAUREVOX_DEV_ROOT", "MRAUREVOX_APPS_ROOT"):
