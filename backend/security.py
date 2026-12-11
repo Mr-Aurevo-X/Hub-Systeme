@@ -55,7 +55,12 @@ _BLOCKED_BASENAMES = {
     "tftp.exe",
 }
 
-_DENIED_OPEN_EXTS = {".exe", ".cmd", ".bat", ".ps1", ".vbs", ".msi", ".com", ".scr", ".js", ".jse", ".wsf"}
+# Opened from an elevated process, any of these runs code (or a link target) as admin.
+_DENIED_OPEN_EXTS = {
+    ".exe", ".cmd", ".bat", ".ps1", ".psm1", ".vbs", ".vbe", ".msi", ".msp", ".com", ".scr",
+    ".js", ".jse", ".wsf", ".wsh", ".hta", ".cpl", ".msc", ".reg", ".pif", ".jar", ".chm",
+    ".lnk", ".url", ".scf", ".inf", ".sct", ".appref-ms", ".application", ".settingcontent-ms",
+}
 
 
 # PowerShell closes a single-quoted string on any of these characters, not only on the ASCII

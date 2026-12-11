@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
-from .security import is_probably_user_data_path, safe_resolve_under
+from .security import is_probably_user_data_path, safe_open_path, safe_resolve_under
 
 _SKIP_DIRS = frozenset({
     "node_modules",
@@ -224,9 +224,9 @@ def run_search(
 
 def open_file(path: str) -> dict[str, Any]:
     try:
-        p = safe_resolve_under(path)
+        p, err = safe_open_path(path)
         if p is None or not p.is_file() or not is_probably_user_data_path(p):
-            return {"ok": False, "error": "chemin invalide"}
+            return {"ok": False, "error": err or "chemin invalide"}
         os.startfile(str(p))  # type: ignore[attr-defined]
         return {"ok": True}
     except Exception as exc:
