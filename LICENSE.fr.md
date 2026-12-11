@@ -1,17 +1,31 @@
-# Licence — traduction informative (français)
+# Licence de PC Command | System : résumé non officiel en français
 
-**Copyright (c) 2026 Mr-Aurevo-X. Tous droits réservés.**
+> **Ceci n'est pas une traduction officielle de la GNU GPL.** Seul le texte anglais du fichier
+> [`LICENSE`](LICENSE) (GNU General Public License version 3) fait foi. Ce résumé sert uniquement
+> à aider à le comprendre ; il n'a aucune valeur juridique. Traductions non officielles listées par
+> la FSF : <https://www.gnu.org/licenses/translations.html>.
 
-Le fichier `LICENSE` anglais contient le texte **verbatim** de la
-[PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0).
-**Seul ce texte anglais fait foi.** La présente page n’est pas une licence distincte.
+Copyright (C) 2026 Mr-Aurevo-X
+
+PC Command | System (dépôt Hub-Systeme) est un logiciel libre distribué sous **GPL-3.0-or-later** :
+la GNU General Public License version 3, ou (à votre choix) toute version ultérieure publiée par la
+Free Software Foundation.
 
 ## En résumé
 
-- Usage à **but non commercial** autorisé, sans frais : usage personnel (étude, loisir, recherche privée) et usage par des organisations non commerciales (associations, établissements d’enseignement, recherche publique, administrations).
-- Toute copie redistribuée doit être accompagnée du texte de la licence (`LICENSE`), de la ligne « Required Notice » du fichier `NOTICE` et des en-têtes source.
-- **Exploitation commerciale** (revente, SaaS payant, packaging conseil payant, sous-licence) : interdite par PolyForm Noncommercial, sauf accord écrit séparé.
-- **Aucune licence de marque** n’est accordée (voir `TRADEMARK.md`).
-- Logiciel fourni **EN L’ÉTAT**, sans garantie. Aucune obligation de mises à jour, correctifs ou maintenance.
+- Vous pouvez **utiliser** le logiciel pour tout usage, y compris commercial.
+- Vous pouvez **étudier et modifier** le code source.
+- Vous pouvez **redistribuer** des copies, modifiées ou non, à condition de les distribuer sous la
+  même licence, avec le texte de la licence et l'accès au code source correspondant.
+- Les mentions de copyright et de licence doivent être conservées.
+- Le logiciel est fourni **sans aucune garantie**, dans la mesure permise par la loi (articles 15 et 16
+  de la licence). C'est particulièrement important ici : le nettoyage, la purge et la désinstallation
+  suppriment des fichiers et modifient Windows.
+- La licence ne donne **aucun droit sur les marques** « Mr-Aurevo-X », « PC Command » et
+  « Hub-Systeme » : voir [`TRADEMARK.md`](TRADEMARK.md).
 
-Les composants tiers (listés dans `NOTICE`) restent sous leurs licences amont.
+Les versions publiées avant la 2.1.0 restent sous leur licence d'origine
+(PolyForm Noncommercial 1.0.0).
+
+Les composants tiers gardent leurs propres licences : voir
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).

@@ -1,47 +1,37 @@
-# Security Policy — PC Command | System
+# Security policy — PC Command | System
 
-## Scope (EN)
+## Supported versions
 
-**PC Command | System** is a **local Windows** desktop hub (pywebview / WebView2, UAC admin).  
-There is **no** Mr-Aurevo-X backend and **no** telemetry.
+Only the latest release on <https://github.com/Mr-Aurevo-X/Hub-Systeme/releases/latest> receives
+security fixes. Please check that a problem still exists there before reporting it.
 
-Outbound network (when it happens):
-- **Optional** read-only GitHub **Latest release** check (opt-out in About)
-- **Support links** (Discord / dons crypto) only when the user clicks
-- **No module network egress** — cleanup / disk / process / uninstall stay on-machine
+## Reporting a vulnerability
 
-Official builds: only Releases on **https://github.com/Mr-Aurevo-X/Hub-Systeme**  
-Forks / modified copies are **not** covered by this policy.
+Please report security problems **privately**, never in a public issue, pull request or Discord
+message:
 
-## Périmètre (FR)
+1. Open <https://github.com/Mr-Aurevo-X/Hub-Systeme/security/advisories/new>
+   (repository → **Security** tab → **Report a vulnerability**).
+2. Describe the problem, the Hub version, your Windows version and the steps to reproduce.
+   A proof of concept helps, but please do not include other people's data.
 
-Hub **local** Windows (admin UAC). Pas de serveur Mr-Aurevo-X, pas de télémétrie.
+What to expect: PC Command | System is a free project maintained by one person in their spare
+time. You will get an answer as soon as possible, usually within a few days. Fixes ship as a new
+release, credited to you in the release notes if you wish. There is no bug bounty.
 
-Sorties réseau possibles :
-- vérif. version GitHub **désactivable** (À propos)
-- dons / Discord **au clic**
-- **aucune sortie réseau des modules**
+## Scope
 
-Builds officiels uniquement : Releases de ce dépôt. Les forks modifiés ne sont **pas** couverts.
+The Hub runs with administrator rights, so anything that lets someone else use those rights is
+in scope, for example:
 
-## Threat model
+- a web page, another machine or a non-elevated process getting the Hub to run a command, delete
+  a file or change Windows;
+- a crafted file name, folder, registry value or uninstall entry leading to command injection
+  or to deleting something outside what the user confirmed;
+- the cleaning or purge tools following a link or junction out of the folder they clean;
+- the Hub opening a network port reachable from other machines, or sending data other than what
+  [`PRIVACY.md`](PRIVACY.md) describes.
 
-**In scope:** issues in **this** repository’s code / official zip that could lead to unexpected network egress, path traversal, command injection, or privilege misuse **beyond** the intended admin UI.
-
-**Out of scope:** malware already on the user’s machine, fake downloads from third parties, Windows / SmartScreen reputation on unsigned binaries, misuse of intentional admin features.
-
-## Reporting / Signalement
-
-Prefer a **private GitHub Security Advisory** on this repository.  
-Do **not** open a public issue with exploit details.  
-Préférez une **advisory privée** GitHub. Ne publiez pas de détails d’exploit en issue publique.
-
-## Hardening (high level)
-
-- Destructive / system-changing actions use confirmation (ConfirmGate) where applicable
-- Support / release URLs are allowlisted in code
-- Paths and process arguments are validated before use where applicable
-
-## Dependencies
-
-Review Dependabot / dependency alerts on this repo when enabled. No auto-install of updates in-app.
+Out of scope: problems that need an attacker who already runs code as an administrator, the
+intended effect of an admin feature the user confirmed, fake downloads from other sites, and the
+SmartScreen warning on unsigned builds.

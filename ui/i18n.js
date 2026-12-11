@@ -54,9 +54,9 @@ const DICT = {
     aboutLegalPrivacy: "Confidentialité",
     aboutLegalMentions: "Mentions",
     aboutLegalNotices: "Notices",
-    aboutCopyright: "Copyright © 2026 Mr-Aurevo-X — tous droits réservés",
+    aboutCopyright: "Copyright (C) 2026 Mr-Aurevo-X — logiciel libre sous licence GPL-3.0-or-later",
     aboutRedistrib:
-      "Redistribution, reverse engineering ou suppression du copyright interdits sans accord écrit.",
+      "Fourni en l'état, sans garantie. Code source : https://github.com/Mr-Aurevo-X/Hub-Systeme — vous pouvez l'étudier, le modifier et le redistribuer selon la GPL (voir Notices).",
     aboutClose: "Fermer",
     aboutOptional: "(optionnel)",
     aboutPathFallback: "Chemin",
@@ -686,9 +686,9 @@ const DICT = {
     aboutLegalPrivacy: "Privacy",
     aboutLegalMentions: "Legal notice",
     aboutLegalNotices: "Notices",
-    aboutCopyright: "Copyright © 2026 Mr-Aurevo-X — all rights reserved",
+    aboutCopyright: "Copyright (C) 2026 Mr-Aurevo-X — free software under GPL-3.0-or-later",
     aboutRedistrib:
-      "Redistribution, reverse engineering, or copyright removal forbidden without written consent.",
+      "Provided as is, without warranty. Source code: https://github.com/Mr-Aurevo-X/Hub-Systeme — you may study, change and redistribute it under the GPL (see Notices).",
     aboutClose: "Close",
     aboutOptional: "(optional)",
     aboutPathFallback: "Path",

@@ -1,43 +1,78 @@
-# Conditions générales d’utilisation — PC Command | System
+# Conditions d'utilisation — PC Command | System
 
-Éditeur : Mr-Aurevo-X  
-Produit : PC Command | System  
-Copyright (c) 2026 Mr-Aurevo-X. Tous droits réservés.
+Éditeur : Mr-Aurevo-X · Produit : PC Command | System (dépôt Hub-Systeme)
 
-Les présentes CGU s’appliquent à **PC Command | System**, édité par Mr-Aurevo-X. Les mêmes conditions sont affichées dans le panneau À propos. Le fichier anglais `LICENSE` (PolyForm Noncommercial 1.0.0) est la licence. Ce document ajoute les règles d’usage. Ce n’est pas une seconde licence.
+Ces conditions décrivent comment PC Command | System est fourni. Elles ne restreignent pas les
+droits que vous donne la licence. En cas de doute, la version anglaise (`TERMS.md`) fait foi.
 
 ## 1. Licence
 
-Usage **non commercial** gratuit selon `LICENSE`. Revente, encapsulage payant, SaaS payant ou sous-licence : interdits sans accord écrit séparé.
+PC Command | System est un logiciel libre sous licence publique générale GNU, version 3 ou (à
+votre choix) toute version ultérieure (`GPL-3.0-or-later`, fichier `LICENSE`). Vous pouvez
+l'utiliser pour tout usage, l'étudier, le modifier et le partager, modifié ou non, aux conditions
+de cette licence. Rien dans ces conditions ne limite ces droits.
 
-Binaires officiels : page Releases GitHub du dépôt PC Command | System sur https://github.com/Mr-Aurevo-X.
+Code source : <https://github.com/Mr-Aurevo-X/Hub-Systeme>.
+Builds officiels : les Releases GitHub de ce dépôt. Les versions publiées avant la 2.1.0 restent
+sous leur licence d'origine (PolyForm Noncommercial 1.0.0).
 
-Conserver les mentions de copyright et en-têtes source. Ne pas retirer les textes À propos / légaux.
+Les noms « Mr-Aurevo-X », « PC Command » et « Hub-Systeme » et les icônes de l'app relèvent de
+`TRADEMARK.md`.
 
-## 2. Aucune mise à jour garantie
+## 2. Sans garantie
 
-Le logiciel est livré comme un ensemble **autonome et fonctionnel**. L’éditeur n’a **aucune obligation** de fournir des versions futures, correctifs, adaptations OS ou maintenance. Pas de mise à jour automatique in-app : l’application peut afficher une notification si GitHub Latest est plus récent, avec un lien navigateur vers la release. Une nouvelle version se prend manuellement.
+PC Command | System est fourni **en l'état, sans garantie** d'aucune sorte, dans la mesure permise
+par la loi applicable (articles 15 et 16 de la GPL).
 
-## 3. « En l’état » / « selon disponibilité »
+C'est plus important que d'habitude ici. Le Hub tourne avec les **droits administrateur** et
+plusieurs de ses outils **suppriment des données ou modifient Windows** :
 
-LE LOGICIEL EST FOURNI **EN L’ÉTAT** ET **SELON DISPONIBILITÉ**, SANS GARANTIE D’AUCUNE SORTE.
+- SystemClean : nettoyage des fichiers temporaires, caches, traces et de la corbeille ; retrait
+  d'apps préinstallées ; désactivation d'éléments de démarrage, de tâches planifiées et de
+  services ; outils de réparation de Windows (SFC, DISM) ;
+- désinstallation de programmes et **purge des restes** (fichiers, dossiers et clés de registre
+  laissés derrière) ;
+- DiskMap : envoi de gros fichiers à la corbeille et suppression de dossiers vides ;
+- RamCleaner et ProcessHub : fin de processus (leur travail non enregistré est perdu) ;
+- Admin léger et les autres outils : vidage des files d'impression, changement de mode
+  d'alimentation, déconnexion de sessions, modification des tâches planifiées et du démarrage,
+  effacement de la liste des fichiers récents.
 
-Vous assumez **100 %** du risque lié à l’exécution, la configuration, l’hébergement et l’isolation. Si un tiers modifie le logiciel et redistribue une version cassée ou nuisible, Mr-Aurevo-X n’est pas responsable de ce fork, de cet hébergement, ni de cet usage.
+Le Hub demande une confirmation avant ces actions et montre ce qu'il va faire, mais il peut se
+tromper sur ce qui peut être retiré sans risque sur **votre** PC. Des données supprimées peuvent
+être irrécupérables. Avant de nettoyer, purger ou désinstaller, **sauvegardez ce qui compte et
+créez un point de restauration** (SystemClean peut en créer un). C'est vous qui décidez de ce qui
+est retiré ; l'éditeur n'est pas responsable d'une perte de données, d'un programme qui ne marche
+plus ou d'une installation de Windows à réparer.
 
-## 4. Responsabilité de l’utilisateur
+Mr-Aurevo-X n'est pas responsable des versions modifiées distribuées par d'autres.
 
-Quand l’application propose une action système destructive, elle vous demande de la confirmer ; ce choix reste le vôtre. Point de restauration / sauvegarde recommandé. Les fonctions réseau ne contactent que les **cibles que vous saisissez** ou les services listés dans `PRIVACY.md`.
+## 3. Aucune mise à jour garantie
 
-Windows peut afficher « potentiellement dangereux » ou « Windows a protégé votre ordinateur » : les binaires officiels ne sont pas signés Authenticode (pas de certificat éditeur payant). C’est un avertissement de réputation SmartScreen, pas un verdict antivirus. Chaque release indique le SHA-256 de ses fichiers pour vérifier un téléchargement.
+Il n'y a aucune obligation de publier de futures versions, corrections ou mises à jour de
+compatibilité avec les futures versions de Windows. Le Hub n'a pas de mise à jour automatique :
+quand la vérification facultative trouve une version plus récente, il propose seulement d'ouvrir
+la page de la release. Vous installez vous-même la nouvelle version.
 
-## 5. Soutien facultatif
+## 4. Builds non signés
 
-Liens Discord, dons crypto : **volontaires**. Un don n’est pas un prix de licence et n’achète ni support ni mises à jour. Un clic quitte l’application locale.
+Windows peut avertir que l'app est inconnue : les builds officiels ne sont pas signés. C'est un
+avertissement de réputation SmartScreen, pas un verdict d'antivirus. Chaque release donne le
+SHA-256 de ses fichiers pour vérifier votre téléchargement.
 
-## 6. Inner-source fermé
+## 5. Dons
 
-Les dépôts publics sont des **distributions en lecture seule**. Pas de PR, pas d’issues, pas de contributions externes (`CONTRIBUTING.md`).
+Les dons sont **volontaires**. Ce ne sont **pas** un prix de licence et ils n'achètent ni
+support, ni mise à jour, ni droit. Ils ne peuvent pas être remboursés : les transactions crypto
+sont irréversibles. Vérifiez l'adresse **et** le réseau avant tout envoi. Copiez les adresses
+depuis l'app ou la page officielle <https://github.com/Mr-Aurevo-X#user-content-support>, jamais
+depuis une capture d'écran.
+
+## 6. Issues et contributions
+
+Les issues sont bienvenues (bugs, idées). Les pull requests ne sont pas acceptées. Problèmes de
+sécurité : voir `SECURITY.md` (signalement privé).
 
 ## 7. Droit applicable
 
-Droit français. Litiges : tribunaux compétents du domicile de l’éditeur, sous réserve des règles d’ordre public.
+Droit français, sous réserve des règles impératives de protection des consommateurs de votre pays.

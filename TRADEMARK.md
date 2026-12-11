@@ -1,27 +1,32 @@
 # Trademark policy — Mr-Aurevo-X / PC Command | System
 
-Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
+The code of PC Command | System is licensed under GPL-3.0-or-later (`LICENSE`). This policy is
+only about names and logos. It does not limit your right to use, study, change or redistribute
+the code under the GPL; as section 7(e) of the GPL allows, it declines to grant rights to these
+marks.
 
-The PolyForm Noncommercial License 1.0.0 does **not** grant trademark rights.
+## Marks
 
-## Names and marks
+- the name **Mr-Aurevo-X**;
+- the names **PC Command**, **PC Command | System** and **Hub-Systeme**, and the names of the
+  other official Mr-Aurevo-X apps;
+- the official logos and app icons (`brand-icon.ico`, `ui/brand-icon.*`, `ui/app-icon.svg`,
+  `ui/vendor/pc-command-kit/brand/`).
 
-The following are reserved to Mr-Aurevo-X:
+## Modified versions (forks)
 
-- **Mr-Aurevo-X**
-- **PC Command | System**
-- **PC Command** and the product names of the other official Mr-Aurevo-X apps
-- Official logos, icons (`brand-icon`, app marks), and the in-app support buttons (Discord / crypto tips)
+If you distribute a modified version:
 
-## Permitted non-commercial forks
+1. **Rename it and replace the icons.** Do not use "PC Command", "Hub-Systeme", "Mr-Aurevo-X" or
+   a confusingly similar name, and do not present your version as official.
+2. Keep the copyright and license notices, as the GPL requires.
+3. You are **asked** (not required) to replace the donation addresses and the Discord link with
+   your own, or remove them, so that users are not confused about who they are supporting.
 
-If you modify and redistribute the software under the LICENSE (non-commercial only):
+Unmodified copies of an official release may keep the name and icons.
 
-1. Keep every copyright notice, SPDX header, and `Required Notice` line.
-2. **Remove** all branding above: names, logos, icons, window titles that imply official origin, and donation / Discord buttons.
-3. Do not present the fork as an official Mr-Aurevo-X or PC Command | System product.
-4. Do not use confusingly similar names.
+Saying that your project is "based on PC Command | System by Mr-Aurevo-X" is fine.
 
 ## Contact
 
-GitHub: https://github.com/Mr-Aurevo-X
+<https://github.com/Mr-Aurevo-X>

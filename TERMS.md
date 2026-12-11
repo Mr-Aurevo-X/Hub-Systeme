@@ -1,43 +1,73 @@
-# Terms of Use — PC Command | System
+# Terms of use — PC Command | System
 
-Publisher: Mr-Aurevo-X  
-Product: PC Command | System  
-Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
+Publisher: Mr-Aurevo-X · Product: PC Command | System (repository Hub-Systeme)
 
-These terms apply to **PC Command | System**, published by Mr-Aurevo-X. The same terms are shown in the app's About panel. The English `LICENSE` (PolyForm Noncommercial 1.0.0) is the license grant. These terms add operational rules. They are not a second license.
+These terms describe how PC Command | System is provided. They do not restrict the rights the
+license gives you.
 
 ## 1. License
 
-Use is free for **non-commercial** purposes under `LICENSE`. Commercial resale, paid wrapping, paid SaaS, or sublicensing requires a separate written agreement.
+PC Command | System is free software under the GNU General Public License, version 3 or (at your
+option) any later version (`GPL-3.0-or-later`, file `LICENSE`). You may use it for any purpose,
+study and change it, and share it, changed or not, under the conditions of that license. Nothing
+in these terms limits those rights.
 
-Official binaries: the GitHub Releases page of the PC Command | System repository under https://github.com/Mr-Aurevo-X.
+Source code: <https://github.com/Mr-Aurevo-X/Hub-Systeme>.
+Official builds: the GitHub Releases of that repository. Releases published before version
+2.1.0 remain under their original license (PolyForm Noncommercial 1.0.0).
 
-You must keep copyright notices and source headers. You must not strip About / legal text.
+The names "Mr-Aurevo-X", "PC Command" and "Hub-Systeme" and the app icons are covered by
+`TRADEMARK.md`.
 
-## 2. No updates guaranteed
+## 2. No warranty
 
-The software is delivered as a finished, standalone build. The publisher has **no obligation** to provide future versions, patches, OS compatibility fixes, or long-term maintenance. There is no in-app automatic updater. The app may show a notice when GitHub Latest is newer, with a browser link to that release. You install a newer build yourself.
+PC Command | System is provided **as is, without warranty** of any kind, to the extent permitted
+by applicable law (sections 15 and 16 of the GPL).
 
-## 3. As-is / as-available — total disclaimer
+This matters more than usual here. The Hub runs with **administrator rights** and several of its
+tools **delete data or change Windows**:
 
-THE SOFTWARE IS PROVIDED **AS IS** AND **AS AVAILABLE**, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.
+- SystemClean: cleaning temporary files, caches, traces and the recycle bin; removing preinstalled
+  apps; turning off startup entries, scheduled tasks and services; running Windows repair tools
+  (SFC, DISM);
+- uninstalling programs and **purging leftovers** (files, folders and registry keys left behind);
+- DiskMap: sending large files to the recycle bin and removing empty folders;
+- RamCleaner and ProcessHub: ending processes (their unsaved work is lost);
+- Light Admin and the other tools: clearing print queues, switching power plans, signing out
+  user sessions, changing scheduled tasks and startup entries, clearing the recent files list.
 
-You assume **100%** of the risk for how you run, configure, host, isolate, and operate the program, including on modified forks. If a third party alters the software and redistributes a broken or harmful version, Mr-Aurevo-X is not liable for that fork, that hosting, or that use.
+The Hub asks for confirmation before these actions and shows what it is about to do, but it can
+be wrong about what is safe to remove on **your** PC. Deleted data may not be recoverable. Before
+you clean, purge or uninstall, **back up what matters and create a restore point** (SystemClean
+can create one). You decide what to remove; the publisher is not liable for data loss, a program
+that stops working, or a Windows installation that needs repairing.
 
-## 4. User responsibility
+Mr-Aurevo-X is not responsible for modified versions distributed by others.
 
-Where the app offers destructive system actions, it asks you to confirm them; you remain responsible for that choice. Take a restore point / backup before sensitive operations. Network features contact only the **targets you enter** or the services listed in `PRIVACY.md`.
+## 3. No updates guaranteed
 
-Windows may flag the app as potentially unsafe: binaries are not Authenticode-signed (no paid publisher certificate). That is a SmartScreen reputation warning, not an antivirus verdict. Each release lists the SHA-256 of its files so you can check a download.
+There is no obligation to publish future versions, fixes or compatibility updates with future
+Windows builds. The Hub has no automatic updater: when the optional version check finds a newer
+release, it only offers to open the release page. You install a newer build yourself.
 
-## 5. Optional support
+## 4. Unsigned builds
 
-Discord and crypto tip links are **voluntary**. Donations are not a license fee and do not buy support, updates, or extra rights. Clicking those links leaves the local app.
+Windows may warn that the app is unknown: official builds are not code-signed. That is a
+SmartScreen reputation warning, not an antivirus verdict. Each release lists the SHA-256 of its
+files so you can check your download.
 
-## 6. Closed inner-source
+## 5. Donations
 
-Public repositories are **read-only distributions**. Pull requests, issues, and external contributions are not accepted (`CONTRIBUTING.md`).
+Donations are **voluntary**. They are **not** a license fee and do not buy support, updates or
+any right. They cannot be refunded: crypto transactions are irreversible. Check the address
+**and** the network before you send anything. Copy addresses from the app or the official page
+<https://github.com/Mr-Aurevo-X#user-content-support>, never from a screenshot.
+
+## 6. Issues and contributions
+
+Issues are welcome (bugs, ideas). Pull requests are not accepted. Security problems: see
+`SECURITY.md` (private reporting).
 
 ## 7. Governing law
 
-French law. Disputes: competent courts of the publisher’s domicile, subject to mandatory consumer rules.
+French law, subject to the mandatory consumer protection rules of your country.

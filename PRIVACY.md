@@ -1,38 +1,73 @@
-# Privacy Policy / GDPR — PC Command | System
+# Privacy — PC Command | System
 
-Publisher: Mr-Aurevo-X · Product: PC Command | System  
-Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
+Publisher: Mr-Aurevo-X · Product: PC Command | System (repository Hub-Systeme)
 
-## 1. Publisher collection: none
+PC Command | System runs on your PC. It has no account, no analytics, no telemetry and no crash
+reporting. The publisher (Mr-Aurevo-X) runs no server and receives no data from the app.
 
-Mr-Aurevo-X does **not** collect personal data on its servers. There is **no** analytics tracker, **no** crash-reporting telemetry, **no** user account, and **no** background data mining operated by the publisher.
+## 1. Network connections made by the Hub
 
-Because the publisher does not gather, process, store, or transmit personal data to any Mr-Aurevo-X server, GDPR rights that assume a publisher-side filing (access / erasure on our servers) do not apply. You may uninstall the software and delete local settings at any time.
+The Hub makes one kind of outbound connection:
 
-## 2. Architecture: local-first
+| When | Host | What is sent |
+|---|---|---|
+| When the window opens, **only if** "Check for new versions on GitHub" is on in About (it is on by default) | `api.github.com` | One HTTPS `GET /repos/Mr-Aurevo-X/Hub-Systeme/releases/latest`. GitHub sees your IP address, a `User-Agent` header naming the Hub and its version, and standard HTTPS headers. Nothing about your PC, files or settings is sent. [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement) applies. |
 
-Execution is **local-first** on your machine (Windows; the interface is rendered by Microsoft Edge WebView2). Preferences live in the install folder and/or `%LOCALAPPDATA%\Mr-Aurevo-X`. Tool outputs are stored where you save them.
+Turn the check off in About and the Hub makes no outbound connection at all. The cleaning,
+disk, memory, process, uninstall and admin tools never use the network.
 
-Some Mr-Aurevo-X apps use the network for specific features when **you** use them. The table below covers the whole suite: only the features that PC Command | System actually has apply to it, and its README says which ones.
+**Local metrics server.** For the live Home page (CPU, RAM, GPU, disks), the Hub listens on
+`127.0.0.1:8765` (or another free port), on your own PC only. It cannot be reached from the
+network, answers only requests addressed to `127.0.0.1` or `localhost`, and stops when the Hub
+closes.
 
-## 3. Network exceptions (not publisher telemetry)
+## 2. Links you choose to open
 
-| Component | Why | With whom |
-|-----------|-----|-----------|
-| Release notice | Compare local version to GitHub Latest (no download) | `api.github.com` |
-| Trad-X | Translation you request | Google Translate via `deep_translator` — **text leaves this PC** |
-| Traffic reputation | Opt-in lookup | URLhaus / AbuseIPDB (plus browser links to VirusTotal / Talos) |
-| NetAdmin / NetMap tests | Diagnostics you start | Hosts **you** type |
-| Local metrics dashboard | Live KPIs on Accueil | `127.0.0.1` only |
-| Discord / crypto tip buttons | Optional contact or donation | Those operators’ sites and privacy policies |
+These open in your default browser, only when you click them. The site you open sees what any
+browser visit sends (at least your IP address) under its own privacy policy:
 
-WifiKey shows keys already on the PC; they are not sent to Mr-Aurevo-X. Clipboard / cleanup / uninstall stay on local paths you confirm.
+- `github.com` — the Hub-Systeme repository and its releases (About, update banner);
+- `discord.com` — the optional Discord button.
 
-## 4. Support links
+The crypto tips window only copies an address to your clipboard. Nothing is sent.
 
-Opening Discord is a **user-initiated** navigation under Discord’s policy. Crypto tip addresses are copied locally. This is not Mr-Aurevo-X telemetry.
+## 3. Things the Hub does not control
 
-## 5. Contact
+- **Programs it starts.** Uninstallers, Windows tools (PowerShell, SFC, DISM, Task Scheduler) and
+  other Mr-Aurevo-X apps opened from the Hub run as their own programs.
+- **Installer.** It downloads nothing. The Microsoft Edge WebView2 Runtime it needs is part of
+  Windows 10/11; on a PC without it, install it from Microsoft yourself.
+- **WebView2.** The interface is rendered by Microsoft Edge WebView2, a Windows component governed
+  by Microsoft's own privacy terms and your Windows diagnostic settings.
 
-GitHub organization: https://github.com/Mr-Aurevo-X  
-Discord (optional): https://discord.com/users/406891052516114442
+## 4. Data stored on your PC
+
+| Path | Content |
+|---|---|
+| `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` | Accent color, language and update-check choice, shared with other Mr-Aurevo-X apps |
+| `%LOCALAPPDATA%\Mr-Aurevo-X\SpaceDiff\snapshot.json` | Only if you take a SpaceDiff snapshot: the size and free space of your fixed drives, with the time |
+| `%TEMP%\battery-report-<time>.html` | Only if you create a battery report (Windows `powercfg`) |
+| `%TEMP%\_MEI<number>\` | The packaged Hub unpacks itself here while it runs, and SystemClean writes its logs, undo lists and HTML reports inside it. The folder is deleted when the Hub closes. (Run from source, they stay in `backend\tools\winclean_runtime\logs`.) |
+| `%TEMP%\winclean-in-*.json`, `winclean-out-*.json` | One SystemClean request and its answer, deleted as soon as the action ends |
+| `%TEMP%\` (temporary folder of WebView2) | Interface data, in private mode: deleted when the Hub closes |
+| `C:\Program Files\Hub-Systeme\` | The installed program (installer version) |
+
+The Hub also **reads**, without changing them: `%LOCALAPPDATA%\PCCommand\version.json` if an
+older version left one, and, for the BlackBox card on Home, `%LOCALAPPDATA%\Mr-Aurevo-X\blackbox.json`
+and `%ProgramData%\BlackBox\etat.json` if the separate BlackBox app is installed.
+
+About → "Local paths" lists these folders.
+
+## 5. Deleting everything
+
+1. Uninstall the Hub from Windows Settings → Apps (or delete the portable folder).
+2. Delete `%LOCALAPPDATA%\Mr-Aurevo-X\SpaceDiff\`.
+3. Delete `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` if no other Mr-Aurevo-X app uses it.
+
+Because the publisher holds no data about you, there is nothing to request or erase on the
+publisher's side.
+
+## 6. Contact
+
+Questions: open an issue on <https://github.com/Mr-Aurevo-X/Hub-Systeme/issues>.
+Security problems: see [`SECURITY.md`](SECURITY.md) (private reporting).

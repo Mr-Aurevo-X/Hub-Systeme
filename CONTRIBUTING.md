@@ -1,18 +1,11 @@
-# Contributing — read-only distribution
+# Contributing
 
-This repository is a **read-only public distribution**.
+Issues are welcome (bugs, ideas). Pull requests are not accepted. Security issues: see
+[SECURITY.md](SECURITY.md) (private reporting).
 
-The project is developed exclusively by the owner (**closed inner-source**).  
-**No** pull requests, **no** issues, and **no** external contributions are requested, wanted, or authorized.
+- Bug: <https://github.com/Mr-Aurevo-X/Hub-Systeme/issues/new?template=bug_report.yml>
+- Idea: <https://github.com/Mr-Aurevo-X/Hub-Systeme/issues/new?template=feature_request.yml>
 
-Any PR or issue will be **closed without review**. Please do not submit patches or bug reports here.
-
-License: PolyForm Noncommercial 1.0.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)). Trademarks: [TRADEMARK.md](TRADEMARK.md).
-
----
-
-Dreamed by **Mr-Aurevo-X**. Cursor made the dream real.
-
-Optional support, your call:
-
-[Discord](https://discord.com/users/406891052516114442) · [Crypto tips](https://github.com/Mr-Aurevo-X#user-content-support)
+PC Command | System is free software under GPL-3.0-or-later ([LICENSE](LICENSE)): you may fork it
+and change it under that license. Please rename your fork and replace the icons
+([TRADEMARK.md](TRADEMARK.md)).

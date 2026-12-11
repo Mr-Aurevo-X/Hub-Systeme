@@ -28,13 +28,15 @@ Run the setup inside the sandbox. Windows Sandbox includes WebView2 on current W
 
 ## 3. Running from source
 
-Use a dedicated Python interpreter (3.12.x) and the exact pins of `requirements.txt`:
+Use Python 3.12 or later and the exact pins of `requirements.txt`:
 
 ```bat
-py -3.12 -m venv .venv
+python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
-Lancer.cmd
+.venv\Scripts\python host.py
 ```
+
+`Build.cmd` builds the same self-contained exe as the official release (see the README).
 
 ## 4. No OS-forever promise
 
