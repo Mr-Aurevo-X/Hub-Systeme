@@ -455,8 +455,21 @@ function wireAboutDialog() {
     }
   }
 
+  const versionLine = document.getElementById("aboutVersion");
+  let versionClicks = 0;
+  function renderVersionLine() {
+    if (!versionLine) return;
+    const base = t("aboutVersion", { ver: appVersion || "?" });
+    versionLine.textContent = versionClicks >= 5 ? `${base} — ${t("aboutCraftedBy")}` : base;
+  }
+  versionLine?.addEventListener("click", () => {
+    versionClicks += 1;
+    renderVersionLine();
+  });
+
   btn.addEventListener("click", async () => {
     applyShellI18n();
+    renderVersionLine();
     await refreshPref();
     await refreshLocalPaths();
     if (typeof dlg.showModal === "function") dlg.showModal();
