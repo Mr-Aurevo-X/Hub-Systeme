@@ -12,6 +12,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any, Callable
 
+from security import ps_quote_escape
+
 from .bigfiles import _path_forbidden
 
 _MAX_FILES = 3000
@@ -137,7 +139,7 @@ def scan_duplicates(
 
 
 def _ps_single_quote(value: str) -> str:
-    return "'" + str(value).replace("'", "''") + "'"
+    return "'" + ps_quote_escape(value) + "'"
 
 
 def trash_one(path: Path) -> tuple[bool, str | None]:

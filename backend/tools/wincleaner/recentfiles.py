@@ -8,6 +8,8 @@ import os
 from pathlib import Path
 from typing import Any
 
+from security import ps_quote_escape
+
 def _ps_json(script: str, timeout: int = 90):
     import json, subprocess
     proc = subprocess.run(
@@ -44,7 +46,7 @@ def list_recent_files() -> dict[str, Any]:
         rd = recent_dir()
         script = rf"""
 $ErrorActionPreference = 'Stop'
-$dir = '{str(rd).replace("'", "''")}'
+$dir = '{ps_quote_escape(str(rd))}'
 if (-not (Test-Path -LiteralPath $dir)) {{ @() | ConvertTo-Json -Compress; exit 0 }}
 $sh = New-Object -ComObject WScript.Shell
 $items = @()

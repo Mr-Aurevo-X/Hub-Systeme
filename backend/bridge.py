@@ -28,6 +28,7 @@ from security import (  # noqa: E402
     ConfirmGate,
     is_probably_user_data_path,
     parse_uninstall_command,
+    ps_quote_escape,
     safe_open_path,
     safe_resolve_under,
 )
@@ -932,7 +933,7 @@ foreach ($p in Get-Printer -ErrorAction SilentlyContinue) {
         if denied is not None:
             return denied
         try:
-            safe = name.replace("'", "''")
+            safe = ps_quote_escape(name)
             script = rf"""
 $ErrorActionPreference = 'Stop'
 Import-Module PrintManagement -ErrorAction SilentlyContinue
@@ -999,7 +1000,7 @@ $rows | ConvertTo-Json -Compress -Depth 3
         if denied is not None:
             return denied
         try:
-            safe = desc.replace("'", "''")
+            safe = ps_quote_escape(desc)
             script = f"""
 $ErrorActionPreference = 'Stop'
 Checkpoint-Computer -Description '{safe}' -RestorePointType MODIFY_SETTINGS

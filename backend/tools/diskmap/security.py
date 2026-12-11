@@ -57,6 +57,17 @@ _BLOCKED_BASENAMES = {
 
 _DENIED_OPEN_EXTS = {".exe", ".cmd", ".bat", ".ps1", ".vbs", ".msi", ".com", ".scr", ".js", ".jse", ".wsf"}
 
+
+# PowerShell closes a single-quoted string on any of these characters, not only on the ASCII
+# quote: doubling each of them is the only safe way to embed a value in '...'.
+_PS_SINGLE_QUOTES = re.compile("([\u0027\u2018\u2019\u201a\u201b])")
+
+
+def ps_quote_escape(value: str) -> str:
+    """Escape a value for a PowerShell single-quoted string literal."""
+    return _PS_SINGLE_QUOTES.sub(r"\1\1", str(value))
+
+
 _DOMAIN_RE = re.compile(
     r"^(?=.{1,253}$)(?!-)[A-Za-z0-9-]{1,63}(?<!-)(\.(?!-)[A-Za-z0-9-]{1,63}(?<!-))*$"
 )

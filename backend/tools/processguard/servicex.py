@@ -8,6 +8,8 @@ import ctypes
 import subprocess
 from typing import Any
 
+from security import ps_quote_escape
+
 _CRITICAL_SERVICES = frozenset({
     "bfe",
     "cryptsvc",
@@ -106,7 +108,7 @@ def service_action(name: str, action: str) -> dict[str, Any]:
             return {"ok": False, "error": "Nom invalide"}
         if action in ("stop", "restart") and is_critical_service(name):
             return {"ok": False, "error": f"Service Windows critique protege: {name}"}
-        safe = name.replace("'", "''")
+        safe = ps_quote_escape(name)
         if action == "start":
             cmd = f"Start-Service -Name '{safe}' -ErrorAction Stop; 'OK'"
         elif action == "stop":

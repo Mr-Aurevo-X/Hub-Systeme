@@ -10,6 +10,8 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+from security import ps_quote_escape
+
 _META_RE = re.compile(r'[;&|<>`"$\n\r]')
 _ALLOWED_PROG_SUFFIX = {".exe", ".cmd"}
 
@@ -71,8 +73,8 @@ Get-ScheduledTask | Select-Object TaskName, TaskPath, State,
 
 def set_task_enabled(task_name: str, task_path: str, enabled: bool) -> dict[str, Any]:
     try:
-        tn = (task_name or "").strip().replace("'", "''")
-        tp = (task_path or "\\").strip().replace("'", "''")
+        tn = ps_quote_escape((task_name or "").strip())
+        tp = ps_quote_escape((task_path or "\\").strip())
         if not tn:
             return {"ok": False, "error": "Nom vide"}
         verb = "Enable-ScheduledTask" if enabled else "Disable-ScheduledTask"
@@ -103,9 +105,9 @@ def create_at_logon(task_name: str, program: str, arguments: str = "") -> dict[s
             return {"ok": False, "error": "Only existing .exe / .cmd programs allowed"}
         if not p.is_file():
             return {"ok": False, "error": "Program path not found"}
-        safe_tn = tn.replace("'", "''")
-        safe_prog = str(p.resolve()).replace("'", "''")
-        safe_args = args.replace("'", "''")
+        safe_tn = ps_quote_escape(tn)
+        safe_prog = ps_quote_escape(str(p.resolve()))
+        safe_args = ps_quote_escape(args)
         script = f"""
 $ErrorActionPreference = 'Stop'
 try {{
