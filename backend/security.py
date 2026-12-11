@@ -83,7 +83,6 @@ _SYSTEM_ROOT_PREFIXES = (
     r"c:\program files (x86)",
 )
 
-
 def parse_uninstall_command(cmd: str) -> tuple[list[str] | None, str]:
     """Parse Windows UninstallString into argv without shell=True."""
     raw = (cmd or "").strip()
@@ -131,7 +130,6 @@ def parse_uninstall_command(cmd: str) -> tuple[list[str] | None, str]:
             return None, f"uninstall binary not found: {exe}"
     return parts, ""
 
-
 def sanitize_domains(domains: list, max_count: int = 50) -> tuple[list[str], list[str]]:
     """Return (accepted, rejected_reasons)."""
     ok: list[str] = []
@@ -157,7 +155,6 @@ def sanitize_domains(domains: list, max_count: int = 50) -> tuple[list[str], lis
             break
     return ok, bad
 
-
 def safe_resolve_under(path: str | Path, allowed_roots: list[Path] | None = None) -> Path | None:
     """Resolve path; optionally require it under one of allowed_roots."""
     try:
@@ -174,14 +171,12 @@ def safe_resolve_under(path: str | Path, allowed_roots: list[Path] | None = None
         return None
     return p
 
-
 def is_probably_user_data_path(path: Path) -> bool:
     """Allow open_folder only for real existing paths (no UNC crazy)."""
     s = str(path)
     if s.startswith("\\\\"):
         return False
     return path.exists()
-
 
 def is_blocked_system_path(path: Path) -> bool:
     """True for Windows / Program Files trees (takeown / ACL jail)."""
@@ -190,7 +185,6 @@ def is_blocked_system_path(path: Path) -> bool:
     except (OSError, RuntimeError):
         return True
     return any(low == p or low.startswith(p + "\\") for p in _SYSTEM_ROOT_PREFIXES)
-
 
 def safe_open_path(
     path: str | Path,
@@ -219,7 +213,6 @@ def safe_open_path(
         return None, f"executable extension blocked: {p.suffix.lower()}"
     return p, ""
 
-
 def member_path_safe(member: str) -> bool:
     """Reject zip/7z member names that escape the destination (zip-slip)."""
     name = (member or "").replace("\\", "/").strip()
@@ -231,7 +224,6 @@ def member_path_safe(member: str) -> bool:
     if re.match(r"^[a-zA-Z]:", name) or name.startswith("//"):
         return False
     return True
-
 
 def assert_extract_contained(dest: Path, created_paths: list[Path]) -> tuple[bool, str]:
     """Verify every created path stays under dest; caller should delete escapes."""
@@ -247,7 +239,6 @@ def assert_extract_contained(dest: Path, created_paths: list[Path]) -> tuple[boo
             return False, f"path escaped destination: {raw}"
     return True, ""
 
-
 def collect_tree_paths(root: Path) -> list[Path]:
     """List all files/dirs under root (for post-extract scan)."""
     out: list[Path] = []
@@ -260,7 +251,6 @@ def collect_tree_paths(root: Path) -> list[Path]:
         for f in filenames:
             out.append(base / f)
     return out
-
 
 class ConfirmGate:
     """Short-lived host-side confirmation tokens (UI confirm alone is not enough)."""

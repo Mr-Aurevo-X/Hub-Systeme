@@ -37,17 +37,20 @@ Hub **Système** — ménage, mémoire, processus, désinstallation. Une fenêtr
 
 | Quoi | Où |
 |------|-----|
-| **App** | Extrais `Launch-Hub-Systeme.zip`, lance `Launch-Hub-Systeme.exe` |
+| **App** | Installeur `Hub-Systeme-Setup-2.0.4.exe` → `C:\Program Files\Hub-Systeme\` (ou zip portable `Launch-Hub-Systeme.zip`) |
 | Métadonnées | `%LOCALAPPDATA%\PCCommand\` |
 | Préférences | `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` (partagé) |
 
-[Télécharger la release](https://github.com/Mr-Aurevo-X/Hub-Systeme/releases) · **v2.0.3**
+[Télécharger la release](https://github.com/Mr-Aurevo-X/Hub-Systeme/releases) · **v2.0.4**
 
-## Lancer
+## Installer
 
-1. Télécharge le zip sur la page Releases ci-dessus  
-2. Extrais où tu veux  
-3. Lance `Launch-Hub-Systeme.exe` (Windows demandera l’admin)
+1. Télécharge `Hub-Systeme-Setup-2.0.4.exe` sur la page Releases ci-dessus  
+2. Lance-le : Windows demande l’admin, raccourci menu Démarrer (bureau en option)  
+3. Mise à jour : relance simplement le nouveau setup (le hub ouvert est fermé automatiquement)  
+4. Désinstallation : Paramètres Windows → Applications → Hub-Systeme
+
+**Portable (sans installation)** : `Launch-Hub-Systeme.zip`, extrais où tu veux et lance `Launch-Hub-Systeme.exe`.
 
 Windows peut afficher un avertissement : les binaires ne sont **pas signés**. C’est **SmartScreen**, pas un antivirus qui dit « virus ».
 
