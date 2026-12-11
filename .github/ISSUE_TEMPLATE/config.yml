@@ -1,7 +1,7 @@
-# Copyright (C) 2026 Mr-Aurevo-X
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Mr-Aurevo-X
 blank_issues_enabled: false
 contact_links:
-  - name: Read-only distribution
-    url: https://github.com/Mr-Aurevo-X
-    about: This repository does not accept issues or pull requests.
+  - name: Security vulnerability (private)
+    url: https://github.com/Mr-Aurevo-X/Hub-Systeme/security/advisories/new
+    about: Please report security problems privately, not in a public issue. See SECURITY.md.
