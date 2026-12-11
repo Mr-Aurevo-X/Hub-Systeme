@@ -4,8 +4,6 @@
 
 """QuietHours — Focus Assist / Quiet Hours."""
 from __future__ import annotations
-import subprocess
-from pathlib import Path
 from typing import Any
 
 def _ps_json(script: str, timeout: int = 90):
@@ -112,13 +110,3 @@ $newMode = [int]$bytes[18]
         return {"ok": False, "error": "Échec écriture registre — utilisez Paramètres Windows", "blocked": True}
     except Exception as exc:
         return {"ok": False, "error": str(exc), "blocked": True}
-
-def open_focus_assist_settings() -> dict[str, Any]:
-    try:
-        subprocess.Popen(
-            ["cmd", "/c", "start", "", "ms-settings:quiethours"],
-            creationflags=subprocess.CREATE_NO_WINDOW if hasattr(subprocess, "CREATE_NO_WINDOW") else 0,
-        )
-        return {"ok": True}
-    except Exception as exc:
-        return {"ok": False, "error": str(exc)}
