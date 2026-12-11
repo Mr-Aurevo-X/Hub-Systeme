@@ -6,6 +6,28 @@
 # Cleanup.Cleaner.ps1 - Suppression robuste
 # Write-WinCleanLog : Core.ps1
 
+function Remove-WinCleanTree {
+    # Deletes a file or folder without following junctions or symbolic links. Windows PowerShell
+    # 5.1 'Remove-Item -Recurse' can delete the contents of a link target; in a folder any user
+    # can write to (C:\Windows\Temp), a planted junction would turn the elevated cleanup into a
+    # delete of any folder. A link is removed as a link, never walked.
+    param([Parameter(Mandatory)][string]$Path)
+
+    $item = Get-Item -LiteralPath $Path -Force -ErrorAction Stop
+    $isLink = [bool]($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint)
+    if ($item.PSIsContainer) {
+        if (-not $isLink) {
+            foreach ($child in @(Get-ChildItem -LiteralPath $item.FullName -Force -ErrorAction Stop)) {
+                Remove-WinCleanTree -Path $child.FullName
+            }
+        }
+        [System.IO.Directory]::Delete($item.FullName, $false)
+    }
+    else {
+        Remove-Item -LiteralPath $item.FullName -Force -ErrorAction Stop
+    }
+}
+
 function Remove-WinCleanItemSafe {
     param(
         [string]$Path,
@@ -33,7 +55,7 @@ function Remove-WinCleanItemSafe {
     catch { }
 
     try {
-        Remove-Item -LiteralPath $Path -Recurse -Force -ErrorAction Stop
+        Remove-WinCleanTree -Path $Path
         Write-WinCleanLog -Message "Supprimé: $Path ($bytes bytes)" -LogPath $LogPath -Level OK
         return @{ Ok = $true; Bytes = $bytes }
     }
@@ -45,7 +67,7 @@ function Remove-WinCleanItemSafe {
                     if (Test-WinCleanPathExcluded -Path $_.FullName) { return }
                     $len = 0L
                     if (-not $_.PSIsContainer) { $len = [long]$_.Length }
-                    Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction Stop
+                    Remove-WinCleanTree -Path $_.FullName
                     $freed += $len
                 }
                 catch {
