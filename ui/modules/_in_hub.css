@@ -681,3 +681,8 @@
 .hub-dash-root::-webkit-scrollbar-track {
   background: transparent;
 }
+
+.hub-inhub .confirm-box p.confirm-warranty {
+  font-size: 0.8rem;
+  opacity: 0.75;
+}

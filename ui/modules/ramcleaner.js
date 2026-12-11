@@ -82,6 +82,7 @@ export async function mount(root) {
         <div class="confirm-box" role="dialog" aria-modal="true">
           <h3 id="rcConfirmTitle">${esc(t("confirmTitle"))}</h3>
           <p id="rcConfirmMsg"></p>
+          <p class="confirm-warranty">${esc(t("confirmNoWarranty"))}</p>
           <div class="btn-row">
             <button type="button" class="btn" id="rcConfirmCancel">${esc(t("confirmCancel"))}</button>
             <button type="button" class="btn danger" id="rcConfirmOk">${esc(t("confirmOk"))}</button>

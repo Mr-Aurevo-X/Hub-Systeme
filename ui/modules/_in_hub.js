@@ -91,6 +91,7 @@ export function mountModuleShell(root, opts) {
         <div class="confirm-box" role="dialog" aria-modal="true">
           <h3 data-role="confirm-title">${esc(t("confirmTitle"))}</h3>
           <p data-role="confirm-msg"></p>
+          <p class="confirm-warranty">${esc(t("confirmNoWarranty"))}</p>
           <div class="btn-row">
             <button type="button" class="btn" data-role="confirm-cancel">${esc(t("confirmCancel"))}</button>
             <button type="button" class="btn danger" data-role="confirm-ok">${esc(t("confirmOk"))}</button>

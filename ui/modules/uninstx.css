@@ -370,3 +370,8 @@
 .hub-uninstx .status.ok {
   color: var(--ok, #3dd68c);
 }
+
+.hub-uninstx .confirm-box p.confirm-warranty {
+  font-size: 0.8rem;
+  opacity: 0.75;
+}

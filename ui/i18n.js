@@ -130,6 +130,8 @@ const DICT = {
     confirmTitle: "Confirmer",
     confirmOk: "Confirmer",
     confirmCancel: "Annuler",
+    confirmNoWarranty:
+      "Fourni en l'état, sans garantie : cette action peut supprimer des données ou modifier Windows. Faites une sauvegarde ou un point de restauration avant.",
     commonError: "Erreur : {err}",
     commonLoading: "Chargement…",
     commonRefresh: "Actualiser",
@@ -762,6 +764,8 @@ const DICT = {
     confirmTitle: "Confirm",
     confirmOk: "Confirm",
     confirmCancel: "Cancel",
+    confirmNoWarranty:
+      "Provided as is, without warranty: this action can delete data or change Windows. Back up or create a restore point first.",
     commonError: "Error: {err}",
     commonLoading: "Loading…",
     commonRefresh: "Refresh",

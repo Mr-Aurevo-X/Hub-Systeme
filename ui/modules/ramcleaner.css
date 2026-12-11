@@ -251,3 +251,8 @@
   justify-content: flex-end;
   gap: 8px;
 }
+
+.hub-ramcleaner .confirm-box p.confirm-warranty {
+  font-size: 0.8rem;
+  opacity: 0.75;
+}
