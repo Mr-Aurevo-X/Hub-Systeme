@@ -1,9 +1,9 @@
-Mentions légales — PC Command / Suite Mr-Aurevo-X
-Produit : PC Command
+Mentions légales — PC Command | System
+Produit : PC Command | System
 Éditeur : Mr-Aurevo-X
 Copyright © 2026 Mr-Aurevo-X. Tous droits réservés.
 
-« PC Command » désigne le lanceur et les hubs. « Suite Mr-Aurevo-X » désigne l’ensemble des outils. « Mr-Aurevo-X » désigne l’éditeur.
+« PC Command | System » désigne la présente application. « Suite Mr-Aurevo-X » désigne l’ensemble des apps du même éditeur. « Mr-Aurevo-X » désigne l’éditeur.
 
 Chaque outil peut afficher : « © 2026 Mr-Aurevo-X ». Le détail (CGU, confidentialité, licences) est dans À propos.
 

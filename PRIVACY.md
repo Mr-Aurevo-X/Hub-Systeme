@@ -1,6 +1,6 @@
-# Privacy Policy / GDPR — PC Command / Mr-Aurevo-X Suite
+# Privacy Policy / GDPR — PC Command | System
 
-Publisher: Mr-Aurevo-X · Product: PC Command | System (Hub-Systeme)  
+Publisher: Mr-Aurevo-X · Product: PC Command | System  
 Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
 
 ## 1. Publisher collection: none
@@ -11,20 +11,20 @@ Because the publisher does not gather, process, store, or transmit personal data
 
 ## 2. Architecture: local-first
 
-Execution is **local-first** on your machine (Python + WebView2). Preferences live in the install folder and/or `%LOCALAPPDATA%\Mr-Aurevo-X`. Tool outputs are stored where you save them.
+Execution is **local-first** on your machine (Windows; the interface is rendered by Microsoft Edge WebView2). Preferences live in the install folder and/or `%LOCALAPPDATA%\Mr-Aurevo-X`. Tool outputs are stored where you save them.
 
-The Suite as a whole is **not** advertised as “100% local”: some modules can use the network when **you** use them. Showcase apps that never call the network may state “100% local” in their own README.
+Some Mr-Aurevo-X apps use the network for specific features when **you** use them. The table below covers the whole suite: only the features that PC Command | System actually has apply to it, and its README says which ones.
 
 ## 3. Network exceptions (not publisher telemetry)
 
 | Component | Why | With whom |
 |-----------|-----|-----------|
-| Hub release notice | Compare local version to GitHub Latest (no download) | `api.github.com` |
+| Release notice | Compare local version to GitHub Latest (no download) | `api.github.com` |
 | Trad-X | Translation you request | Google Translate via `deep_translator` — **text leaves this PC** |
 | Traffic reputation | Opt-in lookup | URLhaus / AbuseIPDB (plus browser links to VirusTotal / Talos) |
 | NetAdmin / NetMap tests | Diagnostics you start | Hosts **you** type |
 | Local metrics dashboard | Live KPIs on Accueil | `127.0.0.1` only |
-| Discord / dons crypto buttons | Optional contact or donation | Those operators’ sites and privacy policies |
+| Discord / crypto tip buttons | Optional contact or donation | Those operators’ sites and privacy policies |
 
 WifiKey shows keys already on the PC; they are not sent to Mr-Aurevo-X. Clipboard / cleanup / uninstall stay on local paths you confirm.
 

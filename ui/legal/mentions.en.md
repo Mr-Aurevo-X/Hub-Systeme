@@ -1,9 +1,9 @@
-Legal notice — PC Command / Mr-Aurevo-X Suite
-Product: PC Command
+Legal notice — PC Command | System
+Product: PC Command | System
 Publisher: Mr-Aurevo-X
 Copyright © 2026 Mr-Aurevo-X. All rights reserved.
 
-“PC Command” means the launcher and hubs. “Mr-Aurevo-X Suite” means the set of tools. “Mr-Aurevo-X” means the publisher.
+“PC Command | System” means this application. “Mr-Aurevo-X Suite” means the set of apps from the same publisher. “Mr-Aurevo-X” means the publisher.
 
 Each tool may display: “© 2026 Mr-Aurevo-X”. Full legal text lives in About.
 

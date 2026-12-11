@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 name: Close external PRs and issues
 on:
   pull_request_target:

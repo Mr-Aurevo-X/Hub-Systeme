@@ -1,5 +1,5 @@
-Politique de confidentialité / RGPD — PC Command / Suite Mr-Aurevo-X
-Éditeur : Mr-Aurevo-X · Produit : PC Command
+Politique de confidentialité / RGPD — PC Command | System
+Éditeur : Mr-Aurevo-X · Produit : PC Command | System
 Copyright © 2026 Mr-Aurevo-X. Tous droits réservés.
 
 1. Collecte par l’éditeur : aucune
@@ -8,12 +8,12 @@ Mr-Aurevo-X ne collecte pas de données personnelles sur ses serveurs. Pas de tr
 Sans collecte, traitement, stockage ni transmission vers un serveur Mr-Aurevo-X, les droits RGPD qui supposent un fichier côté éditeur (accès / effacement serveur) ne s’appliquent pas. Vous pouvez désinstaller le logiciel et supprimer les réglages locaux à tout moment.
 
 2. Architecture local-first
-Exécution locale (Python + WebView2). Préférences : dossier d’installation et/ou %LOCALAPPDATA%\Mr-Aurevo-X. Résultats : là où vous les enregistrez.
+Exécution locale sous Windows (interface rendue par Microsoft Edge WebView2). Préférences : dossier d’installation et/ou %LOCALAPPDATA%\Mr-Aurevo-X. Résultats : là où vous les enregistrez.
 
-La Suite n’est pas « 100 % locale » dans son ensemble : certains modules utilisent le réseau quand vous les utilisez. Les apps vitrine sans appel réseau peuvent l’indiquer dans leur README.
+Certaines apps Mr-Aurevo-X utilisent le réseau pour des fonctions précises, quand vous les utilisez. La liste ci-dessous couvre toute la suite : seules les fonctions réellement présentes dans PC Command | System s’y appliquent, et son README les indique.
 
 3. Exceptions réseau (pas de télémétrie éditeur)
-- Notification de release hub : comparaison de version locale vs GitHub Latest (pas de téléchargement).
+- Notification de nouvelle version : comparaison de version locale vs GitHub Latest (pas de téléchargement).
 - Trad-X : Google Translate via deep_translator — le texte quitte le PC.
 - Traffic réputation (opt-in) : URLhaus / AbuseIPDB (+ liens VirusTotal / Talos).
 - Tests NetAdmin / NetMap : hôtes que vous saisissez.

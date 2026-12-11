@@ -1,5 +1,5 @@
-Privacy Policy / GDPR — PC Command / Mr-Aurevo-X Suite
-Publisher: Mr-Aurevo-X · Product: PC Command
+Privacy Policy / GDPR — PC Command | System
+Publisher: Mr-Aurevo-X · Product: PC Command | System
 Copyright © 2026 Mr-Aurevo-X. All rights reserved.
 
 1. Publisher collection: none
@@ -8,12 +8,12 @@ Mr-Aurevo-X does not collect personal data on its servers. No analytics tracker,
 Because the publisher does not gather, process, store, or transmit personal data to any Mr-Aurevo-X server, GDPR rights that assume a publisher-side filing do not apply. You may uninstall and delete local settings anytime.
 
 2. Local-first architecture
-Local execution (Python + WebView2). Preferences: install folder and/or %LOCALAPPDATA%\Mr-Aurevo-X. Outputs: where you save them.
+Runs locally on Windows (interface rendered by Microsoft Edge WebView2). Preferences: install folder and/or %LOCALAPPDATA%\Mr-Aurevo-X. Outputs: where you save them.
 
-The Suite is not “100% local” as a whole: some modules use the network when you use them. Showcase apps with no network calls may say so in their README.
+Some Mr-Aurevo-X apps use the network for specific features when you use them. The list below covers the whole suite: only the features that PC Command | System actually has apply to it, and its README says which ones.
 
 3. Network exceptions (not publisher telemetry)
-- Hub release notice: compare local version to GitHub Latest (no download).
+- Release notice: compare local version to GitHub Latest (no download).
 - Trad-X: Google Translate via deep_translator — text leaves this PC.
 - Traffic reputation (opt-in): URLhaus / AbuseIPDB (+ VirusTotal / Talos links).
 - NetAdmin / NetMap tests: hosts you type.
