@@ -25,6 +25,12 @@ for _p in (_HUB_ROOT, _BACKEND):
 from backend.bridge import HUB_TITLE, Api  # noqa: E402
 from window_chrome import create_tool_window  # noqa: E402
 
+# Views the UI can open at start (ui/app.js TITLES). Anything else is ignored: the value ends up
+# in a module path, and the elevated relaunch passes it on unchanged.
+BOOT_VIEWS = frozenset(
+    {"dashboard", "systemclean", "diskmap", "ramcleaner", "processhub", "uninstx", "sysinspect", "admin"}
+)
+
 DEFAULT_WIDTH = 1120
 DEFAULT_HEIGHT = 740
 
@@ -115,7 +121,7 @@ def main() -> None:
         raise SystemExit(f"UI introuvable: {index}")
     url = index.as_uri()
     view = (args.view or "").strip().lstrip("#")
-    if view:
+    if view in BOOT_VIEWS:
         url = f"{url}#{view}"
     api = Api()
     _start_hub_metrics(api)

@@ -261,7 +261,8 @@ function showReleaseBanner(info) {
 }
 
 async function showView(viewId) {
-  const id = viewId || "dashboard";
+  // The id becomes a module path in import(): only known views, never a path from the URL hash.
+  const id = Object.prototype.hasOwnProperty.call(TITLES, viewId) ? viewId : "dashboard";
   const root = document.getElementById("hubView");
   if (!root) return;
 
