@@ -8,7 +8,8 @@ import ctypes
 from typing import Any
 
 def _ps_json(script: str, timeout: int = 90):
-    import json, subprocess
+    import json
+    import subprocess
     proc = subprocess.run(
         ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script],
         capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout,
