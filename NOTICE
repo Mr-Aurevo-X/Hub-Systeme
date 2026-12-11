@@ -4,3 +4,41 @@ Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
 
 This software is licensed under the PolyForm Noncommercial License 1.0.0.
 See the LICENSE file for the full terms.
+
+--------------------------------------------------------------------------------
+Third-party components
+--------------------------------------------------------------------------------
+
+PC Command | System includes or relies on the following third-party software.
+Each component remains under its own license; nothing here changes those terms.
+
+Bundled in Launch-Hub-Systeme.exe (PyInstaller onefile build)
+------------------------------------------------------------
+- Python 3.13 runtime - Python Software Foundation License 2.0
+  https://www.python.org
+- PyInstaller 6.12 bootloader - GPL-2.0-or-later with the PyInstaller
+  bootloader exception (the exception allows distributing the bundled app
+  under its own license)  https://pyinstaller.org
+- pywebview 5.4 - BSD-3-Clause  https://github.com/r0x0r/pywebview
+- pythonnet 3.1 and clr_loader 0.3 - MIT  https://github.com/pythonnet/pythonnet
+- psutil 6.1 - BSD-3-Clause  https://github.com/giampaolo/psutil
+- pywin32 - Python Software Foundation License  https://github.com/mhammond/pywin32
+- cryptography 49 - Apache-2.0 OR BSD-3-Clause  https://github.com/pyca/cryptography
+- CherryPy 18 and cheroot 11 - BSD-3-Clause  https://github.com/cherrypy
+- bottle 0.13 - MIT  https://bottlepy.org
+- proxy_tools 0.1 - MIT  https://github.com/jtushman/proxy_tools
+- NumPy 2.2 - BSD-3-Clause  https://numpy.org
+- Pillow 11 - MIT-CMU (HPND)  https://python-pillow.org
+- PyYAML 6 - MIT  https://pyyaml.org
+- MarkupSafe 3 - BSD-3-Clause  https://palletsprojects.com/p/markupsafe
+
+Fonts (ui/fonts)
+----------------
+- Outfit - SIL Open Font License 1.1  https://github.com/Outfitio/Outfit-Fonts
+- JetBrains Mono - SIL Open Font License 1.1  https://github.com/JetBrains/JetBrainsMono
+
+Used at runtime, not bundled
+----------------------------
+- Microsoft Edge WebView2 Runtime - Microsoft software license terms
+  (part of Windows 11; installed separately on older systems)
+- Windows PowerShell and built-in Windows tools - Microsoft
