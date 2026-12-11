@@ -1,0 +1,147 @@
+#Requires -Version 5.1
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Mr-Aurevo-X
+<#
+.SYNOPSIS
+  Build dist\Launch-Hub-Systeme.exe and the portable dist\Launch-Hub-Systeme.zip from source.
+
+.DESCRIPTION
+  1. Creates .venv (gitignored) from the base Python 3 and installs ONLY requirements.txt,
+     so nothing from the global site-packages ends up in the exe.
+  2. Stages the git-tracked files of ui/ and backend/ (never local logs or settings).
+  3. Runs PyInstaller: one file, no console, UAC admin manifest, product icon.
+  4. Packs the zip: exe, version.json and the license files.
+
+  The Windows installer is built afterwards by installer\Build-Installer.ps1 (Build.cmd setup).
+
+.PARAMETER RecreateVenv
+  Delete and recreate .venv before installing requirements.
+#>
+param(
+    [switch]$RecreateVenv
+)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = "Stop"
+
+$Root = Split-Path -Parent $PSScriptRoot
+$OutName = "Launch-Hub-Systeme"
+$Dist = Join-Path $Root "dist"
+$Work = Join-Path $Root "build\pyinstaller"
+$ZipExtras = @("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md", "TRADEMARK.md")
+
+function Invoke-Native {
+    param([string]$What, [string]$Exe, [string[]]$Arguments)
+    # stderr of pip / PyInstaller is progress output, not an error: only the exit code counts.
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    & $Exe @Arguments 2>&1 | ForEach-Object { "$_" } | Out-Host
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = $prevEap
+    if ($code -ne 0) { throw "$What failed (exit $code)" }
+}
+
+function Resolve-BasePython {
+    foreach ($candidate in @(@("py", "-3"), @("python"))) {
+        $exe = $candidate[0]
+        if (-not (Get-Command $exe -ErrorAction SilentlyContinue)) { continue }
+        $cmdArgs = @($candidate | Select-Object -Skip 1) + @("-c", "import sys; print(sys.executable)")
+        $path = & $exe @cmdArgs 2>$null
+        if ($LASTEXITCODE -eq 0 -and $path) { return "$path".Trim() }
+    }
+    throw "Python 3 not found (tried 'py -3' and 'python'). Install Python 3.12 or later."
+}
+
+function Initialize-Venv {
+    $venv = Join-Path $Root ".venv"
+    $venvPy = Join-Path $venv "Scripts\python.exe"
+    if ($RecreateVenv -and (Test-Path -LiteralPath $venv)) {
+        Remove-Item -LiteralPath $venv -Recurse -Force
+    }
+    if (-not (Test-Path -LiteralPath $venvPy)) {
+        Write-Host ">> Creating $venv"
+        Invoke-Native "venv creation" (Resolve-BasePython) @("-m", "venv", $venv)
+    }
+    Write-Host ">> pip install -r requirements.txt"
+    Invoke-Native "pip install" $venvPy @("-m", "pip", "install", "--disable-pip-version-check", "-q", "-r", (Join-Path $Root "requirements.txt"))
+    return $venvPy
+}
+
+function New-Stage {
+    $stage = Join-Path $Work "stage"
+    if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
+    foreach ($sub in @("ui", "backend")) {
+        $tracked = @(& git -C $Root ls-files -- $sub)
+        if ($LASTEXITCODE -ne 0 -or $tracked.Count -eq 0) {
+            throw "git ls-files found nothing under $sub (build from a git clone of the repository)."
+        }
+        foreach ($rel in $tracked) {
+            $src = Join-Path $Root $rel
+            if (-not (Test-Path -LiteralPath $src -PathType Leaf)) { continue }
+            $dst = Join-Path $stage $rel
+            New-Item -ItemType Directory -Force -Path (Split-Path -Parent $dst) | Out-Null
+            Copy-Item -LiteralPath $src -Destination $dst -Force
+        }
+    }
+    return $stage
+}
+
+$py = Initialize-Venv
+$stage = New-Stage
+New-Item -ItemType Directory -Force -Path $Dist | Out-Null
+$cfgDir = Join-Path $Work "config"
+New-Item -ItemType Directory -Force -Path $cfgDir | Out-Null
+
+$pyiArgs = @(
+    "-m", "PyInstaller",
+    "--noconfirm", "--clean",
+    "--onefile", "--noconsole", "--uac-admin", "--noupx",
+    "--name", $OutName,
+    "--icon", (Join-Path $Root "ui\brand-icon.ico"),
+    "--paths", $Root,
+    "--paths", (Join-Path $Root "backend"),
+    "--add-data", ("{0};ui" -f (Join-Path $stage "ui")),
+    "--add-data", ("{0};backend" -f (Join-Path $stage "backend")),
+    "--add-data", ("{0};." -f (Join-Path $Root "version.json")),
+    "--hidden-import", "webview",
+    "--hidden-import", "clr",
+    "--collect-all", "webview",
+    "--distpath", $Dist,
+    "--workpath", (Join-Path $Work "work"),
+    "--specpath", $Work
+)
+# Build-time packages pulled in by pywebview's PyInstaller hooks: never ship them.
+foreach ($mod in @("PyInstaller", "_pyinstaller_hooks_contrib", "altgraph", "pefile", "ordlookup", "setuptools", "pkg_resources")) {
+    $pyiArgs += @("--exclude-module", $mod)
+}
+$pyiArgs += (Join-Path $Root "host.py")
+
+Write-Host ">> PyInstaller"
+$prevCfg = $env:PYINSTALLER_CONFIG_DIR
+$env:PYINSTALLER_CONFIG_DIR = $cfgDir
+try {
+    Invoke-Native "PyInstaller" $py $pyiArgs
+} finally {
+    $env:PYINSTALLER_CONFIG_DIR = $prevCfg
+}
+$exe = Join-Path $Dist "$OutName.exe"
+if (-not (Test-Path -LiteralPath $exe)) { throw "Expected output missing: $exe" }
+
+Write-Host ">> Packing $OutName.zip"
+$zipStage = Join-Path $Work "zipstage"
+if (Test-Path -LiteralPath $zipStage) { Remove-Item -LiteralPath $zipStage -Recurse -Force }
+New-Item -ItemType Directory -Force -Path $zipStage | Out-Null
+Copy-Item -LiteralPath $exe -Destination $zipStage
+Copy-Item -LiteralPath (Join-Path $Root "version.json") -Destination $zipStage
+foreach ($name in $ZipExtras) {
+    Copy-Item -LiteralPath (Join-Path $Root $name) -Destination $zipStage
+}
+$zip = Join-Path $Dist "$OutName.zip"
+if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
+Compress-Archive -Path (Join-Path $zipStage "*") -DestinationPath $zip -CompressionLevel Optimal
+
+foreach ($f in @($exe, $zip)) {
+    $item = Get-Item -LiteralPath $f
+    $hash = (Get-FileHash -LiteralPath $f -Algorithm SHA256).Hash
+    Write-Host ("OK {0} ({1:N1} MB)  SHA256 {2}" -f $item.FullName, ($item.Length / 1MB), $hash)
+}
