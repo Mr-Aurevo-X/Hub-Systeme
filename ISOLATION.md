@@ -40,4 +40,4 @@ The publisher does **not** guarantee future Windows builds. Pinning + sandbox is
 
 ## 4. Windows SmartScreen (« potentially unsafe »)
 
-Windows may flag the app as **potentially unsafe** or show « Windows protected your PC »: official `.exe` builds are **not Authenticode-signed** (no paid publisher code-signing certificate) and may lack Microsoft download reputation. That is a **SmartScreen reputation warning**, not an antivirus malware verdict. You can run from source via `Lancer.cmd` / Python if you prefer. See also `CGU.md` / `TERMS.md`.
+Windows may flag the app as **potentially unsafe** or show « Windows protected your PC »: official `.exe` builds are **not Authenticode-signed** (no paid publisher code-signing certificate) and may lack Microsoft download reputation. That is a **SmartScreen reputation warning**, not an antivirus malware verdict. You can run from source via `Lancer.cmd` / Python if you prefer. See also `TERMS.md`.

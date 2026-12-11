@@ -1,6 +1,6 @@
 # Privacy Policy / GDPR — PC Command / Mr-Aurevo-X Suite
 
-Publisher: Mr-Aurevo-X · Product: {{PRODUCT}}  
+Publisher: Mr-Aurevo-X · Product: PC Command | System (Hub-Systeme)  
 Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
 
 ## 1. Publisher collection: none

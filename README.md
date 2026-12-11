@@ -1,75 +1,79 @@
-[Français](README.md) · [English](README.en.md)
+[![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)](LICENSE)
 
 # PC Command | System
 
-Hub **Système** — ménage, mémoire, processus, désinstallation. Une fenêtre admin, Accueil live.  
-**Gratuit à vie** · **autant local que possible** · **Mr-Aurevo-X**
+**System** hub — cleanup, memory, processes, uninstall. One admin window, live Home.  
+**Free for life** · **as local as possible** · **Mr-Aurevo-X**
 
-## Aperçu
+## Preview
 
-| Accueil | SystemClean |
-|---------|-------------|
-| ![Accueil](docs/screenshots/dashboard.png) | ![SystemClean](docs/screenshots/systemclean.png) |
+| Home | SystemClean |
+|------|-------------|
+| ![Home](docs/screenshots/dashboard.png) | ![SystemClean](docs/screenshots/systemclean.png) |
 
 ## Modules
 
-| Module | Rôle |
+| Module | Role |
 |--------|------|
-| **SystemClean** | Traces, caches, corbeille — confirmation avant action |
-| DiskMap | Carte disques / occupation |
-| RamCleaner | Mémoire · trim · fin de tâche |
-| ProcessHub | Processus en direct |
-| UninstX | Désinstallation propre |
-| SysInspect | Inspection système |
-| Admin léger | Actions admin ciblées |
+| **SystemClean** | Traces, caches, recycle bin — confirmation before action |
+| DiskMap | Disk map / usage |
+| RamCleaner | Memory · trim · end task |
+| ProcessHub | Live processes |
+| UninstX | Clean uninstall |
+| SysInspect | System inspection |
+| Light Admin | Targeted admin actions |
 
-## Pourquoi ce hub
+## Why this hub
 
-- Gratuit à vie — pas d’abonnement, pas de compte
-- Autant local que possible — **aucune sortie réseau des modules**
-- Vérif. de mise à jour GitHub **désactivable** dans À propos
-- Confirmation avant toute action qui change le système
-- Interface FR | EN
-- Accueil en lecture seule (CPU · RAM · GPU · disques)
-- Carte **BlackBox** sur l’Accueil si l’enregistreur de vol est présent : état de l’enregistrement, dernier incident, températures, bouton « Ouvrir BlackBox » (lancé sans les droits admin). Lecture seule de `etat.json` et `blackbox.json`, rien n’est envoyé à BlackBox
+- Free for life — no subscription, no account
+- As local as possible — **no module network egress**
+- GitHub update check **opt-out** in About
+- Confirmation before any action that changes the system
+- UI FR | EN
+- Read-only Home (CPU · RAM · GPU · disks)
 
-## Sur ton PC
+## On your PC
 
-| Quoi | Où |
-|------|-----|
-| **App** | Installeur `Hub-Systeme-Setup-2.0.4.exe` → `C:\Program Files\Hub-Systeme\` (ou zip portable `Launch-Hub-Systeme.zip`) |
-| Métadonnées | `%LOCALAPPDATA%\PCCommand\` |
-| Préférences | `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` (partagé) |
+| What | Where |
+|------|-------|
+| **App** | Installer `Hub-Systeme-Setup-2.0.4.exe` → `C:\Program Files\Hub-Systeme\` (or portable zip `Launch-Hub-Systeme.zip`) |
+| Metadata | `%LOCALAPPDATA%\PCCommand\` |
+| Prefs | `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` (shared) |
 
-[Télécharger la release](https://github.com/Mr-Aurevo-X/Hub-Systeme/releases) · **v2.0.4**
+[Download the release](https://github.com/Mr-Aurevo-X/Hub-Systeme/releases) · **v2.0.4**
 
-## Installer
+## Install
 
-1. Télécharge `Hub-Systeme-Setup-2.0.4.exe` sur la page Releases ci-dessus  
-2. Lance-le : Windows demande l’admin, raccourci menu Démarrer (bureau en option)  
-3. Mise à jour : relance simplement le nouveau setup (le hub ouvert est fermé automatiquement)  
-4. Désinstallation : Paramètres Windows → Applications → Hub-Systeme
+1. Download `Hub-Systeme-Setup-2.0.4.exe` from the Releases page above  
+2. Run it: Windows asks for admin, Start menu shortcut (desktop optional)  
+3. Update: just run the newer setup (a running hub is closed automatically)  
+4. Uninstall: Windows Settings → Apps → Hub-Systeme
 
-**Portable (sans installation)** : `Launch-Hub-Systeme.zip`, extrais où tu veux et lance `Launch-Hub-Systeme.exe`.
+**Portable (no install)**: `Launch-Hub-Systeme.zip`, extract anywhere and run `Launch-Hub-Systeme.exe`.
 
-Windows peut afficher un avertissement : les binaires ne sont **pas signés**. C’est **SmartScreen**, pas un antivirus qui dit « virus ».
+Windows may show a warning: binaries are **not signed**. That is **SmartScreen**, not an antivirus “virus” verdict.
 
-## Version officielle uniquement
+## Official version only
 
-La seule version que je cautionne :
+The only build I stand behind:
 
 **https://github.com/Mr-Aurevo-X/Hub-Systeme**
 
-Un fork ou une copie modifiée ailleurs **n’est pas** ma version — je n’en suis pas responsable.  
-Logiciel **tel quel**, sans garantie — détails dans `LICENSE` et `PRIVACY.md`.
+A fork or modified copy elsewhere is **not** my version — I am not responsible for it.  
+Software **as is**, without warranty — see [LICENSE](LICENSE) and [PRIVACY.md](PRIVACY.md).
 
-## Soutien (optionnel)
+## Support (optional)
 
-Si le boulot te plaît, un café — sinon profite.
+If you like the work, a coffee — otherwise just enjoy.
 
 [![Discord](https://img.shields.io/badge/Discord-Mr--Aurevo--X-5865F2?style=for-the-badge&logo=discord&logoColor=white&labelColor=050807)](https://discord.com/users/406891052516114442)
-[![Crypto](https://img.shields.io/badge/Crypto-dons_·_tips-f7931a?style=for-the-badge&logo=bitcoin&logoColor=050807&labelColor=050807)](https://github.com/Mr-Aurevo-X#user-content-support)
+[![Crypto](https://img.shields.io/badge/Crypto-tips-f7931a?style=for-the-badge&logo=bitcoin&logoColor=050807&labelColor=050807)](https://github.com/Mr-Aurevo-X#user-content-support)
+
+## License
+
+[PolyForm Noncommercial 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0): free for personal, educational and internal non-commercial use.
+See [LICENSE](LICENSE) (full terms), [NOTICE](NOTICE) (required notice) and [TRADEMARK.md](TRADEMARK.md) (no trademark rights granted).
 
 ---
 
-Rêvée par **Mr-Aurevo-X**. Cursor a réalisé le rêve.
+Dreamed by **Mr-Aurevo-X**. Cursor made the dream real.
