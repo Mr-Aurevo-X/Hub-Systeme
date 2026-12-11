@@ -453,10 +453,21 @@ class MetricsHandler(BaseHTTPRequestHandler):
             # Client navigated away / closed the poll — ignore.
             return
 
+    def _host_ok(self) -> bool:
+        # A web page that rebinds its own domain to 127.0.0.1 still sends its domain here.
+        host = (self.headers.get("Host") or "").strip().lower()
+        name = host.rsplit(":", 1)[0] if not host.startswith("[") else host.split("]", 1)[0] + "]"
+        return name in ("127.0.0.1", "localhost", "[::1]")
+
+    def _allow_origin(self) -> None:
+        # The Hub page is a file:// document, whose Origin is "null"; web sites get no CORS grant.
+        if (self.headers.get("Origin") or "").strip() == "null":
+            self.send_header("Access-Control-Allow-Origin", "null")
+
     def do_OPTIONS(self) -> None:  # noqa: N802
         try:
             self.send_response(204)
-            self.send_header("Access-Control-Allow-Origin", "*")
+            self._allow_origin()
             self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
             self.send_header("Access-Control-Allow-Headers", "Content-Type")
             self.end_headers()
@@ -465,6 +476,11 @@ class MetricsHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:  # noqa: N802
         try:
+            if not self._host_ok():
+                self.send_response(403)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
             path = urlparse(self.path).path
             if path in ("/api/metrics", "/api/metrics/", "/api/health"):
                 if path.endswith("health") or path == "/api/health":
@@ -474,14 +490,14 @@ class MetricsHandler(BaseHTTPRequestHandler):
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json; charset=utf-8")
                 self.send_header("Cache-Control", "no-store")
-                self.send_header("Access-Control-Allow-Origin", "*")
+                self._allow_origin()
                 self.send_header("Content-Length", str(len(payload)))
                 self.end_headers()
                 self._safe_write(payload)
                 return
             self.send_response(404)
             self.send_header("Content-Type", "text/plain; charset=utf-8")
-            self.send_header("Access-Control-Allow-Origin", "*")
+            self._allow_origin()
             body = b"Not found"
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
