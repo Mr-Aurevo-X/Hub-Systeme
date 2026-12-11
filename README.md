@@ -36,15 +36,15 @@
 
 | What | Where |
 |------|-------|
-| **App** | Installer `Hub-Systeme-Setup-2.0.4.exe` → `C:\Program Files\Hub-Systeme\` (or portable zip `Launch-Hub-Systeme.zip`) |
+| **App** | Installer `Hub-Systeme-Setup-2.0.5.exe` → `C:\Program Files\Hub-Systeme\` (or portable zip `Launch-Hub-Systeme.zip`) |
 | Metadata | `%LOCALAPPDATA%\PCCommand\` |
 | Prefs | `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` (shared) |
 
-[Download the release](https://github.com/Mr-Aurevo-X/Hub-Systeme/releases) · **v2.0.4**
+[Download the release](https://github.com/Mr-Aurevo-X/Hub-Systeme/releases) · **v2.0.5**
 
 ## Install
 
-1. Download `Hub-Systeme-Setup-2.0.4.exe` from the Releases page above  
+1. Download `Hub-Systeme-Setup-2.0.5.exe` from the Releases page above  
 2. Run it: Windows asks for admin, Start menu shortcut (desktop optional)  
 3. Update: just run the newer setup (a running hub is closed automatically)  
 4. Uninstall: Windows Settings → Apps → Hub-Systeme
