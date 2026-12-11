@@ -1,5 +1,5 @@
 {
-  "_comment": "App-local Inno Setup settings (DevTreeTemplates/installer). appId is permanent: never change it. source = output of scripts/Build-PCCommand-Binaries.ps1 -Hub Systeme (exe name kept: backend/hub_update.py looks for Launch-Hub-Systeme.exe).",
+  "_comment": "App-local Inno Setup settings (DevTreeTemplates/installer). appId is permanent: never change it. source = dist copy made by Build.cmd (scripts/Build-PCCommand-Binaries.ps1 -Hub Systeme -PackZip) (exe name kept: backend/hub_update.py looks for Launch-Hub-Systeme.exe).",
   "appName": "Hub-Systeme",
   "appId": "A2C20156-8D0E-4EBC-82F6-57401F125BEA",
   "exeName": "Launch-Hub-Systeme.exe",

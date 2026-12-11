@@ -14,23 +14,25 @@ Each component remains under its own license; nothing here changes those terms.
 
 Bundled in Launch-Hub-Systeme.exe (PyInstaller onefile build)
 ------------------------------------------------------------
-- Python 3.13 runtime - Python Software Foundation License 2.0
+- Python 3.13 runtime and standard library - Python Software Foundation License 2.0
   https://www.python.org
+  (includes OpenSSL - Apache-2.0, libffi - MIT, and the Microsoft Visual C++
+  runtime DLLs redistributed with Python)
 - PyInstaller 6.12 bootloader - GPL-2.0-or-later with the PyInstaller
   bootloader exception (the exception allows distributing the bundled app
   under its own license)  https://pyinstaller.org
 - pywebview 5.4 - BSD-3-Clause  https://github.com/r0x0r/pywebview
-- pythonnet 3.1 and clr_loader 0.3 - MIT  https://github.com/pythonnet/pythonnet
-- psutil 6.1 - BSD-3-Clause  https://github.com/giampaolo/psutil
-- pywin32 - Python Software Foundation License  https://github.com/mhammond/pywin32
-- cryptography 49 - Apache-2.0 OR BSD-3-Clause  https://github.com/pyca/cryptography
-- CherryPy 18 and cheroot 11 - BSD-3-Clause  https://github.com/cherrypy
+- pythonnet 3.2 - MIT  https://github.com/pythonnet/pythonnet
+- clr_loader 0.3 - MIT  https://github.com/pythonnet/clr-loader
 - bottle 0.13 - MIT  https://bottlepy.org
 - proxy_tools 0.1 - MIT  https://github.com/jtushman/proxy_tools
-- NumPy 2.2 - BSD-3-Clause  https://numpy.org
-- Pillow 11 - MIT-CMU (HPND)  https://python-pillow.org
-- PyYAML 6 - MIT  https://pyyaml.org
-- MarkupSafe 3 - BSD-3-Clause  https://palletsprojects.com/p/markupsafe
+- typing_extensions 4 - Python Software Foundation License 2.0
+  https://github.com/python/typing_extensions
+- cffi 2.1 - MIT-0  https://github.com/python-cffi/cffi
+- pycparser 3 - BSD-3-Clause  https://github.com/eliben/pycparser
+- psutil 6.1 - BSD-3-Clause  https://github.com/giampaolo/psutil
+- nvidia-ml-py 13 (pynvml) - BSD-3-Clause  https://pypi.org/project/nvidia-ml-py/
+- pyperclip 1.9 - BSD-3-Clause  https://github.com/asweigart/pyperclip
 
 Fonts (ui/fonts)
 ----------------
@@ -41,4 +43,5 @@ Used at runtime, not bundled
 ----------------------------
 - Microsoft Edge WebView2 Runtime - Microsoft software license terms
   (part of Windows 11; installed separately on older systems)
+- NVIDIA driver (NVML), when present, for GPU metrics - NVIDIA license terms
 - Windows PowerShell and built-in Windows tools - Microsoft

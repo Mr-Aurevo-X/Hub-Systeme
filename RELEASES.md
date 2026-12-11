@@ -28,3 +28,12 @@ Convention only: `nightly-YYYYMMDD`. No public automated nightly pipeline in thi
 ## Isolation
 
 Keep the installer of a known-good version and use Windows Sandbox when you want the app to outlive host OS churn. See `ISOLATION.md`.
+
+## Release history
+
+- **v2.0.6**: clean build from a dedicated virtual environment (smaller exe, only the hub's own
+  dependencies; only git-tracked files are bundled, so no local logs can ship). The portable zip
+  now ships `LICENSE` and `NOTICE`. `NOTICE` credits every bundled third-party component. The
+  installer refuses to uninstall or upgrade while the hub is still running.
+- **v2.0.5**: legal texts refreshed (product "PC Command | System"), verbatim `LICENSE` + `NOTICE`.
+- **v2.0.4**: Windows installer (Inno Setup) next to the portable zip.

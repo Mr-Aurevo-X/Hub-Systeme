@@ -1,3 +1,12 @@
+# Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Runtime dependencies bundled in the Windows build (scripts/Build-PCCommand-Binaries.ps1 installs
+# exactly these into .venv).
 pywebview==5.4
-pyinstaller==6.12.0
 psutil==6.1.1
+# Home GPU metrics (pynvml module)
+nvidia-ml-py==13.610.43
+# Update panel: copy to clipboard
+pyperclip==1.9.0
+# Build tool (not bundled)
+pyinstaller==6.12.0
