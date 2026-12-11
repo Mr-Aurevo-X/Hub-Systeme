@@ -11,6 +11,7 @@ function Remove-WinCleanTree {
     # 5.1 'Remove-Item -Recurse' can delete the contents of a link target; in a folder any user
     # can write to (C:\Windows\Temp), a planted junction would turn the elevated cleanup into a
     # delete of any folder. A link is removed as a link, never walked.
+    # A junction is a door, not a room: take the door off, leave the room behind it alone.
     param([Parameter(Mandatory)][string]$Path)
 
     $item = Get-Item -LiteralPath $Path -Force -ErrorAction Stop
