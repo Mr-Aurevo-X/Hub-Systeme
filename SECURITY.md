@@ -36,7 +36,9 @@ in scope, for example:
   a file or change Windows;
 - a crafted file name, folder, registry value or uninstall entry leading to command injection
   or to deleting something outside what the user confirmed;
-- the cleaning or purge tools following a link or junction out of the folder they clean;
+- the cleaning or purge tools following a link or junction out of the folder they clean, or a
+  delete in the user's own folders made with admin rights (those go to a worker that runs with
+  the user's normal rights);
 - the Hub opening a network port reachable from other machines, or sending data other than what
   [`PRIVACY.md`](PRIVACY.md) describes.
 
