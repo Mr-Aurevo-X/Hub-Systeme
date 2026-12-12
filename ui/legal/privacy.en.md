@@ -44,9 +44,10 @@ The crypto tips window only copies an address to your clipboard. Nothing is sent
 
 | Path | Content |
 |---|---|
-| `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` | Accent color, language and update-check choice, shared with other Mr-Aurevo-X apps |
-| `%LOCALAPPDATA%\Mr-Aurevo-X\SpaceDiff\snapshot.json` | Only if you take a SpaceDiff snapshot: the size and free space of your fixed drives, with the time |
-| `%TEMP%\battery-report-<time>.html` | Only if you create a battery report (Windows `powercfg`) |
+| `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` | Accent color, language and update-check choice, shared with other Mr-Aurevo-X apps. The Hub running as administrator only reads it |
+| `%ProgramData%\Mr-Aurevo-X\Hub-Systeme\Data\<your Windows account ID>\` | What the Hub running as administrator (the installed Hub always does) saves: settings you change in it (`user-settings.json`, which wins over the shared file), the SpaceDiff snapshot (`spacediff-snapshot.json`) and the last battery report (`battery-report.html`). Only administrators can change these folders; your account can read the last one. Nothing is written in `%LOCALAPPDATA%` or `%TEMP%` then |
+| `%LOCALAPPDATA%\Mr-Aurevo-X\SpaceDiff\snapshot.json` | Only if you take a SpaceDiff snapshot without admin rights: the size and free space of your fixed drives, with the time |
+| `%TEMP%\battery-report-<time>.html` | Only if you create a battery report (Windows `powercfg`) without admin rights |
 | `C:\Program Files\Hub-Systeme\_internal\backend\tools\winclean_runtime\logs\` | SystemClean's logs, undo lists and HTML reports, kept until you uninstall the Hub (the uninstaller deletes them); also each SystemClean request and its answer (`winclean-in-*.json`, `winclean-out-*.json`), deleted as soon as the action ends. (Portable zip: the same folder under `_internal` next to the exe; from source: `backend\tools\winclean_runtime\logs`.) |
 | `%ProgramData%\Mr-Aurevo-X\Hub-Systeme\WebView2\<your Windows account ID>\` | Interface data (WebView2, private mode: no cookies, cache or storage kept) of the Hub running as administrator, which the installed Hub always does. Only administrators can change these folders; the last one lets your account write for WebView2. The Hub does not delete it when it closes (an admin delete in a folder your account can write to is not safe) |
 | `%LOCALAPPDATA%\Mr-Aurevo-X\Hub-Systeme\WebView2\` | The same data when the Hub runs without admin rights: deleted when the Hub closes |
@@ -64,7 +65,7 @@ About → "Local paths" lists these folders.
 2. Delete `%LOCALAPPDATA%\Mr-Aurevo-X\SpaceDiff\`.
 3. Delete `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` if no other Mr-Aurevo-X app uses it.
 4. Delete `%LOCALAPPDATA%\Mr-Aurevo-X\Hub-Systeme\` if it is still there (the Hub was stopped before it could clean up).
-5. Delete `%ProgramData%\Mr-Aurevo-X\Hub-Systeme\` (administrator rights needed).
+5. Delete `%ProgramData%\Mr-Aurevo-X\Hub-Systeme\` (WebView2 data and the admin Hub's own files; administrator rights needed).
 
 Because the publisher holds no data about you, there is nothing to request or erase on the
 publisher's side.

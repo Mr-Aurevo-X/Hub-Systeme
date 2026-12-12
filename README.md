@@ -58,7 +58,7 @@ Requirements: Windows 10 or 11, 64-bit.
 - No telemetry, no account, no analytics.
 - The only network request the Hub makes on its own is the optional version check: it reads the latest release from `api.github.com`. Turn it off in **About**; then the Hub makes no network request except the links you click.
 - The live Home page uses a small server that listens on `127.0.0.1` only, while the Hub is open.
-- Your language and update-check choice are kept in `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` (shared with other Mr-Aurevo-X apps). **About** lists the paths the Hub uses.
+- Your language and update-check choice are kept in `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` (shared with other Mr-Aurevo-X apps). The Hub running as administrator only reads that file: what it saves goes to `%ProgramData%\Mr-Aurevo-X\Hub-Systeme\Data\<your account ID>`, a folder only administrators can change. **About** lists the paths the Hub uses.
 
 Details: [PRIVACY.md](PRIVACY.md).
 
