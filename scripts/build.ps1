@@ -3,14 +3,17 @@
 # Copyright (C) 2026 Mr-Aurevo-X
 <#
 .SYNOPSIS
-  Build dist\Launch-Hub-Systeme.exe and the portable dist\Launch-Hub-Systeme.zip from source.
+  Build dist\Launch-Hub-Systeme\ (exe + _internal) and the portable dist\Launch-Hub-Systeme.zip from source.
 
 .DESCRIPTION
   1. Creates .venv (gitignored) from the base Python 3 and installs ONLY requirements.txt,
      so nothing from the global site-packages ends up in the exe.
   2. Stages the git-tracked files of ui/ and backend/ (never local logs or settings).
-  3. Runs PyInstaller: one file, no console, UAC admin manifest, product icon.
-  4. Packs the zip: exe, version.json and the license files.
+  3. Runs PyInstaller: one folder (onedir), no console, UAC admin manifest, product icon.
+     Not onefile: the Hub runs as admin, and a onefile exe unpacks itself into %TEMP%\_MEI...,
+     a folder any program of the session can change. The installer puts this folder in
+     Program Files, where only administrators can write.
+  4. Packs the zip: the onedir folder, version.json and the license files.
 
   The Windows installer is built afterwards by installer\Build-Installer.ps1 (Build.cmd setup).
 
@@ -128,7 +131,7 @@ $pyiArgs = @(
     "-m", "PyInstaller",
     "--version-file", (New-VersionFile),
     "--noconfirm", "--clean",
-    "--onefile", "--noconsole", "--uac-admin", "--noupx",
+    "--onedir", "--noconsole", "--uac-admin", "--noupx",
     "--name", $OutName,
     "--icon", (Join-Path $Root "ui\brand-icon.ico"),
     "--paths", $Root,
@@ -161,14 +164,18 @@ try {
     $env:PYINSTALLER_CONFIG_DIR = $prevCfg
     $env:PATH = $prevPath
 }
-$exe = Join-Path $Dist "$OutName.exe"
+$appDir = Join-Path $Dist $OutName
+$exe = Join-Path $appDir "$OutName.exe"
 if (-not (Test-Path -LiteralPath $exe)) { throw "Expected output missing: $exe" }
+# The onedir output must hold everything the exe loads: no stray copy next to dist\.
+$stray = Join-Path $Dist "$OutName.exe"
+if (Test-Path -LiteralPath $stray) { Remove-Item -LiteralPath $stray -Force }
 
 Write-Host ">> Packing $OutName.zip"
 $zipStage = Join-Path $Work "zipstage"
 if (Test-Path -LiteralPath $zipStage) { Remove-Item -LiteralPath $zipStage -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $zipStage | Out-Null
-Copy-Item -LiteralPath $exe -Destination $zipStage
+Copy-Item -Path (Join-Path $appDir "*") -Destination $zipStage -Recurse
 Copy-Item -LiteralPath (Join-Path $Root "version.json") -Destination $zipStage
 foreach ($name in $ZipExtras) {
     Copy-Item -LiteralPath (Join-Path $Root $name) -Destination $zipStage

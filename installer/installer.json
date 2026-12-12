@@ -1,10 +1,10 @@
 {
-  "_comment": "App-local Inno Setup settings (DevTreeTemplates/installer). appId is permanent: never change it. source = dist copy made by Build.cmd (scripts/build.ps1) (exe name kept: backend/hub_update.py looks for Launch-Hub-Systeme.exe).",
+  "_comment": "App-local Inno Setup settings (DevTreeTemplates/installer). appId is permanent: never change it. source = dist copy made by Build.cmd (scripts/build.ps1) (exe name kept: backend/hub_update.py looks for Launch-Hub-Systeme.exe). onedir, not onefile: the Hub runs as admin and must load nothing from %TEMP%; hub-systeme.iss keeps it in Program Files.",
   "appName": "Hub-Systeme",
   "appId": "A2C20156-8D0E-4EBC-82F6-57401F125BEA",
   "exeName": "Launch-Hub-Systeme.exe",
-  "layout": "onefile",
-  "source": "dist/Launch-Hub-Systeme.exe",
+  "layout": "onedir",
+  "source": "dist/Launch-Hub-Systeme",
   "icon": "brand-icon.ico",
   "privileges": "admin",
   "url": "https://github.com/Mr-Aurevo-X/Hub-Systeme",
@@ -21,5 +21,6 @@
   "prerequisites": {
     "webview2": false
   },
-  "closeRunningApp": true
+  "closeRunningApp": true,
+  "customIss": "installer/hub-systeme.iss"
 }
