@@ -1332,7 +1332,7 @@ class Api(WindowChromeMixin):
                 "id": "admin",
                 "label": "Admin léger",
                 "desc": "PowerPlan · PrintQueue · RestorePoint · UserSessions",
-                "apps": self.admin.apps,
+                "apps": ["PowerPlan", "PrintQueue", "RestorePoint", "UserSessions"],
             },
         ]
 
