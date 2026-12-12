@@ -125,6 +125,10 @@ function Clear-WinCleanAgedFiles {
     )
     $freed = [long]0
     if (-not (Test-Path -LiteralPath $Path)) { return $freed }
+    if (-not (Test-WinCleanSafeRoot -Path $Path)) {
+        Write-WinCleanLog -Message "Refusé (lien ou dossier inattendu): $Path" -LogPath $LogPath -Level SKIP
+        return $freed
+    }
     $cutoff = (Get-Date).AddDays(-$MaxAgeDays)
     try {
         Get-ChildItem -LiteralPath $Path -Recurse -Force -File -ErrorAction SilentlyContinue |

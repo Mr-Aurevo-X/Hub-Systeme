@@ -9,7 +9,7 @@
 function Get-WinCleanCategories {
     $localApp = $env:LOCALAPPDATA
     $userTemp = $env:TEMP
-    $win = $env:WINDIR
+    $win = Get-WinCleanWindowsDir  # not %WINDIR%: HKCU\Environment can set it
     $userProfile = $env:USERPROFILE
 
     $browserCaches = @(

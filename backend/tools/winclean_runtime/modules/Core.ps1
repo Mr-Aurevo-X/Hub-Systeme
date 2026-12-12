@@ -95,6 +95,73 @@ function Save-WinCleanUserExclusions {
     return $file
 }
 
+function Get-WinCleanTrustedBases {
+    # Windows folder and the user's profile folder, from sources only administrators can change:
+    # GetSystemDirectory and HKLM ProfileList. Never from %WINDIR%, %USERPROFILE%, %TEMP% or other
+    # environment values: HKCU\Environment sets them for the elevated Hub too.
+    if ($script:WinCleanTrustedBases) { return $script:WinCleanTrustedBases }
+    $win = [System.IO.Path]::GetFullPath((Split-Path ([Environment]::SystemDirectory) -Parent)).TrimEnd('\')
+    $bases = @($win)
+    try {
+        $sysDrive = [System.IO.Path]::GetPathRoot($win).TrimEnd('\')
+        $sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+        $key = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey("SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\$sid")
+        if ($key) {
+            try {
+                $raw = [string]$key.GetValue('ProfileImagePath', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+            }
+            finally { $key.Close() }
+            $raw = $raw -ireplace '%SystemDrive%', $sysDrive
+            if ($raw -and $raw -notmatch '%' -and [System.IO.Path]::IsPathRooted($raw)) {
+                $bases += [System.IO.Path]::GetFullPath($raw).TrimEnd('\')
+            }
+        }
+    }
+    catch { }
+    $script:WinCleanTrustedBases = $bases
+    return $bases
+}
+
+function Get-WinCleanWindowsDir {
+    return @(Get-WinCleanTrustedBases)[0]
+}
+
+function Test-WinCleanNoLinkOnPath {
+    # True when no folder from the drive root down to Path (Path itself too with -IncludeSelf) is a
+    # junction, symbolic link or other reparse point. A missing part ends nothing: it cannot redirect.
+    param(
+        [Parameter(Mandatory)][string]$Path,
+        [switch]$IncludeSelf
+    )
+    try { $cur = [System.IO.Path]::GetFullPath($Path).TrimEnd('\') } catch { return $false }
+    if (-not $IncludeSelf) { $cur = [System.IO.Path]::GetDirectoryName($cur) }
+    while ($cur) {
+        $attrs = $null
+        try { $attrs = [System.IO.File]::GetAttributes($cur) }
+        catch [System.IO.FileNotFoundException] { }
+        catch [System.IO.DirectoryNotFoundException] { }
+        catch { return $false }
+        if ($null -ne $attrs -and ($attrs -band [System.IO.FileAttributes]::ReparsePoint)) { return $false }
+        $parent = [System.IO.Path]::GetDirectoryName($cur)
+        if (-not $parent -or $parent -eq $cur) { break }
+        $cur = $parent
+    }
+    return $true
+}
+
+function Test-WinCleanSafeRoot {
+    # A cleanup root: strictly inside the Windows folder or the user's profile folder (see
+    # Get-WinCleanTrustedBases), with no junction or link from the drive root down to it.
+    param([Parameter(Mandatory)][string]$Path)
+    try { $full = [System.IO.Path]::GetFullPath($Path).TrimEnd('\') } catch { return $false }
+    $inside = $false
+    foreach ($b in @(Get-WinCleanTrustedBases)) {
+        if ($full.StartsWith($b + '\', [System.StringComparison]::OrdinalIgnoreCase)) { $inside = $true; break }
+    }
+    if (-not $inside) { return $false }
+    return (Test-WinCleanNoLinkOnPath -Path $full -IncludeSelf)
+}
+
 function Test-WinCleanPathExcluded {
     param(
         [string]$Path,

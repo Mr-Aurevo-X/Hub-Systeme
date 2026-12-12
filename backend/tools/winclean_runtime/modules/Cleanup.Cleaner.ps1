@@ -61,7 +61,12 @@ function Remove-WinCleanItemSafe {
         return @{ Ok = $true; Bytes = $bytes }
     }
     catch {
-        if (Test-Path -LiteralPath $Path -PathType Container) {
+        # Fallback, item by item, only inside a plain folder: never through a junction or link
+        # whose own delete failed (its target's contents would be deleted).
+        $still = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+        if ($still -and $still.PSIsContainer -and
+            -not ($still.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -and
+            (Test-WinCleanNoLinkOnPath -Path $Path -IncludeSelf)) {
             $freed = [long]0
             Get-ChildItem -LiteralPath $Path -Force -ErrorAction SilentlyContinue | ForEach-Object {
                 try {
@@ -91,6 +96,10 @@ function Clear-WinCleanDirectoryContents {
 
     $freed = [long]0
     if (-not (Test-Path -LiteralPath $Path)) { return $freed }
+    if (-not (Test-WinCleanSafeRoot -Path $Path)) {
+        Write-WinCleanLog -Message "Refusé (lien ou dossier inattendu): $Path" -LogPath $LogPath -Level SKIP
+        return $freed
+    }
 
     foreach ($pat in $FilePatterns) {
         Get-ChildItem -LiteralPath $Path -Filter $pat -Force -ErrorAction SilentlyContinue | ForEach-Object {
@@ -113,7 +122,8 @@ function Clear-WinCleanRecycleBin {
         try {
             $shell = New-Object -ComObject Shell.Application
             $shell.NameSpace(0x0a).Items() | ForEach-Object {
-                Remove-Item -LiteralPath $_.Path -Recurse -Force -ErrorAction SilentlyContinue
+                # Remove-WinCleanTree: a link planted in the Recycle Bin is removed as a link.
+                try { Remove-WinCleanTree -Path $_.Path } catch { }
             }
             Write-WinCleanLog -Message 'Corbeille vidée (COM)' -LogPath $LogPath -Level OK
             return $true
@@ -170,7 +180,7 @@ function Invoke-WinCleanCleanup {
                 foreach ($entry in $cat.Paths) {
                     $path = $entry.Path
                     if ($entry.Pattern) {
-                        if (Test-Path -LiteralPath $path) {
+                        if ((Test-Path -LiteralPath $path) -and (Test-WinCleanSafeRoot -Path $path)) {
                             Get-ChildItem -LiteralPath $path -Directory -ErrorAction SilentlyContinue | ForEach-Object {
                                 $target = Join-Path $_.FullName $entry.Pattern
                                 if (Test-Path -LiteralPath $target) {
@@ -197,6 +207,10 @@ function Invoke-WinCleanCleanup {
                 foreach ($path in $cat.Paths) {
                     if ($path -like 'SPECIAL:*') { continue }
                     if (-not (Test-Path -LiteralPath $path)) { continue }
+                    if (-not (Test-WinCleanSafeRoot -Path $path)) {
+                        Write-WinCleanLog -Message "Refusé (lien ou dossier inattendu): $path" -LogPath $LogPath -Level SKIP
+                        continue
+                    }
                     $item = Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
                     if ($item -and -not $item.PSIsContainer) {
                         $r = Remove-WinCleanItemSafe -Path $path -LogPath $LogPath

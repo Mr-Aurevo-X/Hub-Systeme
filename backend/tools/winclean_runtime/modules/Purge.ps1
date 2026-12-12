@@ -603,6 +603,12 @@ function Remove-WinCleanLeftoverHits {
             }
 
             if ($h.Path -and (Test-Path -LiteralPath $h.Path)) {
+                if (-not (Test-WinCleanNoLinkOnPath -Path $h.Path)) {
+                    # A junction above the leftover would turn this delete into one elsewhere.
+                    Write-WinCleanLog -Message "Refusé (lien sur le chemin): $($h.Path)" -LogPath $LogPath -Level SKIP
+                    $failed++
+                    continue
+                }
                 $undo += "# $($h.Kind) $($h.Path)"
                 $r = Remove-WinCleanItemSafe -Path $h.Path -LogPath $LogPath
                 if ($r.Ok) {

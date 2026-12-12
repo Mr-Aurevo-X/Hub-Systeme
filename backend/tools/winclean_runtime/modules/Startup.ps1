@@ -101,6 +101,16 @@ function Disable-WinCleanStartupItems {
             elseif ($item.Kind -eq 'Folder' -and $item.FilePath) {
                 $src = $item.FilePath
                 if ($src -like '*.disabled') { continue }
+                # Only in the user's Startup folder (inside the profile) or the all-users one, with
+                # no junction or link above the file: the rename is done as administrator.
+                $dir = Split-Path $src -Parent
+                $common = [Environment]::GetFolderPath('CommonStartup')
+                $known = (Test-WinCleanSafeRoot -Path $dir) -or ($common -and $dir -eq $common.TrimEnd('\'))
+                if (-not $known -or -not (Test-WinCleanNoLinkOnPath -Path $src)) {
+                    Write-WinCleanLog -Message "Refusé (lien ou dossier inattendu): $src" -LogPath $LogPath -Level SKIP
+                    $failed++
+                    continue
+                }
                 $dest = "$src.disabled"
                 if (Test-Path -LiteralPath $dest) {
                     $dest = "$src.disabled.$([guid]::NewGuid().ToString('N').Substring(0,6))"
