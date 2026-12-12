@@ -1,6 +1,6 @@
 # Isolated runtime (Windows)
 
-PC Command | System is a **Windows desktop** app: a self-contained build (Python runtime bundled with PyInstaller) that renders its HTML/JS UI with the **Microsoft Edge WebView2 Runtime** (built into Windows 10/11). Some tools ask for **Administrator** rights (UAC) when they need them. A Linux Docker image cannot run it. Isolation means a **frozen Windows runtime**, not a container OS swap.
+PC Command | System is a **Windows desktop** app: a self-contained build (Python runtime bundled with PyInstaller, one folder: the exe and `_internal`) that renders its HTML/JS UI with the **Microsoft Edge WebView2 Runtime** (built into Windows 10/11). It runs as **Administrator** (Windows asks when it starts), installed in `C:\Program Files\Hub-Systeme\`. A Linux Docker image cannot run it. Isolation means a **frozen Windows runtime**, not a container OS swap.
 
 ## 1. Keep a known-good installer
 
@@ -36,7 +36,7 @@ python -m venv .venv
 .venv\Scripts\python host.py
 ```
 
-`Build.cmd` builds the same self-contained exe as the official release (see the README).
+`Build.cmd` builds the same self-contained folder and zip as the official release, and `Build.cmd setup` the installer (see the README). Run from source or from the portable zip, the Hub's files sit in a folder you can change: keep that for development or a sandbox, and install the setup for daily use (see `SECURITY.md`).
 
 ## 4. No OS-forever promise
 

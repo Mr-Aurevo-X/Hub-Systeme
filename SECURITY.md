@@ -5,6 +5,14 @@
 Only the latest release on <https://github.com/Mr-Aurevo-X/Hub-Systeme/releases/latest> receives
 security fixes. Please check that a problem still exists there before reporting it.
 
+## Use the installer
+
+The Hub runs with administrator rights. The installer puts it in `C:\Program Files\Hub-Systeme\`,
+which only administrators can change. The portable zip runs from wherever you unzip it: in your
+user folders, any program you run can change its files, and the Hub would then run those changes
+as administrator. Use the installer; keep the portable zip for throwaway setups such as Windows
+Sandbox. Problems that need the portable copy in a user-writable folder are out of scope.
+
 ## Reporting a vulnerability
 
 Please report security problems **privately**, never in a public issue, pull request or Discord
@@ -33,5 +41,6 @@ in scope, for example:
   [`PRIVACY.md`](PRIVACY.md) describes.
 
 Out of scope: problems that need an attacker who already runs code as an administrator, the
-intended effect of an admin feature the user confirmed, fake downloads from other sites, and the
-SmartScreen warning on unsigned builds.
+intended effect of an admin feature the user confirmed, fake downloads from other sites, the
+SmartScreen warning on unsigned builds, and a portable copy run from a user-writable folder (see
+above).

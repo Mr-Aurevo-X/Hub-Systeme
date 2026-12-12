@@ -19,7 +19,10 @@
   - PowerShell and the Windows tools the Hub starts come from Windows folders, never from the user's Documents modules;
   - the unused "open the dedicated app" functions, which started a `Lancer.cmd` from user-writable folders with admin rights, are removed;
   - an uninstaller gets admin rights only when it and every file it is handed are in Program Files or System32; others (per-user apps) start with the user's normal rights;
-  - files, folders and links open through the Windows desktop, without the Hub's admin rights.
+  - files, folders and links open through the Windows desktop, without the Hub's admin rights;
+  - the Hub is now built as one folder (the exe and `_internal`) instead of a single exe that unpacked its Python, interface and scripts into `%TEMP%` on each start; the installer always puts it in `C:\Program Files\Hub-Systeme\`, and an older copy in another folder is not reused (the installer says where it is; settings are kept);
+  - the requests passed to the admin PowerShell are written next to it, not in `%TEMP%`.
+- The portable zip now holds the exe and its `_internal` folder. It runs from a folder you can change, so the README and `SECURITY.md` recommend the installer.
 - Fixed: the Discord button opened the link twice; Home showed no gauges when another app already used port 8765; the window buttons stayed in French in English.
 - Tests: `python -m unittest discover -s tests` (elevation rules, same French and English texts).
 - The version check sends `Hub-Systeme/<version>` as User-Agent.
