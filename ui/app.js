@@ -319,6 +319,8 @@ function wireSidebar() {
   });
 
   document.querySelector(".hub-support")?.addEventListener("click", async (ev) => {
+    // support-crypto.js handles the strip once it has wired it: one click, one action.
+    if (ev.currentTarget.dataset.cryptoWired === "1") return;
     const supportBtn = ev.target.closest("[data-support]");
     if (!supportBtn) return;
     const kind = (supportBtn.dataset.support || "").toLowerCase();
