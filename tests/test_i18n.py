@@ -92,10 +92,10 @@ class FrenchEnglish(unittest.TestCase):
 
     def test_release_texts_exist(self):
         """Texts added for the GPL release: About, license, source link, no warranty, donations."""
-        for key in ("aboutVersion", "aboutCraftedBy", "confirmNoWarranty", "supportCrypto", "langSwitchAria"):
+        for key in ("aboutVersion", "aboutCraftedBy", "confirmNoWarranty", "supportCrypto", "langSwitchAria", "winClose"):
             self.assertIn(key, self.fr)
             self.assertIn(key, self.en)
-        for key in ("aboutCraftedBy", "confirmNoWarranty", "supportCrypto", "langSwitchAria"):
+        for key in ("aboutCraftedBy", "confirmNoWarranty", "supportCrypto", "langSwitchAria", "winClose"):
             self.assertNotEqual(self.fr[key], self.en[key], key)
 
     def test_language_selector_is_in_the_page(self):

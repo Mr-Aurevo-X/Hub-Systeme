@@ -10,6 +10,10 @@
 const DICT = {
   fr: {
     langSwitchAria: "Langue",
+    winControls: "Fenêtre",
+    winMinimize: "Réduire",
+    winMaximize: "Agrandir",
+    winClose: "Fermer",
     navHome: "Accueil",
     navSystemClean: "SystemClean",
     navDiskMap: "DiskMap",
@@ -648,6 +652,10 @@ const DICT = {
   },
   en: {
     langSwitchAria: "Language",
+    winControls: "Window",
+    winMinimize: "Minimize",
+    winMaximize: "Maximize",
+    winClose: "Close",
     navHome: "Home",
     navSystemClean: "SystemClean",
     navDiskMap: "DiskMap",
@@ -1313,8 +1321,27 @@ export function t(key, vars) {
   return s;
 }
 
+// The window bar comes from the vendored kit (tool-chrome.js), in French only: tag it here
+// so a kit update does not bring the French labels back.
+const WINDOW_CONTROLS = [
+  [".tool-titlebar .win-controls", "winControls"],
+  ["#toolWinMin", "winMinimize"],
+  ["#toolWinMax", "winMaximize"],
+  ["#toolWinClose", "winClose"],
+];
+
+function tagWindowControls() {
+  for (const [sel, key] of WINDOW_CONTROLS) {
+    const node = document.querySelector(sel);
+    if (!node) continue;
+    node.setAttribute("data-i18n-aria", key);
+    if (node.tagName === "BUTTON") node.setAttribute("data-i18n-title", key);
+  }
+}
+
 export function applyDom(root) {
   const scope = root || document;
+  tagWindowControls();
   const p = pack();
   document.documentElement.lang = getLang() === "en" ? "en" : "fr";
   scope.querySelectorAll("[data-i18n]").forEach((node) => {
