@@ -74,7 +74,7 @@ const DICT = {
     aboutPathSettingsHint: "Fichier partagé Mr-Aurevo-X — à garder si d’autres apps l’utilisent.",
     aboutPathInstallHint: "Dossier réel de l’exe lancé (Bureau, USB, Downloads…) — à supprimer pour désinstaller.",
     aboutPathInstallHintMissing:
-      "Emplacement typique après extraction du zip Releases (absent en mode Lancer.cmd / SoT).",
+      "Emplacement typique après extraction du zip Releases (absent quand le Hub tourne depuis le code source, Lancer.cmd).",
     aboutLegalLoadFail: "Impossible de charger {file}",
     releaseNew: "Nouvelle version",
     releaseOpen: "Ouvrir la release",
@@ -715,7 +715,7 @@ const DICT = {
     aboutPathSettingsHint: "Shared Mr-Aurevo-X file — keep if other apps still use it.",
     aboutPathInstallHint: "Real folder of the running exe (Desktop, USB, Downloads…) — delete to uninstall.",
     aboutPathInstallHintMissing:
-      "Typical location after extracting the Releases zip (missing in Lancer.cmd / SoT mode).",
+      "Typical location after extracting the Releases zip (missing when the Hub runs from source, Lancer.cmd).",
     aboutLegalLoadFail: "Could not load {file}",
     releaseNew: "New version",
     releaseOpen: "Open release",
