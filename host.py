@@ -23,7 +23,7 @@ for _p in (_HUB_ROOT, _BACKEND):
         sys.path.insert(0, str(_p))
 
 from backend.bridge import HUB_TITLE, Api  # noqa: E402
-from security import is_in_protected_folder  # noqa: E402
+import webview_profile  # noqa: E402
 from window_chrome import create_tool_window  # noqa: E402
 
 # Views the UI can open at start (ui/app.js TITLES). Anything else is ignored: the value ends up
@@ -122,68 +122,76 @@ def _start_hub_metrics(api: Api) -> None:
 
 
 def webview_storage_dir() -> Path:
-    """WebView2 profile folder. Private mode stays on: pywebview deletes it when the Hub closes.
+    """WebView2 profile folder, chosen by the real elevation of this process.
 
-    - Elevated, installed in a folder only administrators can change (Program Files):
-      {app}\\webview. The admin WebView2 processes write and delete there; in a folder the user
-      can change, a junction could send those writes and deletions elsewhere.
-    - Otherwise (not elevated, or a copy outside Program Files, which SECURITY.md puts out of
-      scope): %LOCALAPPDATA%\\Mr-Aurevo-X\\Hub-Systeme\\WebView2. Without admin rights the
-      install folder cannot be written, and WebView2 would stop.
-    Never pywebview's default either, a new folder in %TEMP% on each start.
+    WebView2 drops its admin rights on launch, even for an elevated host, so it cannot write in
+    Program Files ("cannot read or write its data folder"); the WebView2 flag against
+    de-elevation, given through the API, did not stop that (seen on the installed Hub).
+    - Elevated (the installed Hub always is): %ProgramData%\\Mr-Aurevo-X\\Hub-Systeme\\WebView2\\<SID>,
+      in folders only administrators control (webview_profile).
+    - Not elevated: %LOCALAPPDATA%\\Mr-Aurevo-X\\Hub-Systeme\\WebView2.
+    Never the program folder, never pywebview's default (a new folder in %TEMP% on each start).
+    Raises OSError (webview_profile.FolderError) when the folder cannot be used safely.
     """
-    folder = app_dir()
-    if is_admin() and is_in_protected_folder(folder):
-        return folder / "webview"
+    if is_admin():
+        return webview_profile.elevated_profile_dir()
     local = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
-    return Path(local) / "Mr-Aurevo-X" / "Hub-Systeme" / "WebView2"
+    folder = Path(local) / "Mr-Aurevo-X" / "Hub-Systeme" / "WebView2"
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
 
 
-# WebView2 flag (Microsoft Learn, "WebView2 browser flags"): "Prevents de-elevation of the
-# WebView2 on launch". Without it the browser process of the elevated Hub drops its admin rights
-# and cannot write its data folder in Program Files ("cannot read or write its data folder").
-DO_NOT_DE_ELEVATE = "--do-not-de-elevate"
-
-
-def use_webview_storage(folder: Path, *, keep_elevated: bool = False) -> None:
+def use_webview_storage(folder: Path, *, keep_on_close: bool = False) -> None:
     """Give WebView2 this profile folder, with pywebview's usual creation options.
-
-    keep_elevated adds DO_NOT_DE_ELEVATE to those options. It is set in code because an
-    elevated host ignores WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS and HKCU overrides; only flags
-    given through the WebView2 API (AdditionalBrowserArguments) are honored.
 
     webview.start(storage_path=...) is not used: pywebview 5.4 then builds the WebView2
     environment without its creation properties, so private mode and the file access the
     bundled UI needs are lost (app.js, a module, is blocked). The WinForms backend picks the
     folder in init_storage(); this replaces it.
+
+    keep_on_close (elevated): in private mode pywebview deletes the folder with shutil.rmtree
+    when the window closes. Elevated, that delete would run as admin inside a folder the user
+    can write to (WebView2 needs it), where a junction swapped in during the walk turns it into
+    an admin delete elsewhere. So the elevated Hub keeps it; WebView2 runs InPrivate anyway
+    (no cookies, cache or storage kept there).
     """
     import webview.platforms.winforms as winforms
 
     def init_storage() -> None:
-        folder.mkdir(parents=True, exist_ok=True)
         winforms.cache_dir = str(folder)
 
     winforms.init_storage = init_storage
-    if not keep_elevated:
+    if not keep_on_close:
         return
 
     import webview.platforms.edgechromium as edge
 
-    if getattr(edge.EdgeChrome, "_hub_keeps_elevated", False):
+    if getattr(edge.EdgeChrome, "_hub_keeps_profile", False):
         return
     base = edge.EdgeChrome
 
     class EdgeChrome(base):  # type: ignore[misc, valid-type]
-        _hub_keeps_elevated = True
+        _hub_keeps_profile = True
 
-        def __init__(self, *args, **kwargs) -> None:
-            super().__init__(*args, **kwargs)
-            # Same CreationProperties object pywebview just set; WebView2 reads it later,
-            # when the control creates its environment.
-            props = self.webview.CreationProperties
-            props.AdditionalBrowserArguments = f"{props.AdditionalBrowserArguments} {DO_NOT_DE_ELEVATE}".strip()
+        def clear_user_data(self) -> None:
+            """pywebview's clear_user_data without the rmtree: close the control and wait."""
+            if not edge._state["private_mode"]:
+                return
+            try:
+                process = edge.Process.GetProcessById(edge.Convert.ToInt32(self.webview.CoreWebView2.BrowserProcessId))
+                self.webview.Dispose()
+                process.WaitForExit(3000)
+            except Exception:  # noqa: BLE001  (WebView2 already gone)
+                pass
 
     edge.EdgeChrome = EdgeChrome
+
+
+def _startup_error(text: str) -> None:
+    try:
+        ctypes.windll.user32.MessageBoxW(None, text, HUB_TITLE, 0x10)
+    except Exception:  # noqa: BLE001
+        print(text)
 
 
 def _parse_args() -> argparse.Namespace:
@@ -217,7 +225,12 @@ def main() -> None:
         height=DEFAULT_HEIGHT,
         background_color="#030304",
     )
-    use_webview_storage(webview_storage_dir(), keep_elevated=is_admin())
+    try:
+        storage = webview_storage_dir()
+    except OSError as exc:
+        _startup_error(f"Dossier de données WebView2 refusé.\nWebView2 data folder refused.\n\n{exc}")
+        raise SystemExit(1) from None
+    use_webview_storage(storage, keep_on_close=is_admin())
     webview.start()
 
 

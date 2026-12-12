@@ -48,8 +48,8 @@ The crypto tips window only copies an address to your clipboard. Nothing is sent
 | `%LOCALAPPDATA%\Mr-Aurevo-X\SpaceDiff\snapshot.json` | Only if you take a SpaceDiff snapshot: the size and free space of your fixed drives, with the time |
 | `%TEMP%\battery-report-<time>.html` | Only if you create a battery report (Windows `powercfg`) |
 | `C:\Program Files\Hub-Systeme\_internal\backend\tools\winclean_runtime\logs\` | SystemClean's logs, undo lists and HTML reports, kept until you uninstall the Hub (the uninstaller deletes them); also each SystemClean request and its answer (`winclean-in-*.json`, `winclean-out-*.json`), deleted as soon as the action ends. (Portable zip: the same folder under `_internal` next to the exe; from source: `backend\tools\winclean_runtime\logs`.) |
-| `C:\Program Files\Hub-Systeme\webview\` | Interface data (WebView2, private mode) of the installed Hub, which runs as administrator: deleted when the Hub closes (and by the uninstaller) |
-| `%LOCALAPPDATA%\Mr-Aurevo-X\Hub-Systeme\WebView2\` | The same data when the Hub runs from a portable copy or without admin rights: deleted when the Hub closes |
+| `%ProgramData%\Mr-Aurevo-X\Hub-Systeme\WebView2\<your Windows account ID>\` | Interface data (WebView2, private mode: no cookies, cache or storage kept) of the Hub running as administrator, which the installed Hub always does. Only administrators can change these folders; the last one lets your account write for WebView2. The Hub does not delete it when it closes (an admin delete in a folder your account can write to is not safe) |
+| `%LOCALAPPDATA%\Mr-Aurevo-X\Hub-Systeme\WebView2\` | The same data when the Hub runs without admin rights: deleted when the Hub closes |
 | `C:\Program Files\Hub-Systeme\` | The installed program (installer version) |
 
 The Hub also **reads**, without changing them: `%LOCALAPPDATA%\PCCommand\version.json` if an
@@ -64,6 +64,7 @@ About → "Local paths" lists these folders.
 2. Delete `%LOCALAPPDATA%\Mr-Aurevo-X\SpaceDiff\`.
 3. Delete `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` if no other Mr-Aurevo-X app uses it.
 4. Delete `%LOCALAPPDATA%\Mr-Aurevo-X\Hub-Systeme\` if it is still there (the Hub was stopped before it could clean up).
+5. Delete `%ProgramData%\Mr-Aurevo-X\Hub-Systeme\` (administrator rights needed).
 
 Because the publisher holds no data about you, there is nothing to request or erase on the
 publisher's side.
