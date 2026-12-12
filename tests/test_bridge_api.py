@@ -23,162 +23,6 @@ import bridge_guard  # noqa: E402
 import window_chrome  # noqa: E402
 from bridge import Api  # noqa: E402
 
-# Every method the page may call. A new one goes here on purpose, after review.
-EXPECTED = [
-    "admin.powerplan.generate_battery_report",
-    "admin.powerplan.get_battery_info",
-    "admin.powerplan.get_focus_assist_state",
-    "admin.powerplan.list_plans",
-    "admin.powerplan.open_battery_folder",
-    "admin.powerplan.prepare_action",
-    "admin.powerplan.set_focus_assist",
-    "admin.powerplan.set_plan",
-    "admin.printqueue.list_print_queue",
-    "admin.printqueue.prepare_action",
-    "admin.printqueue.purge_printer_jobs",
-    "admin.restorepoint.create_restore_point",
-    "admin.restorepoint.is_admin",
-    "admin.restorepoint.list_restore_points",
-    "admin.restorepoint.prepare_action",
-    "admin.usersessions.is_admin",
-    "admin.usersessions.list_sessions",
-    "admin.usersessions.logoff_session",
-    "admin.usersessions.prepare_action",
-    "check_latest_release",
-    "copy_crypto_address",
-    "dashboard.get_blackbox",
-    "dashboard.get_kpis",
-    "dashboard.get_metrics_url",
-    "dashboard.list_modules",
-    "dashboard.open_blackbox",
-    "get_about_local_paths",
-    "get_app_version",
-    "get_suite_accent",
-    "get_suite_language",
-    "get_suite_settings",
-    "get_update_check_pref",
-    "get_window_bounds",
-    "is_admin",
-    "list_crypto_donations",
-    "module_catalog",
-    "open_release_page",
-    "open_support_url",
-    "processhub.create_at_logon",
-    "processhub.empty_working_set",
-    "processhub.get_memory_totals",
-    "processhub.get_suite_accent",
-    "processhub.get_suite_language",
-    "processhub.get_suite_settings",
-    "processhub.kill_process",
-    "processhub.list_processes",
-    "processhub.list_services",
-    "processhub.list_startup",
-    "processhub.list_tasks",
-    "processhub.open_path",
-    "processhub.prepare_action",
-    "processhub.prepare_create_at_logon",
-    "processhub.prepare_empty_working_set",
-    "processhub.prepare_kill",
-    "processhub.prepare_service_action",
-    "processhub.prepare_set_task_enabled",
-    "processhub.prepare_toggle_startup_item",
-    "processhub.service_action",
-    "processhub.set_suite_language",
-    "processhub.set_task_enabled",
-    "processhub.toggle_startup_item",
-    "ramcleaner.analyze",
-    "ramcleaner.get_overview",
-    "ramcleaner.kill_selected",
-    "ramcleaner.prepare_action",
-    "ramcleaner.prepare_kill",
-    "ramcleaner.prepare_trim",
-    "ramcleaner.trim_selected",
-    "set_suite_language",
-    "set_update_check_pref",
-    "set_window_bounds",
-    "set_window_title",
-    "sysinspect.list_drivers",
-    "sysinspect.recent_errors",
-    "systemclean.clear_recent_files",
-    "systemclean.delete_empty_folder",
-    "systemclean.delete_large_file",
-    "systemclean.diskmap.cancel_scan",
-    "systemclean.diskmap.cancel_search",
-    "systemclean.diskmap.compare_snapshot",
-    "systemclean.diskmap.delete_empty_folder",
-    "systemclean.diskmap.delete_large_file",
-    "systemclean.diskmap.get_disk_info",
-    "systemclean.diskmap.get_dup_progress",
-    "systemclean.diskmap.get_empty_progress",
-    "systemclean.diskmap.get_large_progress",
-    "systemclean.diskmap.get_scan_progress",
-    "systemclean.diskmap.get_scan_result",
-    "systemclean.diskmap.get_search_progress",
-    "systemclean.diskmap.get_suite_accent",
-    "systemclean.diskmap.get_suite_language",
-    "systemclean.diskmap.get_suite_settings",
-    "systemclean.diskmap.hub_module_status",
-    "systemclean.diskmap.list_drives",
-    "systemclean.diskmap.open_path",
-    "systemclean.diskmap.open_search_file",
-    "systemclean.diskmap.open_search_folder",
-    "systemclean.diskmap.pick_folder",
-    "systemclean.diskmap.prepare_delete_empty_folder",
-    "systemclean.diskmap.prepare_delete_large_file",
-    "systemclean.diskmap.prepare_trash_dup_paths",
-    "systemclean.diskmap.start_find_empty",
-    "systemclean.diskmap.start_scan",
-    "systemclean.diskmap.start_scan_duplicates",
-    "systemclean.diskmap.start_scan_large",
-    "systemclean.diskmap.start_search",
-    "systemclean.diskmap.take_snapshot",
-    "systemclean.diskmap.trash_dup_paths",
-    "systemclean.empty_recycle_bin",
-    "systemclean.find_empty",
-    "systemclean.list_drives",
-    "systemclean.list_recent_files",
-    "systemclean.list_recycle_bin",
-    "systemclean.prepare_action",
-    "systemclean.rebuild_icon_cache",
-    "systemclean.scan_duplicates",
-    "systemclean.scan_large",
-    "systemclean.trash_dup_paths",
-    "systemclean.wincleaner.cancel_action",
-    "systemclean.wincleaner.clear_recent_files",
-    "systemclean.wincleaner.empty_recycle_bin",
-    "systemclean.wincleaner.get_action_progress",
-    "systemclean.wincleaner.get_action_result",
-    "systemclean.wincleaner.get_suite_accent",
-    "systemclean.wincleaner.get_suite_language",
-    "systemclean.wincleaner.get_suite_settings",
-    "systemclean.wincleaner.hub_module_status",
-    "systemclean.wincleaner.is_admin",
-    "systemclean.wincleaner.list_recent_files",
-    "systemclean.wincleaner.list_recycle_bin",
-    "systemclean.wincleaner.open_path",
-    "systemclean.wincleaner.open_recent_target",
-    "systemclean.wincleaner.open_temp_folder",
-    "systemclean.wincleaner.prepare_action",
-    "systemclean.wincleaner.prepare_clear_recent_files",
-    "systemclean.wincleaner.prepare_empty_recycle_bin",
-    "systemclean.wincleaner.prepare_rebuild_icon_cache",
-    "systemclean.wincleaner.rebuild_icon_cache",
-    "systemclean.wincleaner.run",
-    "systemclean.wincleaner.runtime_info",
-    "systemclean.wincleaner.start_action",
-    "systemclean.wincleaner.temp_sizes",
-    "uninstx.list_apps",
-    "uninstx.open_folder",
-    "uninstx.prepare_action",
-    "uninstx.prepare_uninstall_app",
-    "uninstx.scan_leftovers",
-    "uninstx.uninstall_app",
-    "window_close",
-    "window_minimize",
-    "window_start_drag",
-    "window_start_resize",
-    "window_toggle_maximize",
-]
 
 # Names a hostile page could send by hand, past the list pywebview gives it.
 FORGED = [
@@ -196,6 +40,9 @@ FORGED = [
     "systemclean.ACTIONS.count",
     "",
     "get_app_version.",
+    "does_not_exist",
+    "_x.y",
+    "systemclean.wincleaner",
 ]
 
 
@@ -203,8 +50,14 @@ class ExposedApi(unittest.TestCase):
     def setUp(self) -> None:
         self.api = Api()
 
-    def test_page_sees_only_the_expected_methods(self) -> None:
-        self.assertEqual(bridge_guard.exposed_methods(self.api), sorted(EXPECTED))
+    def test_page_sees_exactly_the_allowed_methods(self) -> None:
+        # Both ways: no method the page sees is missing from the list, and every listed
+        # name is still a method of the API (none left behind by a rename).
+        self.assertEqual(bridge_guard.exposed_methods(self.api), sorted(bridge_guard.ALLOWED_METHODS))
+
+    def test_allowed_names_have_only_public_parts(self) -> None:
+        for name in bridge_guard.ALLOWED_METHODS:
+            self.assertTrue(all(p and not p.startswith("_") for p in name.split(".")), name)
 
     def test_public_attributes_are_methods_or_api_namespaces(self) -> None:
         # Mirrors the walk of webview.util.get_functions: no Path, window, client or
@@ -243,7 +96,6 @@ class BridgeGuard(unittest.TestCase):
                                     lambda w, name, p, i: self.calls.append(name))
         patcher.start()
         self.addCleanup(patcher.stop)
-        bridge_guard._allowed.clear()
 
     def test_forged_names_never_reach_the_api(self) -> None:
         with self.assertLogs("bridge_guard", level="ERROR") as logs:
@@ -252,11 +104,17 @@ class BridgeGuard(unittest.TestCase):
         self.assertEqual(len(logs.records), len(FORGED) + 2)
         self.assertEqual(self.calls, [])
 
-    def test_exposed_and_pywebview_names_go_through(self) -> None:
-        names = ["get_app_version", "systemclean.wincleaner.start_action", "pywebviewAsyncCallback"]
+    def test_every_allowed_method_stays_callable(self) -> None:
+        names = sorted(bridge_guard.ALLOWED_METHODS) + sorted(bridge_guard.PYWEBVIEW_INTERNAL)
         for name in names:
             bridge_guard.guarded_js_bridge_call(self.window, name, [], "1")
         self.assertEqual(self.calls, names)
+
+    def test_refusal_log_holds_nothing_from_the_page(self) -> None:
+        with self.assertLogs("bridge_guard", level="ERROR") as logs:
+            bridge_guard.guarded_js_bridge_call(self.window, "_secret.name", ["payload"], "1")
+        self.assertNotIn("_secret", logs.output[0])
+        self.assertNotIn("payload", logs.output[0])
 
 
 class GuardInstalled(unittest.TestCase):
