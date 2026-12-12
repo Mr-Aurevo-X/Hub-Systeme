@@ -24,9 +24,10 @@
   - the requests passed to the admin PowerShell are written next to it, not in `%TEMP%`.
   - the page can call only the API methods it is meant to use: the window and metrics wiring methods are private, and a name the page sends by hand (a private attribute, a `__self__`) is refused before it reaches the Python side; only the method names written in `backend/bridge_guard.py` go through.
   - the WebView2 data folder (private mode, deleted on close) is no longer a new folder in `%TEMP%` on each start: the installed Hub, elevated, keeps it in `C:\Program Files\Hub-Systeme\webview`, where only administrators write; a portable copy or a run without admin rights uses `%LOCALAPPDATA%\Mr-Aurevo-X\Hub-Systeme\WebView2`; the elevated Hub asks WebView2 not to drop its admin rights (`--do-not-de-elevate`, set through the WebView2 API), so it can write that folder.
+  - the setup's "Launch" box starts the Hub as the user who ran the setup (`runasoriginaluser`), not with the setup's admin token and environment; the Hub then asks for admin rights itself (UAC).
 - The portable zip now holds the exe and its `_internal` folder. It runs from a folder you can change, so the README and `SECURITY.md` recommend the installer.
 - Fixed: the Discord button opened the link twice; Home showed no gauges when another app already used port 8765; the window buttons stayed in French in English.
-- Tests: `python -m unittest discover -s tests` (elevation rules, same French and English texts, methods the page can call, WebView2 data folder, metrics port not shared).
+- Tests: `python -m unittest discover -s tests` (elevation rules, same French and English texts, methods the page can call, WebView2 data folder, metrics port not shared, setup's launch box).
 - The version check sends `Hub-Systeme/<version>` as User-Agent.
 - Build from source with `Build.cmd` (self-contained: creates `.venv`, installs `requirements.txt`). The exe carries publisher, product and version in its Windows file details.
 - Issues are welcome; pull requests are not accepted (issue templates added, the auto-close workflow removed).
