@@ -29,7 +29,7 @@ from security import (  # noqa: E402
     safe_open_path,
     safe_resolve_under,
 )
-from suite_launch import launch_suite_app, resolve_suite_accent, resolve_suite_language  # noqa: E402
+from suite_launch import resolve_suite_accent, resolve_suite_language  # noqa: E402
 from window_chrome import WindowChromeMixin  # noqa: E402
 import hub_update  # noqa: E402
 import blackbox_card  # noqa: E402
@@ -155,9 +155,6 @@ class SysInspectApi:
 
     def list_drivers(self) -> dict:
         return mod_drivers.list_drivers()
-
-    def open_dedicated(self) -> dict:
-        return launch_suite_app("SysInspect")
 
 # ── UninstX ──────────────────────────────────────────────────────────────────
 
@@ -288,9 +285,6 @@ class UninstXApi(_GateMixin):
             return {"ok": True}
         except Exception as exc:  # noqa: BLE001
             return {"ok": False, "error": str(exc)}
-
-    def open_dedicated(self) -> dict:
-        return launch_suite_app("UninstX")
 
 # ── ProcessHub ───────────────────────────────────────────────────────────────
 
@@ -787,12 +781,6 @@ $used = $total - $free
         except OSError as exc:
             return {"ok": False, "error": str(exc)}
 
-    def open_dedicated(self, name: str = "ProcessGuard") -> dict:
-        app = (name or "ProcessGuard").strip()
-        if app not in ("ProcessGuard", "StartupX"):
-            return {"ok": False, "error": f"App hors ProcessHub: {app}"}
-        return launch_suite_app(app)
-
 # ── Admin (nested) ───────────────────────────────────────────────────────────
 
 class PowerPlanApi(_GateMixin):
@@ -864,9 +852,6 @@ class PowerPlanApi(_GateMixin):
 
     def open_battery_folder(self, path: str) -> dict:
         return mod_batt.open_folder(path)
-
-    def open_dedicated(self) -> dict:
-        return launch_suite_app("PowerPlan")
 
 class PrintQueueApi(_GateMixin):
     ACTIONS = ("purge_printer_jobs",)
@@ -950,9 +935,6 @@ foreach ($j in $jobs) {{
         except Exception as exc:  # noqa: BLE001
             return {"ok": False, "error": str(exc)}
 
-    def open_dedicated(self) -> dict:
-        return launch_suite_app("PrintQueue")
-
 class RestorePointApi(_GateMixin):
     ACTIONS = ("create_restore_point",)
 
@@ -1016,9 +998,6 @@ Checkpoint-Computer -Description '{safe}' -RestorePointType MODIFY_SETTINGS
 
     def is_admin(self) -> dict:
         return {"ok": True, "admin": _is_admin()}
-
-    def open_dedicated(self) -> dict:
-        return launch_suite_app("RestorePoint")
 
 class UserSessionsApi(_GateMixin):
     ACTIONS = ("logoff_session",)
@@ -1116,9 +1095,6 @@ if (-not $rows.Count) {
     def is_admin(self) -> dict:
         return {"ok": True, "admin": _is_admin()}
 
-    def open_dedicated(self) -> dict:
-        return launch_suite_app("UserSessions")
-
 class AdminApi:
     """Nested admin APIs — powerplan / printqueue / restorepoint / usersessions."""
 
@@ -1127,16 +1103,6 @@ class AdminApi:
         self.printqueue = PrintQueueApi(gate)
         self.restorepoint = RestorePointApi(gate)
         self.usersessions = UserSessionsApi(gate)
-        self.apps = ["PowerPlan", "PrintQueue", "RestorePoint", "UserSessions"]
-
-    def list_apps(self) -> dict:
-        return {"ok": True, "module": "admin", "apps": self.apps}
-
-    def open_app(self, name: str = "") -> dict:
-        name = (name or "").strip()
-        if name not in self.apps:
-            return {"ok": False, "error": f"App hors module admin: {name}"}
-        return launch_suite_app(name)
 
 # ── SystemClean ──────────────────────────────────────────────────────────────
 
@@ -1152,7 +1118,6 @@ class SystemCleanApi(_GateMixin):
 
     def __init__(self, gate: ConfirmGate) -> None:
         super().__init__(gate)
-        self.apps = ["WinCleaner", "DiskMap"]  # in-process namespaces (UI: SystemClean + DiskMap sidebar)
         self.wincleaner = WinCleanerHostApi(gate)
         self.diskmap = DiskMapHostApi(gate=gate)
 
@@ -1215,18 +1180,6 @@ class SystemCleanApi(_GateMixin):
         if denied is not None:
             return denied
         return mod_duplicates.trash_paths(path_list)
-
-    def list_apps(self) -> dict:
-        return {"ok": True, "module": "systemclean", "apps": self.apps}
-
-    def open_app(self, name: str = "") -> dict:
-        name = (name or "").strip()
-        if name not in self.apps:
-            return {"ok": False, "error": f"App hors module systemclean: {name}"}
-        return launch_suite_app(name)
-
-    def open_dedicated(self, name: str = "WinCleaner") -> dict:
-        return self.open_app(name or "WinCleaner")
 
 HUB_TITLE = "PC Command | System"
 HUB_ID = "systeme"
@@ -1476,6 +1429,3 @@ class Api(WindowChromeMixin):
             info = hub_update.check_hub_release(HUB_ID, _HUB_ROOT)
             target = str(info.get("releaseUrl") or "")
         return hub_update.open_release_url(target)
-
-    def open_suite_app(self, name: str) -> dict:
-        return launch_suite_app(name)

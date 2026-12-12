@@ -24,7 +24,7 @@ from tools.wincleaner import recentfiles as mod_recent  # noqa: E402
 from tools.wincleaner import recyclebin as mod_recycle  # noqa: E402
 from tools.wincleaner import tempwatch as mod_temp  # noqa: E402
 from security import ConfirmGate, safe_open_path  # noqa: E402
-from suite_launch import launch_suite_app, resolve_suite_accent, resolve_suite_language  # noqa: E402
+from suite_launch import resolve_suite_accent, resolve_suite_language  # noqa: E402
 
 
 def winclean_runtime_root() -> Path:
@@ -480,7 +480,4 @@ class WinCleanerHostApi:
             return {"ok": True}
         except OSError as exc:
             return {"ok": False, "error": str(exc)}
-
-    def open_suite_app(self, name: str) -> dict:
-        return launch_suite_app(name)
 
