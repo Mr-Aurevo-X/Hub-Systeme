@@ -26,7 +26,7 @@
   - the WebView2 data folder (private mode, deleted on close) is no longer a new folder in `%TEMP%` on each start: the installed Hub, elevated, keeps it in `C:\Program Files\Hub-Systeme\webview`, where only administrators write; a portable copy or a run without admin rights uses `%LOCALAPPDATA%\Mr-Aurevo-X\Hub-Systeme\WebView2`; the elevated Hub asks WebView2 not to drop its admin rights (`--do-not-de-elevate`, set through the WebView2 API), so it can write that folder.
 - The portable zip now holds the exe and its `_internal` folder. It runs from a folder you can change, so the README and `SECURITY.md` recommend the installer.
 - Fixed: the Discord button opened the link twice; Home showed no gauges when another app already used port 8765; the window buttons stayed in French in English.
-- Tests: `python -m unittest discover -s tests` (elevation rules, same French and English texts, methods the page can call, WebView2 data folder).
+- Tests: `python -m unittest discover -s tests` (elevation rules, same French and English texts, methods the page can call, WebView2 data folder, metrics port not shared).
 - The version check sends `Hub-Systeme/<version>` as User-Agent.
 - Build from source with `Build.cmd` (self-contained: creates `.venv`, installs `requirements.txt`). The exe carries publisher, product and version in its Windows file details.
 - Issues are welcome; pull requests are not accepted (issue templates added, the auto-close workflow removed).
