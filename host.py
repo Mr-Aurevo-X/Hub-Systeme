@@ -58,7 +58,10 @@ def harden_child_env() -> None:
     PSModulePath set for the process it keeps only $PSHOME and Program Files. Windows folders
     go first on PATH, so a bare "powershell" or "powercfg" is the system one.
     """
-    windir = os.environ.get("SystemRoot") or os.environ.get("windir") or r"C:\Windows"
+    import unelevated
+
+    windir = unelevated.windows_dir()  # asked from Windows: SystemRoot / WINDIR can be set by the user
+    os.environ["SystemRoot"] = os.environ["windir"] = windir
     sys32 = os.path.join(windir, "System32")
     os.environ["PSModulePath"] = os.path.join(sys32, "WindowsPowerShell", "v1.0", "Modules")
     first = [sys32, windir, os.path.join(sys32, "Wbem"), os.path.join(sys32, "WindowsPowerShell", "v1.0")]
