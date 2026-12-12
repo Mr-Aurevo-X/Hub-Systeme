@@ -33,6 +33,7 @@ from security import (  # noqa: E402
 from suite_launch import resolve_suite_accent, resolve_suite_language  # noqa: E402
 from window_chrome import WindowChromeMixin  # noqa: E402
 import hub_update  # noqa: E402
+import admin_folders  # noqa: E402
 import blackbox_card  # noqa: E402
 
 from tools.sysinspect import driver_view as mod_drivers  # noqa: E402
@@ -310,11 +311,15 @@ class ProcessHubApi(_GateMixin):
         lang = str(language or "").strip().lower()
         if lang not in ("fr", "en"):
             return {"ok": False, "error": "language must be fr or en"}
-        hub_update.write_user_settings_merge({"language": lang})
+        try:
+            hub_update.write_user_settings_merge({"language": lang})
+            path = hub_update.settings_write_path()
+        except OSError as exc:
+            return {"ok": False, "error": f"settings not saved ({exc})"}
         return {
             "ok": True,
             "language": lang,
-            "path": str(hub_update.user_settings_path()),
+            "path": str(path),
         }
 
     @staticmethod
@@ -748,7 +753,9 @@ $used = $total - $free
         if dst.exists():
             return {"ok": False, "error": f"Cible existe deja: {dst.name}"}
         try:
-            p.rename(dst)
+            # The user's Startup folder: renamed on a handle opened without following a link,
+            # inside the folder that really holds the file (admin_folders).
+            admin_folders.rename_file_no_link(root, p.name, dst.name)
             return {"ok": True, "path": str(dst), "enabled": enable, "name": dst.name}
         except OSError as exc:
             return {"ok": False, "error": str(exc)}
@@ -1353,11 +1360,15 @@ class Api(WindowChromeMixin):
         lang = str(language or "").strip().lower()
         if lang not in ("fr", "en"):
             return {"ok": False, "error": "language must be fr or en"}
-        hub_update.write_user_settings_merge({"language": lang})
+        try:
+            hub_update.write_user_settings_merge({"language": lang})
+            path = hub_update.settings_write_path()
+        except OSError as exc:
+            return {"ok": False, "error": f"settings not saved ({exc})"}
         return {
             "ok": True,
             "language": lang,
-            "path": str(hub_update.user_settings_path()),
+            "path": str(path),
         }
 
     def is_admin(self) -> dict:
@@ -1403,7 +1414,7 @@ class Api(WindowChromeMixin):
         return {
             "ok": True,
             "checkGithubUpdates": enabled,
-            "path": str(hub_update.user_settings_path()),
+            "path": str(hub_update.settings_write_path()),
         }
 
     def set_update_check_pref(self, enabled: bool = True) -> dict:

@@ -13,6 +13,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+import admin_folders
+
 
 def _local_appdata() -> Path:
     local = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
@@ -20,6 +22,9 @@ def _local_appdata() -> Path:
 
 
 def snapshot_path() -> Path:
+    """Elevated: in the Hub's protected folder (admin_folders), never under %LOCALAPPDATA%."""
+    if admin_folders.is_elevated():
+        return admin_folders.hub_data_dir() / "spacediff-snapshot.json"
     return _local_appdata() / "SpaceDiff" / "snapshot.json"
 
 
@@ -63,8 +68,12 @@ def take_snapshot() -> dict[str, Any]:
             "drives": drives,
         }
         path = snapshot_path()
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        data = json.dumps(payload, indent=2).encode("utf-8")
+        if admin_folders.is_elevated():
+            admin_folders.write_protected_file(path, data)
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
         return {"ok": True, "path": str(path), "capturedAt": payload["capturedAt"], "drives": drives}
     except Exception as exc:
         return {"ok": False, "error": str(exc)}

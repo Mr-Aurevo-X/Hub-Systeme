@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 from typing import Any
 
+import admin_folders
 import unelevated
 from security import ps_quote_escape
 
@@ -87,9 +88,13 @@ def clear_recent() -> dict[str, Any]:
         rd = recent_dir()
         deleted = 0
         if rd.is_dir():
-            for lnk in rd.glob("*.lnk"):
+            # Recent is the user's folder: each shortcut is deleted on a handle opened without
+            # following a link, after checking it really sits in Recent (no junction on the way).
+            for entry in os.scandir(rd):
+                if not entry.name.lower().endswith(".lnk"):
+                    continue
                 try:
-                    lnk.unlink()
+                    admin_folders.delete_file_no_link(rd, entry.name)
                     deleted += 1
                 except OSError:
                     pass

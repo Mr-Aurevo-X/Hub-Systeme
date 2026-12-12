@@ -6,7 +6,6 @@
 from __future__ import annotations
 
 import hashlib
-import json
 import os
 import sys
 import winreg
@@ -20,6 +19,7 @@ if str(_BACKEND) not in sys.path:
     sys.path.insert(0, str(_BACKEND))
 
 from window_chrome import WindowChromeMixin, create_tool_window  # noqa: E402
+import hub_update  # noqa: E402
 
 from security import (  # noqa: E402
     ConfirmGate,
@@ -68,16 +68,9 @@ def resolve_suite_accent(default: str = DEFAULT_ACCENT) -> str:
     env = (os.environ.get(ENV_ACCENT) or "").strip()
     if env.startswith("#") and len(env) in (4, 7):
         return env
-    local = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
-    path = Path(local) / "Mr-Aurevo-X" / "user-settings.json"
-    if path.is_file():
-        try:
-            loaded = json.loads(path.read_text(encoding="utf-8-sig"))
-            accent = str((loaded or {}).get("accent") or "").strip()
-            if accent.startswith("#") and len(accent) in (4, 7):
-                return accent
-        except (OSError, json.JSONDecodeError, TypeError):
-            pass
+    accent = str(hub_update.read_user_settings().get("accent") or "").strip()
+    if accent.startswith("#") and len(accent) in (4, 7):
+        return accent
     return default
 
 
@@ -85,16 +78,9 @@ def resolve_suite_language(default: str = "fr") -> str:
     env = (os.environ.get(ENV_LANG) or "").strip().lower()
     if env in ("fr", "en"):
         return env
-    local = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
-    path = Path(local) / "Mr-Aurevo-X" / "user-settings.json"
-    if path.is_file():
-        try:
-            loaded = json.loads(path.read_text(encoding="utf-8-sig"))
-            lang = str((loaded or {}).get("language") or "").strip().lower()
-            if lang in ("fr", "en"):
-                return lang
-        except (OSError, json.JSONDecodeError, TypeError):
-            pass
+    lang = str(hub_update.read_user_settings().get("language") or "").strip().lower()
+    if lang in ("fr", "en"):
+        return lang
     return default if default in ("fr", "en") else "fr"
 
 

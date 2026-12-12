@@ -17,6 +17,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+import admin_folders
 import unelevated
 
 SUPPORT_URLS: dict[str, str] = {
@@ -70,20 +71,78 @@ def localappdata_root() -> Path:
     return Path(os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local"))
 
 def user_settings_path() -> Path:
+    """Shared Mr-Aurevo-X settings file (accent, language), read by every app of the suite."""
     return localappdata_root() / "Mr-Aurevo-X" / "user-settings.json"
 
-def read_user_settings() -> dict[str, Any]:
-    path = user_settings_path()
-    if not path.is_file():
+SETTINGS_MAX_BYTES = 256 * 1024
+
+def admin_settings_path() -> Path | None:
+    """Elevated: the Hub's own settings file in its protected folder, else None.
+
+    An elevated Hub never writes in %LOCALAPPDATA% (admin_folders). It still reads
+    the shared user-settings.json, without following a link, and keeps its own
+    changes in this file, which wins over the shared one.
+    """
+    if not admin_folders.is_elevated():
+        return None
+    return admin_folders.hub_data_dir() / "user-settings.json"
+
+def settings_write_path() -> Path:
+    """The file this process writes its settings to."""
+    return admin_settings_path() or user_settings_path()
+
+def _parse_settings(raw: bytes | None) -> dict[str, Any]:
+    if not raw:
         return {}
     try:
-        data = json.loads(path.read_text(encoding="utf-8-sig"))
-    except (OSError, json.JSONDecodeError):
+        data = json.loads(raw.decode("utf-8-sig"))
+    except (UnicodeError, json.JSONDecodeError):
         return {}
     return data if isinstance(data, dict) else {}
 
+def _read_shared_settings() -> dict[str, Any]:
+    path = user_settings_path()
+    try:
+        if admin_folders.is_elevated():
+            raw = admin_folders.read_file_no_link(
+                localappdata_root(), ("Mr-Aurevo-X", "user-settings.json"), SETTINGS_MAX_BYTES)
+        elif path.is_file():
+            raw = path.read_bytes()
+        else:
+            raw = None
+    except OSError:
+        return {}
+    return _parse_settings(raw)
+
+def _read_admin_settings(path: Path) -> dict[str, Any]:
+    try:
+        return _parse_settings(path.read_bytes()) if path.is_file() else {}
+    except OSError:
+        return {}
+
+def read_user_settings() -> dict[str, Any]:
+    data = _read_shared_settings()
+    try:
+        admin = admin_settings_path()
+    except OSError:
+        admin = None
+    if admin is not None:
+        data.update(_read_admin_settings(admin))
+    return data
+
 def write_user_settings_merge(patch: dict[str, Any]) -> dict[str, Any]:
-    """Merge keys into %LOCALAPPDATA%/Mr-Aurevo-X/user-settings.json (preserves accent/language)."""
+    """Merge keys into the settings (preserves accent/language).
+
+    Not elevated: %LOCALAPPDATA%/Mr-Aurevo-X/user-settings.json. Elevated: the Hub's own
+    file in its protected folder (admin_settings_path); the shared file is left as it is.
+    """
+    admin = admin_settings_path()
+    if admin is not None:
+        own = _read_admin_settings(admin)
+        own.update(patch or {})
+        admin_folders.write_protected_file(
+            admin, (json.dumps(own, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))
+        return read_user_settings()
     current = read_user_settings()
     current.update(patch or {})
     path = user_settings_path()
@@ -99,11 +158,15 @@ def is_github_update_check_enabled() -> bool:
     return bool(val)
 
 def set_github_update_check(enabled: bool) -> dict[str, Any]:
-    write_user_settings_merge({"checkGithubUpdates": bool(enabled)})
+    try:
+        write_user_settings_merge({"checkGithubUpdates": bool(enabled)})
+        path = settings_write_path()
+    except OSError as exc:
+        return {"ok": False, "error": f"settings not saved ({exc})"}
     return {
         "ok": True,
         "checkGithubUpdates": bool(enabled),
-        "path": str(user_settings_path()),
+        "path": str(path),
     }
 
 def _user_desktop_dirs() -> list[Path]:
@@ -233,6 +296,19 @@ def about_local_paths(app_dir: Path, *, hub_id: str | None = None) -> dict[str, 
             "hint": "Fichier partagé Mr-Aurevo-X — à garder si d’autres apps l’utilisent.",
         }
     )
+    if admin_folders.is_elevated():
+        try:
+            entries.append(
+                {
+                    "id": "data-admin",
+                    "label": "Données du Hub administrateur",
+                    "path": str(admin_folders.hub_data_dir()),
+                    "hint": "Réglages modifiés en admin, instantané SpaceDiff, rapport de batterie — dossier protégé.",
+                    "optional": True,
+                }
+            )
+        except OSError:
+            pass
 
     if hub_key == "reseau":
         roadway = localappdata_root() / "Mr-Aurevo-X" / "RoadWay-X"

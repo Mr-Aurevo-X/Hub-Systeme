@@ -10,6 +10,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+import admin_folders
 import unelevated
 
 def _ps_json(script: str, timeout: int = 90):
@@ -105,8 +106,13 @@ foreach ($b in $bats) {
 
 def generate_battery_report() -> dict[str, Any]:
     try:
-        stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-        out_path = Path(tempfile.gettempdir()) / f"battery-report-{stamp}.html"
+        if admin_folders.is_elevated():
+            # Never %TEMP% when elevated: powercfg would write there as administrator.
+            # One report, replaced each time, in the Hub's protected folder (user read only).
+            out_path = admin_folders.hub_data_dir() / "battery-report.html"
+        else:
+            stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+            out_path = Path(tempfile.gettempdir()) / f"battery-report-{stamp}.html"
         proc = subprocess.run(
             ["powercfg", "/batteryreport", "/output", str(out_path)],
             capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120,
