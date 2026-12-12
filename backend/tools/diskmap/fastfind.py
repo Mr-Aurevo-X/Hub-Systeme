@@ -7,11 +7,12 @@ from __future__ import annotations
 
 import os
 import stat as stat_mod
-import subprocess
 import threading
 import time
 from pathlib import Path
 from typing import Any, Callable
+
+import unelevated
 
 from .security import is_probably_user_data_path, safe_open_path, safe_resolve_under
 
@@ -227,7 +228,7 @@ def open_file(path: str) -> dict[str, Any]:
         p, err = safe_open_path(path)
         if p is None or not p.is_file() or not is_probably_user_data_path(p):
             return {"ok": False, "error": err or "chemin invalide"}
-        os.startfile(str(p))  # type: ignore[attr-defined]
+        unelevated.open_with_shell(str(p))
         return {"ok": True}
     except Exception as exc:
         return {"ok": False, "error": str(exc)}
@@ -247,17 +248,17 @@ def open_folder_select(path: str) -> dict[str, Any]:
                 return {"ok": False, "error": "chemin invalide"}
             if not parent.exists() or str(parent).startswith("\\\\"):
                 return {"ok": False, "error": "dossier parent introuvable"}
-            subprocess.Popen(["explorer", str(parent)], close_fds=True)
+            unelevated.open_with_shell(str(parent))
             return {"ok": True, "folder": str(parent)}
 
         if p.is_file():
-            subprocess.Popen(["explorer", f"/select,{p}"], close_fds=True)
+            unelevated.open_with_shell(str(p), select=True)
             return {"ok": True, "folder": str(p.parent)}
 
         folder = p if p.is_dir() else p.parent
         if not folder.exists():
             return {"ok": False, "error": "dossier parent introuvable"}
-        subprocess.Popen(["explorer", str(folder)], close_fds=True)
+        unelevated.open_with_shell(str(folder))
         return {"ok": True, "folder": str(folder)}
     except Exception as exc:
         return {"ok": False, "error": str(exc)}

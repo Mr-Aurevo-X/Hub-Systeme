@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 from typing import Any
 
+import unelevated
 from security import ps_quote_escape
 
 def _ps_json(script: str, timeout: int = 90):
@@ -76,7 +77,7 @@ def open_target(path: str) -> dict[str, Any]:
         safe, err = safe_open_path(path, deny_exec=True)
         if safe is None:
             return {"ok": False, "error": err or "Chemin refuse"}
-        os.startfile(str(safe))  # type: ignore[attr-defined]
+        unelevated.open_with_shell(str(safe))
         return {"ok": True}
     except Exception as exc:
         return {"ok": False, "error": str(exc)}

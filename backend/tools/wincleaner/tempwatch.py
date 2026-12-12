@@ -8,6 +8,8 @@ import os
 from pathlib import Path
 from typing import Any
 
+import unelevated
+
 def temp_sizes() -> dict[str, Any]:
     try:
         candidates = [
@@ -57,7 +59,7 @@ def open_folder(path: str) -> dict[str, Any]:
             return {"ok": False, "error": err or "Chemin refuse"}
         if not safe.is_dir():
             return {"ok": False, "error": "Dossier introuvable"}
-        os.startfile(str(safe))  # type: ignore[attr-defined]
+        unelevated.open_with_shell(str(safe))
         return {"ok": True}
     except Exception as exc:
         return {"ok": False, "error": str(exc)}

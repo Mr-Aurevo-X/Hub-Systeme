@@ -28,6 +28,7 @@ from security import (  # noqa: E402
     parse_uninstall_command,
     safe_resolve_under,
 )
+import unelevated  # noqa: E402
 
 
 def _app_catalog_id(display_name: str, uninstall_string: str) -> str:
@@ -333,7 +334,7 @@ class Api(WindowChromeMixin):
             target = resolved.parent if resolved.is_file() else resolved
             if not target.exists():
                 return {"ok": False, "error": "Chemin introuvable"}
-            os.startfile(str(target))
+            unelevated.open_with_shell(str(target))
             return {"ok": True}
         except Exception as exc:
             return {"ok": False, "error": str(exc)}

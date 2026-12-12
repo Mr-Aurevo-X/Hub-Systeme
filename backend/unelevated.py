@@ -158,3 +158,33 @@ def spawn(argv: list[str], *, force: bool = False) -> int:
     _winapi.CloseHandle(pi.hProcess)
     _winapi.CloseHandle(pi.hThread)
     return int(pi.dwProcessId)
+
+
+def windows_dir() -> str:
+    """Windows folder as Windows reports it (WINDIR / SystemRoot can be set by the user)."""
+    buf = ctypes.create_unicode_buffer(260)
+    try:
+        n = ctypes.windll.kernel32.GetSystemWindowsDirectoryW(buf, 260)
+    except (AttributeError, OSError):
+        n = 0
+    return buf.value if 0 < n < 260 else r"C:\Windows"
+
+
+def open_with_shell(target: str, *, select: bool = False) -> None:
+    """Open a file, folder or https URL with its default app, without admin rights.
+
+    The app that opens a file type or a link is chosen in the user's own registry (HKCU),
+    which any program the user runs can change. explorer.exe hands the request to the
+    desktop shell, which runs with the user's normal rights. ``select`` shows the item
+    selected in its folder instead of opening it.
+    """
+    import os
+
+    explorer = os.path.join(windows_dir(), "explorer.exe")
+    if select:
+        subprocess.Popen([explorer, f"/select,{target}"], shell=False)
+        return
+    if not is_elevated():
+        os.startfile(target)  # type: ignore[attr-defined]
+        return
+    subprocess.Popen([explorer, target], shell=False)

@@ -4,12 +4,13 @@
 
 """BatteryReport — battery info + powercfg report."""
 from __future__ import annotations
-import os
 import subprocess
 import tempfile
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+
+import unelevated
 
 def _ps_json(script: str, timeout: int = 90):
     import json
@@ -126,7 +127,7 @@ def open_folder(path: str) -> dict[str, Any]:
         folder = p.parent if p.suffix else p
         if not folder.is_dir():
             return {"ok": False, "error": "Dossier introuvable"}
-        os.startfile(str(folder.resolve()))
+        unelevated.open_with_shell(str(folder.resolve()))
         return {"ok": True, "folder": str(folder.resolve())}
     except Exception as exc:
         return {"ok": False, "error": str(exc)}

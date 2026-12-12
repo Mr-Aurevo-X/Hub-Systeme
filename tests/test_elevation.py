@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Author: Mr-Aurevo-X | https://github.com/Mr-Aurevo-X
 
-"""Uninstallers get the Hub's admin rights only when a normal user cannot swap them.
+"""Nothing the page can start gets the Hub's admin rights if a normal user could swap it.
 
 Run: .venv\\Scripts\\python -m unittest discover -s tests
 """
@@ -117,6 +117,28 @@ class Launch(unittest.TestCase):
         sys32 = next(r for r in security.protected_roots() if str(r).lower().endswith("system32"))
         pid = unelevated.spawn([str(sys32 / "cmd.exe"), "/c", "exit", "0"], force=True)
         self.assertGreater(pid, 0)
+
+
+class OpenWithShell(unittest.TestCase):
+    """Links, files and folders open through the desktop shell, not the admin Hub."""
+
+    def test_elevated_hands_off_to_explorer_from_the_windows_folder(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(
+            os.environ, {"WINDIR": tmp, "SystemRoot": tmp}
+        ), mock.patch.object(unelevated, "is_elevated", return_value=True), mock.patch(
+            "subprocess.Popen"
+        ) as popen, mock.patch("os.startfile", create=True) as startfile:
+            unelevated.open_with_shell("https://discord.gg/example")
+        startfile.assert_not_called()
+        argv = popen.call_args[0][0]
+        self.assertEqual(Path(argv[0]).name.lower(), "explorer.exe")
+        self.assertFalse(argv[0].lower().startswith(str(Path(tmp)).lower()))
+        self.assertEqual(argv[1], "https://discord.gg/example")
+
+    def test_select_shows_the_item_in_its_folder(self):
+        with mock.patch("subprocess.Popen") as popen:
+            unelevated.open_with_shell(r"C:\Users\x\file.txt", select=True)
+        self.assertEqual(popen.call_args[0][0][1], r"/select,C:\Users\x\file.txt")
 
 
 class PowerShellRuntime(unittest.TestCase):

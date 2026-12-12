@@ -17,6 +17,8 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+import unelevated
+
 SUPPORT_URLS: dict[str, str] = {
     "discord": "https://discord.com/users/406891052516114442",
 }
@@ -496,7 +498,7 @@ def open_release_url(url: str) -> dict[str, Any]:
     ):
         return {"ok": False, "error": "release URL rejected"}
     try:
-        os.startfile(raw)  # type: ignore[attr-defined]
+        unelevated.open_with_shell(raw)
         return {"ok": True, "url": raw}
     except Exception as exc:  # noqa: BLE001
         return {"ok": False, "error": str(exc), "url": raw}
@@ -514,7 +516,7 @@ def open_support_url(kind: str) -> dict[str, Any]:
     if parsed.scheme != "https" or host not in _ALLOWED_SUPPORT_HOSTS:
         return {"ok": False, "error": "support URL rejected"}
     try:
-        os.startfile(url)  # type: ignore[attr-defined]
+        unelevated.open_with_shell(url)
         return {"ok": True, "kind": key, "url": url}
     except Exception as exc:  # noqa: BLE001
         return {"ok": False, "error": str(exc), "url": url}

@@ -26,6 +26,7 @@ from tools.diskmap import fastfind as mod_fastfind  # noqa: E402
 from tools.diskmap import spacediff as mod_spacediff  # noqa: E402
 from security import ConfirmGate, safe_open_path  # noqa: E402
 from suite_launch import resolve_suite_accent, resolve_suite_language  # noqa: E402
+import unelevated  # noqa: E402
 
 try:
     import webview
@@ -400,7 +401,7 @@ class DiskMapHostApi:
         if safe is None:
             return {"ok": False, "error": err or f"Introuvable: {path}"}
         try:
-            os.startfile(str(safe))  # type: ignore[attr-defined]
+            unelevated.open_with_shell(str(safe))
             return {"ok": True, "error": None}
         except OSError as exc:
             return {"ok": False, "error": str(exc)}

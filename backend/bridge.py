@@ -51,6 +51,7 @@ from tools.diskmap import duplicates as mod_duplicates  # noqa: E402
 from tools.diskmap import emptyfolders as mod_empty  # noqa: E402
 from tools.diskmap.host_api import DiskMapHostApi  # noqa: E402
 from tools.ramcleaner import RamCleanerApi  # noqa: E402
+import unelevated  # noqa: E402
 
 _PROTECTED_PIDS = frozenset({0, 4})
 _PROTECTED_NAMES = frozenset(
@@ -272,7 +273,7 @@ class UninstXApi(_GateMixin):
             target = resolved.parent if resolved.is_file() else resolved
             if not target.exists():
                 return {"ok": False, "error": "Chemin introuvable"}
-            os.startfile(str(target))  # type: ignore[attr-defined]
+            unelevated.open_with_shell(str(target))
             return {"ok": True}
         except Exception as exc:  # noqa: BLE001
             return {"ok": False, "error": str(exc)}
@@ -767,7 +768,7 @@ $used = $total - $free
         if safe is None:
             return {"ok": False, "error": err or "Chemin refuse"}
         try:
-            os.startfile(str(safe))  # type: ignore[attr-defined]
+            unelevated.open_with_shell(str(safe))
             return {"ok": True}
         except OSError as exc:
             return {"ok": False, "error": str(exc)}
