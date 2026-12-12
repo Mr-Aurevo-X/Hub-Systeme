@@ -1,0 +1,26 @@
+# Changelog
+
+## 2.1.0
+
+- License changed to GPL-3.0-or-later. Versions 2.0.6 and earlier stay under the PolyForm Noncommercial License 1.0.0.
+- New legal files: `SECURITY.md` (private vulnerability reporting), `THIRD_PARTY_NOTICES.md`, rewritten `TERMS.md`, `PRIVACY.md`, `TRADEMARK.md`, `NOTICE` and the in-app legal pages (French and English). The installer shows the GPL and ships `LICENSE`, `LICENSE.fr.md`, `NOTICE`, `THIRD_PARTY_NOTICES.md` and `TRADEMARK.md`; the portable zip carries the license files too.
+- Every confirmation before a destructive action now says that it comes without warranty and suggests a backup or restore point first.
+- About: version, source code link, GPL notice and "provided as is, without warranty".
+- Crypto tips window: donation terms shown (voluntary, not a license fee, no refund, check address and network); XRP marked "no destination tag", XLM "no memo". The button is translated.
+- Security hardening of the elevated Hub:
+  - only known views can be opened from `--view` or the URL hash;
+  - PowerShell strings escape every quote character PowerShell accepts;
+  - links (`.lnk`, `.url`) and script files are never opened from the Hub;
+  - official uninstall and leftover purge rebuild their targets on the backend;
+  - folder deletion never follows junctions or symbolic links;
+  - device-path forms (`\\?\`, `\\.\`) cannot bypass the protected-path check;
+  - the installed Hub loads only its bundled interface and never looks for helper apps in the drive root;
+  - the local metrics server answers only the Hub page on `127.0.0.1`.
+- Fixed: the Discord button opened the link twice.
+- The version check sends `Hub-Systeme/<version>` as User-Agent.
+- Build from source with `Build.cmd` (self-contained: creates `.venv`, installs `requirements.txt`). The exe carries publisher, product and version in its Windows file details.
+- Issues are welcome; pull requests are not accepted (issue templates added, the auto-close workflow removed).
+
+## 2.0.6 and earlier
+
+See [RELEASES.md](RELEASES.md) and the [GitHub Releases](https://github.com/Mr-Aurevo-X/Hub-Systeme/releases).

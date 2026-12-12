@@ -31,6 +31,8 @@ Keep the installer of a known-good version and use Windows Sandbox when you want
 
 ## Release history
 
+- **v2.1.0**: license changed to GPL-3.0-or-later; security hardening of the elevated Hub;
+  "without warranty" shown before every destructive action; see [CHANGELOG.md](CHANGELOG.md).
 - **v2.0.6**: clean build from a dedicated virtual environment (smaller exe, only the hub's own
   dependencies; only git-tracked files are bundled, so no local logs can ship). The portable zip
   now ships `LICENSE` and `NOTICE`. `NOTICE` credits every bundled third-party component. The
