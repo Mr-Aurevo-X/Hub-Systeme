@@ -269,8 +269,11 @@ class WinCleanerHostApi:
             return {"ok": False, "error": f"API introuvable: {self._api_ps1}", "data": None}
 
         req = {"action": action, "payload": payload}
-        fd_in, path_in = tempfile.mkstemp(prefix="winclean-in-", suffix=".json")
-        fd_out, path_out = tempfile.mkstemp(prefix="winclean-out-", suffix=".json")
+        # The request drives an admin PowerShell: keep it next to the runtime (Program Files once
+        # installed), not in %TEMP%, where any program of the session could rewrite it first.
+        work = str(self._root / "logs")
+        fd_in, path_in = tempfile.mkstemp(prefix="winclean-in-", suffix=".json", dir=work)
+        fd_out, path_out = tempfile.mkstemp(prefix="winclean-out-", suffix=".json", dir=work)
         os.close(fd_in)
         os.close(fd_out)
         proc: subprocess.Popen[bytes] | None = None

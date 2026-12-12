@@ -173,6 +173,32 @@ class PowerShellRuntime(unittest.TestCase):
             self.assertIn("variable", self.refusal("msiexec.exe", "/x %TEMP%\\a.msi"))
             self.assertIn("cmd.exe", self.refusal("cmd.exe", "/c whoami"))
 
+    def test_requests_stay_next_to_the_runtime(self):
+        """The JSON that drives the admin PowerShell is never written to %TEMP%."""
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+        from tools.wincleaner.host_api import WinCleanerHostApi
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "runtime"
+            (root / "api").mkdir(parents=True)
+            (root / "api" / "Invoke-WinCleanApi.ps1").write_text("", encoding="utf-8")
+            api = WinCleanerHostApi(root=root)
+            seen: list[str] = []
+
+            def fake_popen(argv, **_kw):
+                seen.extend([argv[argv.index("-InFile") + 1], argv[argv.index("-OutFile") + 1]])
+                Path(seen[1]).write_text('{"ok": true, "data": null}', encoding="utf-8")
+                proc = mock.Mock(returncode=0)
+                proc.communicate.return_value = (b"", b"")
+                return proc
+
+            with mock.patch("subprocess.Popen", side_effect=fake_popen):
+                self.assertTrue(api._run_ps("status", {})["ok"])
+            self.assertEqual(len(seen), 2)
+            for path in seen:
+                self.assertEqual(Path(path).parent, root / "logs")
+                self.assertFalse(Path(path).exists())
+
 
 if __name__ == "__main__":
     unittest.main()
