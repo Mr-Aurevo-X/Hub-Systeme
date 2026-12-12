@@ -77,7 +77,7 @@ Build:
 .\Build.cmd setup
 ```
 
-`Build.cmd` creates `.venv`, installs `requirements.txt` and builds `dist\Launch-Hub-Systeme.exe` and `dist\Launch-Hub-Systeme.zip`; `Build.cmd setup` also builds the installer `dist\Hub-Systeme-Setup-<version>.exe`. Lint with `ruff check .`. More: [RELEASES.md](RELEASES.md), [ISOLATION.md](ISOLATION.md).
+`Build.cmd` creates `.venv`, installs `requirements.txt` and builds `dist\Launch-Hub-Systeme.exe` and `dist\Launch-Hub-Systeme.zip`; `Build.cmd setup` also builds the installer `dist\Hub-Systeme-Setup-<version>.exe`. Lint with `ruff check .`; run the tests with `.venv\Scripts\python -m unittest discover -s tests` (the French/English check needs Node.js). More: [RELEASES.md](RELEASES.md), [ISOLATION.md](ISOLATION.md).
 
 ## Support the project
 

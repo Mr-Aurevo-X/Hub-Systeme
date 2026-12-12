@@ -16,8 +16,12 @@
   - device-path forms (`\\?\`, `\\.\`) cannot bypass the protected-path check;
   - the installed Hub loads only its bundled interface and never looks for helper apps in the drive root;
   - the local metrics server answers only the Hub page on `127.0.0.1`;
-  - PowerShell and the Windows tools the Hub starts come from Windows folders, never from the user's Documents modules.
-- Fixed: the Discord button opened the link twice; Home showed no gauges when another app already used port 8765.
+  - PowerShell and the Windows tools the Hub starts come from Windows folders, never from the user's Documents modules;
+  - the unused "open the dedicated app" functions, which started a `Lancer.cmd` from user-writable folders with admin rights, are removed;
+  - an uninstaller gets admin rights only when it and every file it is handed are in Program Files or System32; others (per-user apps) start with the user's normal rights;
+  - files, folders and links open through the Windows desktop, without the Hub's admin rights.
+- Fixed: the Discord button opened the link twice; Home showed no gauges when another app already used port 8765; the window buttons stayed in French in English.
+- Tests: `python -m unittest discover -s tests` (elevation rules, same French and English texts).
 - The version check sends `Hub-Systeme/<version>` as User-Agent.
 - Build from source with `Build.cmd` (self-contained: creates `.venv`, installs `requirements.txt`). The exe carries publisher, product and version in its Windows file details.
 - Issues are welcome; pull requests are not accepted (issue templates added, the auto-close workflow removed).
