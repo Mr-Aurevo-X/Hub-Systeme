@@ -1,8 +1,19 @@
 # Copyright (C) 2026 Mr-Aurevo-X
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""WebView2 profile folder (user data folder) of the elevated Hub.
+"""Folders and files of the elevated Hub: nothing written where a user program can redirect it.
 
 Same scheme as Dashboard (host/admin_folders.py) and SoftTunes.
+
+The elevated Hub writes its own files (settings, SpaceDiff snapshot, battery
+report) in %ProgramData%\\Mr-Aurevo-X\\Hub-Systeme\\Data\\<user SID>
+(hub_data_dir): same protections as the WebView2 folder below, and the user can
+only read it. Files a user program could change are only read, without following
+a link (read_file_no_link). The few changes the Hub makes on purpose in the
+user's own folders (Recent shortcuts, Startup folder entries) go through
+delete_file_no_link and rename_file_no_link: the file is opened without following
+a link, its real folder is checked, and the change is made on that handle.
+
+WebView2 profile folder (user data folder):
 
 WebView2 drops the admin rights of an elevated host for its own processes (it
 "de-elevates" on launch, --do-not-de-elevate given through the API did not stop
@@ -28,6 +39,9 @@ that into an admin write elsewhere. So, elevated:
 from __future__ import annotations
 
 import ctypes
+import os
+import re
+import secrets
 import uuid
 from ctypes import wintypes
 from pathlib import Path
@@ -42,6 +56,8 @@ PARENT_SDDL = "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1200a9;;;BU)"
 # On the folder itself the user may list, add and delete what is inside
 # (0x1201ff: no DELETE, WRITE_DAC or WRITE_OWNER); inside it, modify (0x1301bf).
 LEAF_SDDL = "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;;0x1201ff;;;{sid})(A;OICIIO;0x1301bf;;;{sid})"
+# The Hub's own files: SYSTEM and administrators full control, the user read only.
+DATA_LEAF_SDDL = "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1200a9;;;{sid})"
 
 _FOLDERID_PROGRAM_DATA = uuid.UUID("62AB5D82-FDC1-4DC3-A9DD-070D1D495D97")
 _INVALID_ATTRIBUTES = 0xFFFFFFFF
@@ -359,6 +375,28 @@ def _protected_dir(
         raise FolderError(f"folder not owned by administrators: {path}")
 
 
+def _elevated_dir(
+    kind: str,
+    leaf_sddl: str,
+    base: Path | None,
+    user_sid: str | None,
+    trusted: frozenset[str],
+    parent_sddl: str,
+    new_owner: str,
+) -> Path:
+    base = program_data() if base is None else base
+    sid = current_user_sid() if user_sid is None else user_sid
+    if not sid.startswith("S-1-") or not all(p.isdigit() for p in sid[4:].split("-")):
+        raise FolderError("unexpected user SID")
+    folder = base
+    for part in ("Mr-Aurevo-X", APP, kind):
+        folder = folder / part
+        _protected_dir(folder, parent_sddl, trusted, sid, new_owner)
+    leaf = folder / sid
+    _protected_dir(leaf, leaf_sddl.format(sid=sid), trusted, sid, new_owner)
+    return leaf
+
+
 def elevated_profile_dir(
     base: Path | None = None,
     user_sid: str | None = None,
@@ -367,14 +405,282 @@ def elevated_profile_dir(
     new_owner: str = "BA",
 ) -> Path:
     """%ProgramData%\\Mr-Aurevo-X\\Hub-Systeme\\WebView2\\<SID> (see the module docstring)."""
-    base = program_data() if base is None else base
+    return _elevated_dir("WebView2", LEAF_SDDL, base, user_sid, trusted, parent_sddl, new_owner)
+
+
+def elevated_data_dir(
+    base: Path | None = None,
+    user_sid: str | None = None,
+    trusted: frozenset[str] = TRUSTED_OWNERS,
+    parent_sddl: str = PARENT_SDDL,
+    new_owner: str = "BA",
+) -> Path:
+    """%ProgramData%\\Mr-Aurevo-X\\Hub-Systeme\\Data\\<SID>: the elevated Hub's own files, user read only."""
+    return _elevated_dir("Data", DATA_LEAF_SDDL, base, user_sid, trusted, parent_sddl, new_owner)
+
+
+def user_profile_dir(user_sid: str | None = None) -> Path:
+    """The user's profile folder from HKLM ProfileList (only administrators change it).
+
+    Not %USERPROFILE% or %LOCALAPPDATA%: HKCU\\Environment sets those for the elevated Hub too.
+    """
+    import winreg
+
     sid = current_user_sid() if user_sid is None else user_sid
     if not sid.startswith("S-1-") or not all(p.isdigit() for p in sid[4:].split("-")):
         raise FolderError("unexpected user SID")
-    folder = base
-    for part in ("Mr-Aurevo-X", APP, "WebView2"):
-        folder = folder / part
-        _protected_dir(folder, parent_sddl, trusted, sid, new_owner)
-    leaf = folder / sid
-    _protected_dir(leaf, LEAF_SDDL.format(sid=sid), trusted, sid, new_owner)
-    return leaf
+    key = rf"SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\{sid}"
+    try:
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, key) as k:
+            raw, _kind = winreg.QueryValueEx(k, "ProfileImagePath")  # not expanded by winreg
+    except OSError:
+        raise FolderError("user profile not found") from None
+    buf = ctypes.create_unicode_buffer(260)
+    n = ctypes.windll.kernel32.GetSystemWindowsDirectoryW(buf, 260)
+    if not 0 < n < 260:
+        raise FolderError("Windows folder not found")
+    drive = os.path.splitdrive(buf.value)[0]
+    text = re.sub("%systemdrive%", lambda _m: drive, str(raw), flags=re.IGNORECASE)
+    if "%" in text or not os.path.isabs(text):
+        raise FolderError("user profile not found")
+    return Path(text)
+
+
+def is_elevated() -> bool:
+    try:
+        return bool(ctypes.windll.shell32.IsUserAnAdmin())
+    except (AttributeError, OSError):
+        return False
+
+
+def local_appdata() -> Path:
+    return Path(os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local"))
+
+
+_data_dir: Path | None = None
+
+
+def hub_data_dir() -> Path:
+    """Where the Hub writes its own files.
+
+    Not elevated: %LOCALAPPDATA%\\Mr-Aurevo-X\\Hub-Systeme. Elevated: elevated_data_dir(),
+    checked once, then kept. Raises FolderError when it cannot be used safely.
+    """
+    global _data_dir
+    if not is_elevated():
+        return local_appdata() / "Mr-Aurevo-X" / APP
+    if _data_dir is None:
+        _data_dir = elevated_data_dir()
+    return _data_dir
+
+
+def write_protected_file(path: Path, data: bytes) -> None:
+    """Write a file in a hub_data_dir() folder: new temp file, then replace.
+
+    The temp file is always a new file (exclusive create): a file or link left
+    there by someone else is never opened.
+    """
+    tmp = path.with_name(f"{path.name}.{os.getpid()}.{secrets.token_hex(8)}.tmp")
+    with open(tmp, "xb") as fh:  # raises if the name exists: nothing is opened or removed
+        try:
+            fh.write(data)
+        except BaseException:
+            fh.close()
+            tmp.unlink()
+            raise
+    try:
+        os.replace(tmp, path)
+    except BaseException:
+        tmp.unlink()
+        raise
+
+
+# --- Files in folders a user program can change: never follow a link ---------
+
+_GENERIC_READ = 0x80000000
+_DELETE = 0x00010000
+_FILE_LIST_DIRECTORY = 0x1
+_FILE_ADD_FILE = 0x2
+_FILE_DISPOSITION_INFO = 4
+_FILE_RENAME_INFORMATION = 10  # NT information class
+
+
+class _FILE_DISPOSITION(ctypes.Structure):
+    _fields_ = [("DeleteFile", wintypes.BOOLEAN)]
+
+
+def _file_api():
+    k = _kernel32()
+    k.GetFinalPathNameByHandleW.argtypes = [wintypes.HANDLE, wintypes.LPWSTR, wintypes.DWORD, wintypes.DWORD]
+    k.GetFinalPathNameByHandleW.restype = wintypes.DWORD
+    k.ReadFile.argtypes = [
+        wintypes.HANDLE,
+        ctypes.c_void_p,
+        wintypes.DWORD,
+        ctypes.POINTER(wintypes.DWORD),
+        ctypes.c_void_p,
+    ]
+    k.SetFileInformationByHandle.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+    return k
+
+
+def _final_path(k, handle) -> str:
+    buf = ctypes.create_unicode_buffer(1024)
+    n = k.GetFinalPathNameByHandleW(handle, buf, len(buf), 0)
+    if not n or n >= len(buf):
+        raise FolderError("path unreadable")
+    return buf.value
+
+
+def _open(k, path: Path, access: int, directory: bool = False):
+    flags = _FLAG_OPEN_REPARSE_POINT | (_FLAG_BACKUP_SEMANTICS if directory else 0)
+    return k.CreateFileW(str(path), access, _SHARE_ALL, None, _OPEN_EXISTING, flags, None)
+
+
+def _plain(k, h, want_dir: bool) -> _FILE_INFO:
+    info = _FILE_INFO()
+    if not k.GetFileInformationByHandle(h, ctypes.byref(info)):
+        raise FolderError("file unreadable")
+    if info.attrs & _REPARSE_POINT or bool(info.attrs & _DIRECTORY) != want_dir:
+        raise FolderError("link refused")
+    return info
+
+
+def _root_final(k, root: Path) -> str:
+    """Real path of root; refused when root or a folder above it is a link or junction."""
+    h = _open(k, root, _FILE_READ_ATTRIBUTES, directory=True)
+    if h in (None, _INVALID_HANDLE):
+        raise FileNotFoundError(str(root))
+    try:
+        _plain(k, h, want_dir=True)
+        final = _final_path(k, h)
+    finally:
+        k.CloseHandle(h)
+    expected = "\\\\?\\" + str(Path(os.path.abspath(root))).rstrip("\\")
+    if final.rstrip("\\").lower() != expected.lower():
+        raise FolderError(f"link refused: {root}")
+    return final.rstrip("\\")
+
+
+def _child(root: Path, name: str) -> Path:
+    if not name or name in (".", "..") or any(c in name for c in '\\/:'):
+        raise FolderError("bad file name")
+    return root / name
+
+
+def read_file_no_link(root: Path, parts: tuple[str, ...], max_bytes: int) -> bytes | None:
+    """Read root/parts... without following a link below root (elevated reads of user files).
+
+    None when the file does not exist. FolderError when a folder or the file on the
+    way is a link or junction, the file has other hard links, or is too big.
+    """
+    k = _file_api()
+    root_h = k.CreateFileW(str(root), 0, _SHARE_ALL, None, _OPEN_EXISTING, _FLAG_BACKUP_SEMANTICS, None)
+    if root_h in (None, _INVALID_HANDLE):
+        return None
+    try:
+        expected = _final_path(k, root_h).rstrip("\\") + "\\" + "\\".join(parts)
+    finally:
+        k.CloseHandle(root_h)
+    h = _open(k, root.joinpath(*parts), _GENERIC_READ)
+    if h in (None, _INVALID_HANDLE):
+        return None
+    try:
+        info = _plain(k, h, want_dir=False)
+        if info.links != 1:
+            raise FolderError("link refused")
+        size = (info.size_hi << 32) | info.size_lo
+        if size > max_bytes:
+            raise FolderError("file too big")
+        if _final_path(k, h).lower() != expected.lower():
+            raise FolderError("link refused")
+        buf = ctypes.create_string_buffer(max(size, 1))
+        got = wintypes.DWORD()
+        if size and not k.ReadFile(h, buf, size, ctypes.byref(got), None):
+            raise FolderError("file unreadable")
+        return buf.raw[: got.value]
+    finally:
+        k.CloseHandle(h)
+
+
+def _open_in_root(k, root: Path, name: str, access: int):
+    """Handle on root\\name, a plain file directly in root (root itself not a link)."""
+    root_final = _root_final(k, root)
+    h = _open(k, _child(root, name), access)
+    if h in (None, _INVALID_HANDLE):
+        raise FileNotFoundError(str(root / name))
+    try:
+        _plain(k, h, want_dir=False)
+        final = _final_path(k, h)
+        if final.rsplit("\\", 1)[0].lower() != root_final.lower():
+            raise FolderError("link refused")
+    except BaseException:
+        k.CloseHandle(h)
+        raise
+    return h
+
+
+def delete_file_no_link(root: Path, name: str) -> None:
+    """Delete root\\name: a plain file (a link is deleted as itself, never its target).
+
+    Refused when root or a folder above it is a link or junction, or the file is not
+    directly in root. The file is opened without following a link and deleted through
+    that handle, so swapping a folder afterwards changes nothing.
+    """
+    k = _file_api()
+    h = _open_in_root(k, root, name, _DELETE | _FILE_READ_ATTRIBUTES)
+    try:
+        info = _FILE_DISPOSITION(True)
+        if not k.SetFileInformationByHandle(h, _FILE_DISPOSITION_INFO, ctypes.byref(info), ctypes.sizeof(info)):
+            raise OSError(ctypes.get_last_error(), "delete failed", str(root / name))
+    finally:
+        k.CloseHandle(h)
+
+
+def rename_file_no_link(root: Path, name: str, new_name: str) -> None:
+    """Rename root\\name to new_name in the same folder, on handles opened without following a link.
+
+    The new name is resolved against a handle on the folder that really holds the
+    file (checked: not a link, same real path), never against a path. An existing
+    new_name is never replaced.
+    """
+    _child(root, new_name)
+    k = _file_api()
+    h = _open_in_root(k, root, name, _DELETE | _FILE_READ_ATTRIBUTES)
+    try:
+        d = _open(k, root, _FILE_LIST_DIRECTORY | _FILE_ADD_FILE | _FILE_READ_ATTRIBUTES, directory=True)
+        if d in (None, _INVALID_HANDLE):
+            raise FileNotFoundError(str(root))
+        try:
+            _plain(k, d, want_dir=True)
+            if _final_path(k, d).rstrip("\\").lower() != _final_path(k, h).rsplit("\\", 1)[0].lower():
+                raise FolderError("link refused")
+            encoded = new_name.encode("utf-16-le")
+
+            class _RENAME(ctypes.Structure):
+                _fields_ = [
+                    ("ReplaceIfExists", wintypes.DWORD),
+                    ("RootDirectory", wintypes.HANDLE),
+                    ("FileNameLength", wintypes.DWORD),
+                    ("FileName", ctypes.c_wchar * (len(new_name) + 1)),
+                ]
+
+            class _IOSB(ctypes.Structure):
+                _fields_ = [("Status", ctypes.c_void_p), ("Information", ctypes.c_size_t)]
+
+            # NtSetInformationFile(FileRenameInformation): the name is relative to the folder
+            # handle d (kernel32's version resolves a bare name against the current folder).
+            ntdll = ctypes.WinDLL("ntdll")
+            ntdll.NtSetInformationFile.argtypes = [
+                wintypes.HANDLE, ctypes.c_void_p, ctypes.c_void_p, wintypes.ULONG, ctypes.c_int]
+            ntdll.NtSetInformationFile.restype = ctypes.c_long
+            info = _RENAME(0, d, len(encoded), new_name)
+            iosb = _IOSB()
+            status = ntdll.NtSetInformationFile(
+                h, ctypes.byref(iosb), ctypes.byref(info), ctypes.sizeof(info), _FILE_RENAME_INFORMATION)
+            if status != 0:
+                raise OSError(ntdll.RtlNtStatusToDosError(status), "rename failed", str(root / name))
+        finally:
+            k.CloseHandle(d)
+    finally:
+        k.CloseHandle(h)

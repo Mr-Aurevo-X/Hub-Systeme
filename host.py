@@ -23,7 +23,7 @@ for _p in (_HUB_ROOT, _BACKEND):
         sys.path.insert(0, str(_p))
 
 from backend.bridge import HUB_TITLE, Api  # noqa: E402
-import webview_profile  # noqa: E402
+import admin_folders  # noqa: E402
 from window_chrome import create_tool_window  # noqa: E402
 
 # Views the UI can open at start (ui/app.js TITLES). Anything else is ignored: the value ends up
@@ -128,13 +128,13 @@ def webview_storage_dir() -> Path:
     Program Files ("cannot read or write its data folder"); the WebView2 flag against
     de-elevation, given through the API, did not stop that (seen on the installed Hub).
     - Elevated (the installed Hub always is): %ProgramData%\\Mr-Aurevo-X\\Hub-Systeme\\WebView2\\<SID>,
-      in folders only administrators control (webview_profile).
+      in folders only administrators control (admin_folders).
     - Not elevated: %LOCALAPPDATA%\\Mr-Aurevo-X\\Hub-Systeme\\WebView2.
     Never the program folder, never pywebview's default (a new folder in %TEMP% on each start).
-    Raises OSError (webview_profile.FolderError) when the folder cannot be used safely.
+    Raises OSError (admin_folders.FolderError) when the folder cannot be used safely.
     """
     if is_admin():
-        return webview_profile.elevated_profile_dir()
+        return admin_folders.elevated_profile_dir()
     local = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
     folder = Path(local) / "Mr-Aurevo-X" / "Hub-Systeme" / "WebView2"
     folder.mkdir(parents=True, exist_ok=True)

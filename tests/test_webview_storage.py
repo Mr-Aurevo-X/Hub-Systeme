@@ -2,8 +2,8 @@
 
 WebView2 drops its admin rights on launch, even for an elevated host: it cannot write in
 Program Files ("cannot read or write its data folder"), seen on the installed Hub. Elevated,
-the Hub keeps it in %ProgramData%\\Mr-Aurevo-X\\Hub-Systeme\\WebView2\\<SID> (webview_profile,
-tested in test_webview_profile.py) and does not delete it on close. Without admin rights it
+the Hub keeps it in %ProgramData%\\Mr-Aurevo-X\\Hub-Systeme\\WebView2\\<SID> (admin_folders,
+tested in test_admin_folders.py) and does not delete it on close. Without admin rights it
 goes to %LOCALAPPDATA%.
 Run: .venv\\Scripts\\python -m unittest discover -s tests
 """
@@ -34,7 +34,7 @@ class WebViewStorage(unittest.TestCase):
         with (
             mock.patch.object(host, "is_admin", return_value=admin),
             mock.patch.object(
-                host.webview_profile, "elevated_profile_dir", return_value=Path(r"C:\ProgramData\x")
+                host.admin_folders, "elevated_profile_dir", return_value=Path(r"C:\ProgramData\x")
             ) as elevated,
             mock.patch.object(Path, "mkdir"),
         ):
