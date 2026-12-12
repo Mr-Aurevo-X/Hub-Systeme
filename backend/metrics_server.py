@@ -44,6 +44,19 @@ except Exception:
 _hw_cache: dict | None = None
 _hw_lock = threading.Lock()
 _nvml_ok = False
+class _ExclusiveHTTPServer(ThreadingHTTPServer):
+    # Windows lets a second SO_REUSEADDR socket bind a port already in use, so the Hub could
+    # "start" on a port another app answers. Bind exclusively: a busy port fails, and the
+    # caller falls back to a free one.
+    allow_reuse_address = False
+
+    def server_bind(self) -> None:
+        excl = getattr(socket, "SO_EXCLUSIVEADDRUSE", None)
+        if excl is not None:
+            self.socket.setsockopt(socket.SOL_SOCKET, excl, 1)
+        super().server_bind()
+
+
 _httpd: ThreadingHTTPServer | None = None
 _thread: threading.Thread | None = None
 
@@ -517,7 +530,7 @@ def start_metrics_server(host: str = HOST, port: int = PORT) -> tuple[str, int]:
         threading.Thread(target=hardware_info, daemon=True).start()
         psutil.cpu_percent(interval=None)
 
-    httpd = ThreadingHTTPServer((host, port), MetricsHandler)
+    httpd = _ExclusiveHTTPServer((host, port), MetricsHandler)
     httpd.daemon_threads = True
     _httpd = httpd
 
