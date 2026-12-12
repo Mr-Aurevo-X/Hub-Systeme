@@ -11,6 +11,7 @@ from __future__ import annotations
 import os
 import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -64,10 +65,12 @@ class WebViewStorage(unittest.TestCase):
             mock.patch.object(host, "_start_hub_metrics"),
             mock.patch.object(host, "create_tool_window"),
             mock.patch.object(host, "use_webview_storage") as use,
+            mock.patch.object(host, "is_admin", return_value=True),
+            mock.patch.object(host, "is_in_protected_folder", return_value=False),
             mock.patch.object(host.webview, "start") as start,
         ):
             host.main()
-        use.assert_called_once_with(host.webview_storage_dir())
+        use.assert_called_once_with(host.webview_storage_dir(), keep_elevated=True)
         start.assert_called_once()
         # storage_path would drop pywebview's WebView2 options (private mode, file access).
         self.assertNotIn("storage_path", start.call_args.kwargs)
@@ -87,6 +90,36 @@ class WebViewStorage(unittest.TestCase):
         self.assertTrue(folder.is_dir())
         folder.rmdir()
         folder.parent.rmdir()
+
+    def edge_with(self, keep_elevated: bool) -> str:
+        """Browser arguments of a WebView2 control built after use_webview_storage()."""
+        try:
+            import webview.platforms.edgechromium as edge
+            import webview.platforms.winforms as winforms
+        except Exception as exc:  # noqa: BLE001  (pythonnet/WebView2 not loadable here)
+            self.skipTest(f"edgechromium not importable: {exc}")
+        saved = (edge.EdgeChrome, winforms.init_storage, winforms.cache_dir)
+        self.addCleanup(lambda: (setattr(edge, "EdgeChrome", saved[0]), setattr(winforms, "init_storage", saved[1]), setattr(winforms, "cache_dir", saved[2])))
+
+        class FakeEdge:  # stands for pywebview's EdgeChrome: sets its CreationProperties
+            def __init__(self, form, window, cache_dir) -> None:
+                props = types.SimpleNamespace(AdditionalBrowserArguments="--disable-features=ElasticOverscroll --allow-file-access-from-files")
+                self.webview = types.SimpleNamespace(CreationProperties=props)
+
+        edge.EdgeChrome = FakeEdge
+        host.use_webview_storage(Path(self.local) / "WebView2", keep_elevated=keep_elevated)
+        host.use_webview_storage(Path(self.local) / "WebView2", keep_elevated=keep_elevated)  # not added twice
+        return edge.EdgeChrome(None, None, "x").webview.CreationProperties.AdditionalBrowserArguments
+
+    def test_elevated_hub_keeps_webview2_elevated(self) -> None:
+        # The elevated Hub's data folder is in Program Files: a de-elevated WebView2 could not
+        # write it. The flag goes through the API; an elevated host ignores WEBVIEW2_* variables.
+        args = self.edge_with(keep_elevated=True).split()
+        self.assertEqual(args.count("--do-not-de-elevate"), 1)
+        self.assertIn("--allow-file-access-from-files", args)
+
+    def test_unelevated_hub_does_not_add_the_flag(self) -> None:
+        self.assertNotIn("--do-not-de-elevate", self.edge_with(keep_elevated=False))
 
 if __name__ == "__main__":
     unittest.main()

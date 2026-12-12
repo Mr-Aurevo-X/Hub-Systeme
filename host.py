@@ -139,8 +139,18 @@ def webview_storage_dir() -> Path:
     return Path(local) / "Mr-Aurevo-X" / "Hub-Systeme" / "WebView2"
 
 
-def use_webview_storage(folder: Path) -> None:
+# WebView2 flag (Microsoft Learn, "WebView2 browser flags"): "Prevents de-elevation of the
+# WebView2 on launch". Without it the browser process of the elevated Hub drops its admin rights
+# and cannot write its data folder in Program Files ("cannot read or write its data folder").
+DO_NOT_DE_ELEVATE = "--do-not-de-elevate"
+
+
+def use_webview_storage(folder: Path, *, keep_elevated: bool = False) -> None:
     """Give WebView2 this profile folder, with pywebview's usual creation options.
+
+    keep_elevated adds DO_NOT_DE_ELEVATE to those options. It is set in code because an
+    elevated host ignores WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS and HKCU overrides; only flags
+    given through the WebView2 API (AdditionalBrowserArguments) are honored.
 
     webview.start(storage_path=...) is not used: pywebview 5.4 then builds the WebView2
     environment without its creation properties, so private mode and the file access the
@@ -154,6 +164,26 @@ def use_webview_storage(folder: Path) -> None:
         winforms.cache_dir = str(folder)
 
     winforms.init_storage = init_storage
+    if not keep_elevated:
+        return
+
+    import webview.platforms.edgechromium as edge
+
+    if getattr(edge.EdgeChrome, "_hub_keeps_elevated", False):
+        return
+    base = edge.EdgeChrome
+
+    class EdgeChrome(base):  # type: ignore[misc, valid-type]
+        _hub_keeps_elevated = True
+
+        def __init__(self, *args, **kwargs) -> None:
+            super().__init__(*args, **kwargs)
+            # Same CreationProperties object pywebview just set; WebView2 reads it later,
+            # when the control creates its environment.
+            props = self.webview.CreationProperties
+            props.AdditionalBrowserArguments = f"{props.AdditionalBrowserArguments} {DO_NOT_DE_ELEVATE}".strip()
+
+    edge.EdgeChrome = EdgeChrome
 
 
 def _parse_args() -> argparse.Namespace:
@@ -187,7 +217,7 @@ def main() -> None:
         height=DEFAULT_HEIGHT,
         background_color="#030304",
     )
-    use_webview_storage(webview_storage_dir())
+    use_webview_storage(webview_storage_dir(), keep_elevated=is_admin())
     webview.start()
 
 
