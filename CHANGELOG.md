@@ -15,8 +15,9 @@
   - folder deletion never follows junctions or symbolic links;
   - device-path forms (`\\?\`, `\\.\`) cannot bypass the protected-path check;
   - the installed Hub loads only its bundled interface and never looks for helper apps in the drive root;
-  - the local metrics server answers only the Hub page on `127.0.0.1`.
-- Fixed: the Discord button opened the link twice.
+  - the local metrics server answers only the Hub page on `127.0.0.1`;
+  - PowerShell and the Windows tools the Hub starts come from Windows folders, never from the user's Documents modules.
+- Fixed: the Discord button opened the link twice; Home showed no gauges when another app already used port 8765.
 - The version check sends `Hub-Systeme/<version>` as User-Agent.
 - Build from source with `Build.cmd` (self-contained: creates `.venv`, installs `requirements.txt`). The exe carries publisher, product and version in its Windows file details.
 - Issues are welcome; pull requests are not accepted (issue templates added, the auto-close workflow removed).
