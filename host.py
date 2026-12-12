@@ -23,6 +23,7 @@ for _p in (_HUB_ROOT, _BACKEND):
         sys.path.insert(0, str(_p))
 
 from backend.bridge import HUB_TITLE, Api  # noqa: E402
+from security import is_in_protected_folder  # noqa: E402
 from window_chrome import create_tool_window  # noqa: E402
 
 # Views the UI can open at start (ui/app.js TITLES). Anything else is ignored: the value ends up
@@ -121,12 +122,19 @@ def _start_hub_metrics(api: Api) -> None:
 
 
 def webview_storage_dir() -> Path:
-    """Per-user WebView2 profile: %LOCALAPPDATA%\\Mr-Aurevo-X\\Hub-Systeme\\WebView2.
+    """WebView2 profile folder. Private mode stays on: pywebview deletes it when the Hub closes.
 
-    pywebview's default in private mode is a new folder in %TEMP% on each start, and the install
-    folder (Program Files) cannot be written without admin rights, so WebView2 would fail to start
-    from it. Private mode stays on: pywebview deletes this folder when the Hub closes.
+    - Elevated, installed in a folder only administrators can change (Program Files):
+      {app}\\webview. The admin WebView2 processes write and delete there; in a folder the user
+      can change, a junction could send those writes and deletions elsewhere.
+    - Otherwise (not elevated, or a copy outside Program Files, which SECURITY.md puts out of
+      scope): %LOCALAPPDATA%\\Mr-Aurevo-X\\Hub-Systeme\\WebView2. Without admin rights the
+      install folder cannot be written, and WebView2 would stop.
+    Never pywebview's default either, a new folder in %TEMP% on each start.
     """
+    folder = app_dir()
+    if is_admin() and is_in_protected_folder(folder):
+        return folder / "webview"
     local = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
     return Path(local) / "Mr-Aurevo-X" / "Hub-Systeme" / "WebView2"
 

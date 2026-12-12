@@ -1,8 +1,8 @@
-"""WebView2 keeps its data in a per-user folder, never in %TEMP% or the install folder.
+"""Where WebView2 keeps its data: never pywebview's default, a new folder in %TEMP%.
 
-Installed in Program Files, the install folder cannot be written without admin rights:
-WebView2 would stop with "cannot read or write its data folder". pywebview's default in
-private mode is a new folder in %TEMP%.
+The elevated, installed Hub keeps it in the install folder, where only administrators write.
+Without admin rights (or from a portable copy) it goes to %LOCALAPPDATA%: Program Files cannot
+be written then, and WebView2 would stop with "cannot read or write its data folder".
 Run: .venv\\Scripts\\python -m unittest discover -s tests
 """
 
@@ -28,11 +28,33 @@ class WebViewStorage(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
 
-    def test_folder_is_per_user_under_localappdata(self) -> None:
-        folder = host.webview_storage_dir()
+    def storage(self, *, admin: bool, protected: bool, app: str = r"C:\Program Files\Hub-Systeme") -> Path:
+        with (
+            mock.patch.object(host, "is_admin", return_value=admin),
+            mock.patch.object(host, "is_in_protected_folder", return_value=protected),
+            mock.patch.object(host, "app_dir", return_value=Path(app)),
+        ):
+            return host.webview_storage_dir()
+
+    def test_elevated_installed_hub_keeps_it_in_the_install_folder(self) -> None:
+        # An admin process writing and deleting in a folder the user can change is open to
+        # junctions: the elevated Hub keeps its WebView2 data where only admins write.
+        self.assertEqual(self.storage(admin=True, protected=True), Path(r"C:\Program Files\Hub-Systeme\webview"))
+
+    def test_without_admin_rights_it_goes_to_localappdata(self) -> None:
+        # Program Files cannot be written without admin rights: WebView2 would stop.
+        folder = self.storage(admin=False, protected=True)
         self.assertEqual(folder, Path(self.local) / "Mr-Aurevo-X" / "Hub-Systeme" / "WebView2")
-        self.assertFalse(folder.is_relative_to(host.app_dir()))
         self.assertFalse(folder.is_relative_to(Path(tempfile.gettempdir())))
+
+    def test_portable_copy_goes_to_localappdata(self) -> None:
+        folder = self.storage(admin=True, protected=False, app=r"C:\Users\hub-test\Desktop\Hub")
+        self.assertEqual(folder, Path(self.local) / "Mr-Aurevo-X" / "Hub-Systeme" / "WebView2")
+
+    def test_real_protected_check_sees_program_files(self) -> None:
+        pf = os.environ.get("ProgramW6432") or os.environ.get("ProgramFiles") or r"C:\Program Files"
+        self.assertTrue(host.is_in_protected_folder(Path(pf) / "Hub-Systeme"))
+        self.assertFalse(host.is_in_protected_folder(Path(self.local) / "Hub"))
 
     def test_main_hands_the_folder_to_webview(self) -> None:
         with (

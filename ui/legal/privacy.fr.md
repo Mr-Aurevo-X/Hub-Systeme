@@ -51,7 +51,8 @@ La fenêtre des dons crypto copie seulement une adresse dans le presse-papiers. 
 | `%LOCALAPPDATA%\Mr-Aurevo-X\SpaceDiff\snapshot.json` | Seulement si vous prenez un instantané SpaceDiff : taille et espace libre de vos disques fixes, avec l'heure |
 | `%TEMP%\battery-report-<heure>.html` | Seulement si vous créez un rapport de batterie (`powercfg` de Windows) |
 | `C:\Program Files\Hub-Systeme\_internal\backend\tools\winclean_runtime\logs\` | Journaux, listes d'annulation et rapports HTML de SystemClean, gardés jusqu'à la désinstallation du Hub (le désinstalleur les supprime) ; aussi chaque requête SystemClean et sa réponse (`winclean-in-*.json`, `winclean-out-*.json`), supprimées dès la fin de l'action. (Zip portable : le même dossier sous `_internal`, à côté de l'exe ; depuis les sources : `backend\tools\winclean_runtime\logs`.) |
-| `%LOCALAPPDATA%\Mr-Aurevo-X\Hub-Systeme\WebView2\` | Données de l'interface (WebView2, mode privé) : supprimées à la fermeture du Hub |
+| `C:\Program Files\Hub-Systeme\webview\` | Données de l'interface (WebView2, mode privé) du Hub installé, qui tourne en administrateur : supprimées à la fermeture du Hub (et par le désinstalleur) |
+| `%LOCALAPPDATA%\Mr-Aurevo-X\Hub-Systeme\WebView2\` | Les mêmes données quand le Hub tourne depuis une copie portable ou sans droits admin : supprimées à la fermeture du Hub |
 | `C:\Program Files\Hub-Systeme\` | Le programme installé (version installeur) |
 
 Le Hub **lit** aussi, sans les modifier : `%LOCALAPPDATA%\PCCommand\version.json` si une ancienne

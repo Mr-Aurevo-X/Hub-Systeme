@@ -9,6 +9,8 @@
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\_internal"
+; WebView2 data of the elevated Hub, normally deleted when it closes.
+Type: filesandordirs; Name: "{app}\webview"
 
 #define CustomPrepare
 
