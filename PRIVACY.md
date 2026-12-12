@@ -47,8 +47,7 @@ The crypto tips window only copies an address to your clipboard. Nothing is sent
 | `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` | Accent color, language and update-check choice, shared with other Mr-Aurevo-X apps |
 | `%LOCALAPPDATA%\Mr-Aurevo-X\SpaceDiff\snapshot.json` | Only if you take a SpaceDiff snapshot: the size and free space of your fixed drives, with the time |
 | `%TEMP%\battery-report-<time>.html` | Only if you create a battery report (Windows `powercfg`) |
-| `%TEMP%\_MEI<number>\` | The packaged Hub unpacks itself here while it runs, and SystemClean writes its logs, undo lists and HTML reports inside it. The folder is deleted when the Hub closes. (Run from source, they stay in `backend\tools\winclean_runtime\logs`.) |
-| `%TEMP%\winclean-in-*.json`, `winclean-out-*.json` | One SystemClean request and its answer, deleted as soon as the action ends |
+| `C:\Program Files\Hub-Systeme\_internal\backend\tools\winclean_runtime\logs\` | SystemClean's logs, undo lists and HTML reports, kept until you uninstall the Hub (the uninstaller deletes them); also each SystemClean request and its answer (`winclean-in-*.json`, `winclean-out-*.json`), deleted as soon as the action ends. (Portable zip: the same folder under `_internal` next to the exe; from source: `backend\tools\winclean_runtime\logs`.) |
 | `%TEMP%\` (temporary folder of WebView2) | Interface data, in private mode: deleted when the Hub closes |
 | `C:\Program Files\Hub-Systeme\` | The installed program (installer version) |
 
