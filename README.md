@@ -1,79 +1,104 @@
-[![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)](LICENSE)
-
 # PC Command | System
 
-**System** hub — cleanup, memory, processes, uninstall. One admin window, live Home.  
-**Free for life** · **as local as possible** · **Mr-Aurevo-X**
+One admin window for keeping a Windows PC clean: cleanup, disk usage, memory, processes, uninstall and system tools, with a live read-only Home page.
 
-## Preview
+[![Latest release](https://img.shields.io/github/v/release/Mr-Aurevo-X/Hub-Systeme?style=flat-square&label=&color=e53935)](https://github.com/Mr-Aurevo-X/Hub-Systeme/releases/latest)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue?style=flat-square)](LICENSE)
+![Platform: Windows 10/11](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-informational?style=flat-square)
 
-| Home | SystemClean |
-|------|-------------|
-| ![Home](docs/screenshots/dashboard.png) | ![SystemClean](docs/screenshots/systemclean.png) |
+![PC Command | System](docs/screenshots/ui.png)
 
-## Modules
+> **No warranty.** Cleanup, uninstall, purging leftovers and the other actions that change your PC
+> come **without any warranty**: they can delete data or change Windows settings, and a deletion
+> may not be undoable. Back up your files or create a restore point first. The app says so again
+> before every such action. See [TERMS.md](TERMS.md).
 
-| Module | Role |
-|--------|------|
-| **SystemClean** | Traces, caches, recycle bin — confirmation before action |
-| DiskMap | Disk map / usage |
-| RamCleaner | Memory · trim · end task |
-| ProcessHub | Live processes |
-| UninstX | Clean uninstall |
-| SysInspect | System inspection |
-| Light Admin | Targeted admin actions |
+## Features
 
-## Why this hub
+- **Home**: live CPU, RAM, GPU and disk gauges. Read-only.
+- **SystemClean**: traces, caches, temporary files and the recycle bin, with a preview before anything is deleted.
+- **DiskMap**: disk usage map, large files, duplicates, empty folders, disk health and space changes between two scans.
+- **RamCleaner**: memory use per process, trim working sets, end selected processes.
+- **ProcessHub**: live processes and Windows services.
+- **UninstX**: uninstall programs and look for what they leave behind.
+- **SysInspect**: drivers and recent Windows events.
+- **Light Admin**: targeted tools such as print queues, power plans, startup items and scheduled tasks, sessions, restore points and Windows repair commands.
+- Every action that changes the system asks for confirmation first.
+- French and English interface, chosen in the app.
+- No account, no telemetry.
 
-- Free for life — no subscription, no account
-- As local as possible — **no module network egress**
-- GitHub update check **opt-out** in About
-- Confirmation before any action that changes the system
-- UI FR | EN
-- Read-only Home (CPU · RAM · GPU · disks)
+The Hub runs as administrator: Windows asks for permission when it starts.
 
-## On your PC
+## Download
 
-| What | Where |
-|------|-------|
-| **App** | Installer `Hub-Systeme-Setup-2.0.6.exe` → `C:\Program Files\Hub-Systeme\` (or portable zip `Launch-Hub-Systeme.zip`) |
-| Metadata | `%LOCALAPPDATA%\PCCommand\` |
-| Prefs | `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` (shared) |
+Get the latest version from [Releases](https://github.com/Mr-Aurevo-X/Hub-Systeme/releases/latest):
 
-[Download the release](https://github.com/Mr-Aurevo-X/Hub-Systeme/releases) · **v2.0.6**
+- **`Hub-Systeme-Setup-<version>.exe`**: the installer. It installs into `C:\Program Files\Hub-Systeme\` (administrator rights) and adds a Start menu shortcut. Uninstall it from Windows Settings › Apps. To update, run the newer installer.
+- **`Launch-Hub-Systeme.zip`**: the portable version. Unzip it anywhere and run `Launch-Hub-Systeme.exe`.
 
-## Install
+Check the download against the SHA-256 published with the release:
 
-1. Download `Hub-Systeme-Setup-2.0.6.exe` from the Releases page above  
-2. Run it: Windows asks for admin, Start menu shortcut (desktop optional)  
-3. Update: just run the newer setup (a running hub is closed automatically)  
-4. Uninstall: Windows Settings → Apps → Hub-Systeme
+```powershell
+Get-FileHash .\Hub-Systeme-Setup-2.1.0.exe -Algorithm SHA256
+```
 
-**Portable (no install)**: `Launch-Hub-Systeme.zip`, extract anywhere and run `Launch-Hub-Systeme.exe`.
+```bash
+sha256sum Hub-Systeme-Setup-2.1.0.exe
+```
 
-Windows may show a warning: binaries are **not signed**. That is **SmartScreen**, not an antivirus “virus” verdict.
+The binaries are not Authenticode-signed, so Windows SmartScreen may warn about an unknown publisher: choose "More info" › "Run anyway", or build the Hub from source. The Hub needs the Microsoft Edge WebView2 runtime, which Windows 10 and 11 normally include; the installer downloads nothing.
 
-## Official version only
+Requirements: Windows 10 or 11, 64-bit.
 
-The only build I stand behind:
+## Privacy
 
-**https://github.com/Mr-Aurevo-X/Hub-Systeme**
+- No telemetry, no account, no analytics.
+- The only network request the Hub makes on its own is the optional version check: it reads the latest release from `api.github.com`. Turn it off in **About**; then the Hub makes no network request except the links you click.
+- The live Home page uses a small server that listens on `127.0.0.1` only, while the Hub is open.
+- Your language and update-check choice are kept in `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` (shared with other Mr-Aurevo-X apps). **About** lists the paths the Hub uses.
 
-A fork or modified copy elsewhere is **not** my version — I am not responsible for it.  
-Software **as is**, without warranty — see [LICENSE](LICENSE) and [PRIVACY.md](PRIVACY.md).
+Details: [PRIVACY.md](PRIVACY.md).
 
-## Support (optional)
+## Build from source
 
-If you like the work, a coffee — otherwise just enjoy.
+You need Python 3.12 or later on Windows. Inno Setup 6 builds the installer.
 
-[![Discord](https://img.shields.io/badge/Discord-Mr--Aurevo--X-5865F2?style=for-the-badge&logo=discord&logoColor=white&labelColor=050807)](https://discord.com/users/406891052516114442)
-[![Crypto](https://img.shields.io/badge/Crypto-tips-f7931a?style=for-the-badge&logo=bitcoin&logoColor=050807&labelColor=050807)](https://github.com/Mr-Aurevo-X#user-content-support)
+Run from source (with the `python` on your PATH):
+
+```powershell
+python -m pip install -r requirements.txt
+.\Lancer.cmd
+```
+
+Build:
+
+```powershell
+.\Build.cmd
+.\Build.cmd setup
+```
+
+`Build.cmd` creates `.venv`, installs `requirements.txt` and builds `dist\Launch-Hub-Systeme.exe` and `dist\Launch-Hub-Systeme.zip`; `Build.cmd setup` also builds the installer `dist\Hub-Systeme-Setup-<version>.exe`. Lint with `ruff check .`. More: [RELEASES.md](RELEASES.md), [ISOLATION.md](ISOLATION.md).
+
+## Support the project
+
+If the Hub saves you time, you can support the author: https://github.com/Mr-Aurevo-X#user-content-support. Donations are voluntary, not a license fee, and buy no support, update or right; see [TERMS.md](TERMS.md).
+
+## Security
+
+Please report vulnerabilities privately: see [SECURITY.md](SECURITY.md).
+
+## Contributing
+
+Issues are welcome (bugs, ideas); pull requests are not accepted. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-[PolyForm Noncommercial 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0): free for personal, educational and internal non-commercial use.
-See [LICENSE](LICENSE) (full terms), [NOTICE](NOTICE) (required notice) and [TRADEMARK.md](TRADEMARK.md) (no trademark rights granted).
+PC Command | System is free software under the GNU General Public License, version 3 or later: GPL-3.0-or-later, see [LICENSE](LICENSE). Third-party components are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); names and logos in [TRADEMARK.md](TRADEMARK.md).
+
+Versions 2.0.6 and earlier were released under the PolyForm Noncommercial License 1.0.0 and stay under that licence.
+
+PC Command | System is provided as is, without warranty of any kind.
 
 ---
 
-Dreamed by **Mr-Aurevo-X**. Cursor made the dream real.
+https://mr-aurevo-x.github.io
