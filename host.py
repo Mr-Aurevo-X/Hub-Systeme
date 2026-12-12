@@ -70,6 +70,23 @@ def harden_child_env() -> None:
     os.environ["PATH"] = os.pathsep.join(first + rest)
 
 
+def redirect_powershell_cache() -> None:
+    """Elevated: Windows PowerShell keeps its module analysis cache in the Hub's protected folder.
+
+    By default each PowerShell the Hub starts (as administrator) rewrites
+    %LOCALAPPDATA%\\Microsoft\\Windows\\PowerShell\\ModuleAnalysisCache, in a folder the
+    user's programs can change. PSModuleAnalysisCachePath moves it (Microsoft Learn,
+    about_Environment_Variables). Its StartupProfileData-NonInteractive file cannot be moved.
+    """
+    if not is_admin():
+        return
+    try:
+        folder = admin_folders.hub_data_dir()
+    except OSError:
+        return
+    os.environ["PSModuleAnalysisCachePath"] = str(folder / "PowerShell-ModuleAnalysisCache")
+
+
 def is_admin() -> bool:
     try:
         return bool(ctypes.windll.shell32.IsUserAnAdmin())
@@ -215,6 +232,7 @@ def main() -> None:
     view = (args.view or "").strip().lstrip("#")
     if view in BOOT_VIEWS:
         url = f"{url}#{view}"
+    redirect_powershell_cache()
     api = Api()
     _start_hub_metrics(api)
     create_tool_window(

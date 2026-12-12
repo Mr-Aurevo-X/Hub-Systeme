@@ -60,6 +60,7 @@ class WebViewStorage(unittest.TestCase):
         with (
             mock.patch.object(sys, "argv", ["host.py"]),
             mock.patch.object(host, "harden_child_env"),
+            mock.patch.object(host, "redirect_powershell_cache") as ps_cache,
             mock.patch.object(host, "Api"),
             mock.patch.object(host, "_start_hub_metrics"),
             mock.patch.object(host, "create_tool_window"),
@@ -70,7 +71,30 @@ class WebViewStorage(unittest.TestCase):
             mock.patch.object(host.webview, "start") as start,
         ):
             host.main()
+        ps_cache.assert_called_once_with()
         return use, start
+
+    def test_elevated_powershell_cache_goes_to_the_protected_folder(self) -> None:
+        with (
+            mock.patch.dict(os.environ, {}),
+            mock.patch.object(host, "is_admin", return_value=True),
+            mock.patch.object(host.admin_folders, "hub_data_dir", return_value=Path(r"C:\ProgramData\d")),
+        ):
+            os.environ.pop("PSModuleAnalysisCachePath", None)
+            host.redirect_powershell_cache()
+            self.assertEqual(os.environ["PSModuleAnalysisCachePath"], r"C:\ProgramData\d\PowerShell-ModuleAnalysisCache")
+
+    def test_powershell_cache_unchanged_without_admin_or_folder(self) -> None:
+        for admin, data in ((False, {"return_value": Path("x")}), (True, {"side_effect": OSError("refused")})):
+            with (
+                self.subTest(admin=admin),
+                mock.patch.dict(os.environ, {}),
+                mock.patch.object(host, "is_admin", return_value=admin),
+                mock.patch.object(host.admin_folders, "hub_data_dir", **data),
+            ):
+                os.environ.pop("PSModuleAnalysisCachePath", None)
+                host.redirect_powershell_cache()
+                self.assertNotIn("PSModuleAnalysisCachePath", os.environ)
 
     def test_main_hands_the_folder_to_webview(self) -> None:
         folder = Path(r"C:\ProgramData\x")
