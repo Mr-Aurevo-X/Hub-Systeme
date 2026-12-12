@@ -113,8 +113,8 @@ def _start_hub_metrics(api: Api) -> None:
     except Exception as exc:  # noqa: BLE001
         print(f"[metrics] start failed: {exc}")
         return
-    if hasattr(api, "set_metrics_endpoint"):
-        api.set_metrics_endpoint(host, port)
+    if hasattr(api, "_set_metrics_endpoint"):
+        api._set_metrics_endpoint(host, port)
     else:
         api._metrics_host = host
         api._metrics_port = int(port)

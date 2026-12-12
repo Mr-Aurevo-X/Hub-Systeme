@@ -17,6 +17,8 @@ from typing import Any
 
 import webview
 
+import bridge_guard
+
 _GWL_STYLE = -16
 _WS_THICKFRAME = 0x00040000
 _WS_MINIMIZEBOX = 0x00020000
@@ -146,13 +148,14 @@ def nc_drag(hwnd: int, ht: int) -> dict:
 
 
 class WindowChromeMixin:
-    """Mixin for tool Api classes — expects self._window set via set_window / bind."""
+    """Mixin for tool Api classes — expects self._window set via _set_window / bind."""
 
     _window: Any = None
     _maximized: bool = False
     _min_size: tuple[int, int] = TOOL_MIN_SIZE
 
-    def set_window(self, window: Any) -> None:
+    # Private on purpose: pywebview offers the page every public method of js_api.
+    def _set_window(self, window: Any) -> None:
         self._window = window
         self._maximized = False
 
@@ -259,9 +262,10 @@ def create_tool_window(
         background_color=background_color,
     )
     kwargs.update(extra)
+    bridge_guard.install()
     window = webview.create_window(**kwargs)
-    if hasattr(js_api, "set_window") and callable(getattr(js_api, "set_window")):
-        js_api.set_window(window)
+    if hasattr(js_api, "_set_window") and callable(getattr(js_api, "_set_window")):
+        js_api._set_window(window)
     else:
         js_api._window = window
         js_api._maximized = False

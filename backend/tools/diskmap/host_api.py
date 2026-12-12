@@ -145,7 +145,7 @@ class DiskMapHostApi:
         self._dup_thread: threading.Thread | None = None
         self._dup_progress: dict[str, Any] = {"ok": True, "done": True, "percent": 0, "result": None}
 
-    def set_window(self, window: Any) -> None:
+    def _set_window(self, window: Any) -> None:
         self._window = window
 
     def get_suite_accent(self) -> dict:

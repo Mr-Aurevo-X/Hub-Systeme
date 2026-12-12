@@ -208,8 +208,8 @@ class Api(WindowChromeMixin):
         self._catalog: dict[str, str] = {}
         self._confirm = ConfirmGate(ttl_seconds=90.0)
 
-    def set_window(self, window: Any) -> None:
-        WindowChromeMixin.set_window(self, window)
+    def _set_window(self, window: Any) -> None:
+        WindowChromeMixin._set_window(self, window)
 
     def get_suite_settings(self) -> dict:
         return {"ok": True, "accent": resolve_suite_accent(), "language": resolve_suite_language()}

@@ -125,8 +125,8 @@ class WinCleanerHostApi:
         self._window: Any = None
         self._maximized = False
 
-    def set_window(self, window: Any) -> None:
-        """Bound by hub Api.set_window (folder dialogs / HWND)."""
+    def _set_window(self, window: Any) -> None:
+        """Bound by hub Api._set_window (folder dialogs / HWND)."""
         self._window = window
 
     def runtime_info(self) -> dict:

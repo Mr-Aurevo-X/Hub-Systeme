@@ -1274,19 +1274,19 @@ class Api(WindowChromeMixin):
         self.sysinspect = SysInspectApi()
         self.admin = AdminApi(self._confirm)
 
-    def set_window(self, window: Any) -> None:
-        WindowChromeMixin.set_window(self, window)
+    def _set_window(self, window: Any) -> None:
+        WindowChromeMixin._set_window(self, window)
         # Nested hosts that need folder dialogs / HWND (DiskMap, WinCleaner).
         try:
             dm = getattr(self.systemclean, "diskmap", None)
-            if dm is not None and hasattr(dm, "set_window"):
-                dm.set_window(window)
+            if dm is not None and hasattr(dm, "_set_window"):
+                dm._set_window(window)
         except Exception:
             pass
         try:
             wc = getattr(self.systemclean, "wincleaner", None)
-            if wc is not None and hasattr(wc, "set_window"):
-                wc.set_window(window)
+            if wc is not None and hasattr(wc, "_set_window"):
+                wc._set_window(window)
         except Exception:
             pass
 
@@ -1363,7 +1363,7 @@ class Api(WindowChromeMixin):
     def is_admin(self) -> dict:
         return {"ok": True, "admin": _is_admin()}
 
-    def set_metrics_endpoint(self, host: str = "127.0.0.1", port: int = 0) -> dict:
+    def _set_metrics_endpoint(self, host: str = "127.0.0.1", port: int = 0) -> dict:
         h = (host or "127.0.0.1").strip().lower()
         if h not in ("127.0.0.1", "localhost", "::1"):
             return {"ok": False, "error": "metrics host must be loopback"}
