@@ -432,6 +432,63 @@ function Find-WinCleanLeftovers {
     } }, Name)
 }
 
+function Get-WinCleanAdminOnlyRoots {
+    # Folders only an administrator can write to, as Windows reports them (not from the environment).
+    $roots = @()
+    try {
+        $cv = Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion' -ErrorAction Stop
+        foreach ($n in @('ProgramFilesDir', 'ProgramFilesDir (x86)', 'ProgramW6432Dir')) {
+            $v = $cv.$n
+            if ($v) { $roots += [string]$v }
+        }
+    } catch { }
+    $sys = [Environment]::SystemDirectory
+    $roots += $sys
+    $roots += (Join-Path (Split-Path -Parent $sys) 'SysWOW64')
+    return @($roots | Where-Object { $_ } | ForEach-Object { [IO.Path]::GetFullPath($_).TrimEnd('\') + '\' } | Select-Object -Unique)
+}
+
+function Test-WinCleanAdminOnlyPath {
+    param([string]$Path, [string[]]$Roots)
+    try { $full = [IO.Path]::GetFullPath($Path.Trim().Trim('"')) } catch { return $false }
+    foreach ($r in $Roots) {
+        if ($full.StartsWith($r, [StringComparison]::OrdinalIgnoreCase)) { return $true }
+    }
+    return $false
+}
+
+function Get-WinCleanUninstallRefusal {
+    # UninstallString comes from the registry, and HKCU entries can be written by any program the
+    # user runs. This runtime runs as admin, so only an uninstaller nobody but an admin can swap is
+    # started here: exe and every path in its arguments in Program Files / System32. Returns $null
+    # when allowed, else the reason. UninstX starts the others with the user's normal rights.
+    param([string]$Exe, [string]$ArgText, [string[]]$Roots = (Get-WinCleanAdminOnlyRoots))
+    $name = [IO.Path]::GetFileName($Exe.Trim().Trim('"')).ToLowerInvariant()
+    if (-not $name.EndsWith('.exe')) { $name += '.exe' }
+    $blocked = @('cmd.exe', 'powershell.exe', 'pwsh.exe', 'wscript.exe', 'cscript.exe', 'mshta.exe',
+        'rundll32.exe', 'regsvr32.exe', 'reg.exe', 'regedit.exe', 'bitsadmin.exe', 'certutil.exe',
+        'curl.exe', 'wget.exe', 'bash.exe', 'msbuild.exe', 'installutil.exe', 'regasm.exe',
+        'regsvcs.exe', 'msxsl.exe', 'cmstp.exe', 'control.exe', 'conhost.exe', 'forfiles.exe')
+    if ($blocked -contains $name) { return "programme refuse: $name" }
+    $path = $Exe.Trim().Trim('"')
+    if (-not [IO.Path]::IsPathRooted($path)) {
+        $cmd = Get-Command -Name $path -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+        if (-not $cmd) { return "introuvable: $path" }
+        $path = $cmd.Source
+    }
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return "introuvable: $path" }
+    if (-not (Test-WinCleanAdminOnlyPath -Path $path -Roots $Roots)) {
+        return 'hors Program Files / System32 : utilise UninstX, qui le lance sans droits admin'
+    }
+    if ($ArgText -match '%') { return 'variable d''environnement dans la commande' }
+    foreach ($m in [regex]::Matches([string]$ArgText, '(?:[A-Za-z]:\\|\\\\)[^"*?<>|]*')) {
+        if (-not (Test-WinCleanAdminOnlyPath -Path $m.Value -Roots $Roots)) {
+            return "fichier hors Program Files / System32 : $($m.Value.Trim())"
+        }
+    }
+    return $null
+}
+
 function Invoke-WinCleanOfficialUninstall {
     param(
         [Parameter(Mandatory)]$App,
@@ -464,20 +521,26 @@ function Invoke-WinCleanOfficialUninstall {
                     $cmd = "$cmd /qn /norestart"
                 }
             }
-            Write-WinCleanLog -Message "Lancement: $cmd" -LogPath $LogPath
             if ($cmd.StartsWith('"')) {
                 $exe = $cmd -replace '^"([^"]+)".*', '$1'
-                $args = ($cmd.Substring($exe.Length + 2)).Trim()
-                Start-Process -FilePath $exe -ArgumentList $args -Wait -NoNewWindow -ErrorAction Stop
+                $argText = ($cmd.Substring($exe.Length + 2)).Trim()
             }
             else {
                 $parts = $cmd -split '\s+', 2
-                if ($parts.Count -gt 1) {
-                    Start-Process -FilePath $parts[0] -ArgumentList $parts[1] -Wait -NoNewWindow -ErrorAction Stop
-                }
-                else {
-                    Start-Process -FilePath $parts[0] -Wait -NoNewWindow -ErrorAction Stop
-                }
+                $exe = $parts[0]
+                $argText = if ($parts.Count -gt 1) { $parts[1] } else { '' }
+            }
+            $refusal = Get-WinCleanUninstallRefusal -Exe $exe -ArgText $argText
+            if ($refusal) {
+                Write-WinCleanLog -Message "Desinstall refusee ($($App.Name)): $refusal" -LogPath $LogPath -Level WARN
+                return @{ Success = $false; Message = "Desinstall refusee: $refusal" }
+            }
+            Write-WinCleanLog -Message "Lancement: $cmd" -LogPath $LogPath
+            if ($argText) {
+                Start-Process -FilePath $exe -ArgumentList $argText -Wait -NoNewWindow -ErrorAction Stop
+            }
+            else {
+                Start-Process -FilePath $exe -Wait -NoNewWindow -ErrorAction Stop
             }
             Write-WinCleanLog -Message "Désinstall terminée: $($App.Name)" -LogPath $LogPath -Level OK
             return @{ Success = $true; Message = "Désinstall officiel lancé: $($App.Name)" }

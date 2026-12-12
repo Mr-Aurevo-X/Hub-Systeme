@@ -146,6 +146,127 @@ def parse_uninstall_command(cmd: str) -> tuple[list[str] | None, str]:
             return None, f"uninstall binary not found: {exe}"
     return parts, ""
 
+
+_WIN_PATH_IN_ARG = re.compile(r"(?:[A-Za-z]:\\|\\\\)[^\"*?<>|]*")
+
+
+def _windows_dir(kind: str) -> str | None:
+    """System32 or SysWOW64 as Windows reports it (the environment can be set by the user)."""
+    import ctypes
+
+    buf = ctypes.create_unicode_buffer(260)
+    k32 = ctypes.windll.kernel32
+    fn = k32.GetSystemDirectoryW if kind == "system" else k32.GetSystemWow64DirectoryW
+    n = fn(buf, 260)
+    return buf.value if 0 < n < 260 else None
+
+
+def protected_roots() -> list[Path]:
+    """Folders only an administrator can write to: Program Files and System32 / SysWOW64."""
+    roots: list[str] = []
+    try:
+        import winreg
+
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion") as key:
+            for name in ("ProgramFilesDir", "ProgramFilesDir (x86)", "ProgramW6432Dir"):
+                try:
+                    roots.append(str(winreg.QueryValueEx(key, name)[0]))
+                except OSError:
+                    pass
+    except OSError:
+        pass
+    for kind in ("system", "wow64"):
+        d = _windows_dir(kind)
+        if d:
+            roots.append(d)
+    out: list[Path] = []
+    for r in roots:
+        try:
+            rp = Path(r).resolve()
+        except (OSError, RuntimeError):
+            continue
+        if rp not in out:
+            out.append(rp)
+    return out
+
+
+def is_in_protected_folder(path: str | Path, roots: list[Path] | None = None) -> bool:
+    try:
+        rp = Path(path).resolve()
+    except (OSError, RuntimeError, ValueError):
+        return False
+    for root in roots if roots is not None else protected_roots():
+        try:
+            rp.relative_to(root)
+            return True
+        except ValueError:
+            continue
+    return False
+
+
+def uninstaller_exe(argv: list[str]) -> Path | None:
+    """Absolute path of argv[0]; a bare name is looked up on PATH (System32 first, see host.py)."""
+    import shutil
+
+    exe = (argv[0] if argv else "").strip().strip('"')
+    if not exe:
+        return None
+    p = Path(exe)
+    if not p.is_absolute():
+        found = shutil.which(exe)
+        if not found:
+            return None
+        p = Path(found)
+    try:
+        p = p.resolve()
+    except (OSError, RuntimeError):
+        return None
+    return p if p.is_file() else None
+
+
+def uninstaller_may_run_as_admin(argv: list[str], roots: list[Path] | None = None) -> bool:
+    """True only if the exe and every path named in its arguments are in admin-only folders.
+
+    UninstallString comes from the registry, and HKCU entries can be written by any program
+    the user runs: an uninstaller outside Program Files / System32, or one handed a file
+    from such a place (msiexec /x C:\\Users\\...\\x.msi), must not get the Hub's admin rights.
+    """
+    roots = roots if roots is not None else protected_roots()
+    exe = uninstaller_exe(argv)
+    if exe is None or not is_in_protected_folder(exe, roots):
+        return False
+    for arg in argv[1:]:
+        a = str(arg).strip().strip('"')
+        if "%" in a:
+            return False
+        for m in _WIN_PATH_IN_ARG.finditer(a):
+            if not is_in_protected_folder(m.group(0).strip().rstrip("\\"), roots):
+                return False
+    return True
+
+
+def launch_uninstaller(argv: list[str]) -> dict[str, Any]:
+    """Start a parsed uninstall command: with admin rights only if it cannot be swapped by the user."""
+    import subprocess
+
+    import unelevated
+
+    exe = uninstaller_exe(argv)
+    if exe is None:
+        return {"ok": False, "error": "uninstall binary not found"}
+    full = [str(exe), *[str(a) for a in argv[1:]]]
+    try:
+        if uninstaller_may_run_as_admin(full):
+            subprocess.Popen(
+                full, shell=False,
+                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            )
+            return {"ok": True, "started": True, "elevated": unelevated.is_elevated()}
+        unelevated.spawn(full)
+        return {"ok": True, "started": True, "elevated": False}
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "error": str(exc)}
+
 def sanitize_domains(domains: list, max_count: int = 50) -> tuple[list[str], list[str]]:
     """Return (accepted, rejected_reasons)."""
     ok: list[str] = []

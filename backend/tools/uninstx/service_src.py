@@ -8,7 +8,6 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import subprocess
 import sys
 import winreg
 from pathlib import Path
@@ -25,6 +24,7 @@ from window_chrome import WindowChromeMixin, create_tool_window  # noqa: E402
 from security import (  # noqa: E402
     ConfirmGate,
     is_probably_user_data_path,
+    launch_uninstaller,
     parse_uninstall_command,
     safe_resolve_under,
 )
@@ -284,17 +284,7 @@ class Api(WindowChromeMixin):
         argv, err = parse_uninstall_command(cmd)
         if not argv:
             return {"ok": False, "error": err or "Commande de desinstallation refusee"}
-        try:
-            subprocess.Popen(
-                argv,
-                shell=False,
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
-            return {"ok": True, "started": True}
-        except Exception as exc:
-            return {"ok": False, "error": str(exc)}
+        return launch_uninstaller(argv)
 
     def scan_leftovers(self, app_name: str, install_location: str = "") -> dict:
         name = (app_name or "").strip()

@@ -1,0 +1,156 @@
+# Copyright (C) 2026 Mr-Aurevo-X
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Author: Mr-Aurevo-X | https://github.com/Mr-Aurevo-X
+
+"""Uninstallers get the Hub's admin rights only when a normal user cannot swap them.
+
+Run: .venv\\Scripts\\python -m unittest discover -s tests
+"""
+from __future__ import annotations
+
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
+
+import security  # noqa: E402
+import unelevated  # noqa: E402
+
+
+class ProtectedFolders(unittest.TestCase):
+    def test_windows_reports_program_files_and_system32(self):
+        roots = [str(r).lower() for r in security.protected_roots()]
+        self.assertTrue(any(r.endswith("\\system32") for r in roots), roots)
+        self.assertTrue(any(r.endswith("\\program files") for r in roots), roots)
+
+    def test_environment_cannot_add_a_folder(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(
+            os.environ, {"ProgramFiles": tmp, "SystemRoot": tmp, "windir": tmp}
+        ):
+            self.assertNotIn(Path(tmp).resolve(), security.protected_roots())
+
+    def test_user_folders_are_not_protected(self):
+        local = os.environ.get("LOCALAPPDATA") or str(Path.home())
+        self.assertFalse(security.is_in_protected_folder(Path(local) / "Mr-Aurevo-X" / "Lancer.cmd"))
+        self.assertFalse(security.is_in_protected_folder(Path(tempfile.gettempdir()) / "x.exe"))
+
+    def test_dot_dot_does_not_escape(self):
+        pf = next(r for r in security.protected_roots() if str(r).lower().endswith("program files"))
+        self.assertFalse(security.is_in_protected_folder(pf / ".." / "Users" / "x.exe"))
+
+
+class AdminDecision(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        base = Path(self._tmp.name).resolve()
+        self.safe = base / "ProgramFiles"
+        self.user = base / "AppData"
+        for d in (self.safe / "App", self.user / "App"):
+            d.mkdir(parents=True)
+        self.safe_exe = self.safe / "App" / "unins000.exe"
+        self.user_exe = self.user / "App" / "Update.exe"
+        for f in (self.safe_exe, self.user_exe):
+            f.write_bytes(b"MZ")
+        self.roots = [self.safe]
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def may(self, argv):
+        return security.uninstaller_may_run_as_admin([str(a) for a in argv], self.roots)
+
+    def test_exe_in_protected_folder(self):
+        self.assertTrue(self.may([self.safe_exe, "/SILENT"]))
+
+    def test_exe_in_user_folder(self):
+        self.assertFalse(self.may([self.user_exe, "--uninstall"]))
+
+    def test_protected_exe_handed_a_user_file(self):
+        self.assertFalse(self.may([self.safe_exe, f'/D={self.user / "App"}']))
+        self.assertFalse(self.may([self.safe_exe, f'"{self.user / "App" / "x.msi"}"']))
+
+    def test_protected_exe_handed_a_protected_file(self):
+        self.assertTrue(self.may([self.safe_exe, f'/D={self.safe / "App"}']))
+
+    def test_environment_variable_in_argument(self):
+        self.assertFalse(self.may([self.safe_exe, "/D=%LOCALAPPDATA%\\App"]))
+
+    def test_missing_exe(self):
+        self.assertFalse(self.may([self.safe / "App" / "gone.exe"]))
+
+    def test_msiexec_by_product_code(self):
+        argv = ["msiexec.exe", "/x", "{11111111-2222-3333-4444-555555555555}"]
+        self.assertTrue(security.uninstaller_may_run_as_admin(argv))
+
+    def test_msiexec_with_a_package_in_temp(self):
+        argv = ["msiexec.exe", "/x", str(Path(tempfile.gettempdir()) / "evil.msi")]
+        self.assertFalse(security.uninstaller_may_run_as_admin(argv))
+
+
+class Launch(unittest.TestCase):
+    def test_user_folder_exe_starts_without_admin(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            exe = Path(tmp) / "Update.exe"
+            exe.write_bytes(b"MZ")
+            with mock.patch("subprocess.Popen") as popen, mock.patch.object(unelevated, "spawn") as spawn:
+                res = security.launch_uninstaller([str(exe), "--uninstall"])
+            self.assertTrue(res["ok"])
+            self.assertFalse(res["elevated"])
+            popen.assert_not_called()
+            spawn.assert_called_once()
+            self.assertEqual(spawn.call_args[0][0][0], str(exe.resolve()))
+
+    def test_system_exe_starts_directly(self):
+        with mock.patch("subprocess.Popen") as popen, mock.patch.object(unelevated, "spawn") as spawn:
+            res = security.launch_uninstaller(["msiexec.exe", "/x", "{11111111-2222-3333-4444-555555555555}"])
+        self.assertTrue(res["ok"])
+        spawn.assert_not_called()
+        popen.assert_called_once()
+        self.assertTrue(popen.call_args[0][0][0].lower().endswith("\\system32\\msiexec.exe"))
+
+    def test_normal_user_token_really_starts_a_program(self):
+        """The non-admin path itself, forced even though the tests are not elevated."""
+        sys32 = next(r for r in security.protected_roots() if str(r).lower().endswith("system32"))
+        pid = unelevated.spawn([str(sys32 / "cmd.exe"), "/c", "exit", "0"], force=True)
+        self.assertGreater(pid, 0)
+
+
+class PowerShellRuntime(unittest.TestCase):
+    """The WinClean runtime (officialUninstall) applies the same rule before Start-Process."""
+
+    PURGE = Path(__file__).resolve().parent.parent / "backend" / "tools" / "winclean_runtime" / "modules" / "Purge.ps1"
+
+    def refusal(self, exe: str, args: str) -> str:
+        import subprocess
+
+        script = (
+            f". '{self.PURGE}'; "
+            "$r = Get-WinCleanUninstallRefusal -Exe $env:T_EXE -ArgText $env:T_ARGS; "
+            "if ($r) { $r } else { 'ALLOWED' }"
+        )
+        sys32 = next(r for r in security.protected_roots() if str(r).lower().endswith("system32"))
+        out = subprocess.run(
+            [str(sys32 / "WindowsPowerShell" / "v1.0" / "powershell.exe"), "-NoProfile", "-NonInteractive",
+             "-ExecutionPolicy", "Bypass", "-Command", script],
+            capture_output=True, text=True, timeout=60, env={**os.environ, "T_EXE": exe, "T_ARGS": args},
+        )
+        return out.stdout.strip()
+
+    def test_rules(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            user_exe = Path(tmp) / "Update.exe"
+            user_exe.write_bytes(b"MZ")
+            msi = str(Path(tmp) / "evil.msi")
+            self.assertEqual(self.refusal("msiexec.exe", "/x {11111111-2222-3333-4444-555555555555} /qn"), "ALLOWED")
+            self.assertIn("UninstX", self.refusal(str(user_exe), "--uninstall"))
+            self.assertIn("fichier hors", self.refusal("msiexec.exe", f"/x {msi}"))
+            self.assertIn("variable", self.refusal("msiexec.exe", "/x %TEMP%\\a.msi"))
+            self.assertIn("cmd.exe", self.refusal("cmd.exe", "/c whoami"))
+
+
+if __name__ == "__main__":
+    unittest.main()
