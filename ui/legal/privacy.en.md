@@ -48,7 +48,7 @@ The crypto tips window only copies an address to your clipboard. Nothing is sent
 | `%LOCALAPPDATA%\Mr-Aurevo-X\SpaceDiff\snapshot.json` | Only if you take a SpaceDiff snapshot: the size and free space of your fixed drives, with the time |
 | `%TEMP%\battery-report-<time>.html` | Only if you create a battery report (Windows `powercfg`) |
 | `C:\Program Files\Hub-Systeme\_internal\backend\tools\winclean_runtime\logs\` | SystemClean's logs, undo lists and HTML reports, kept until you uninstall the Hub (the uninstaller deletes them); also each SystemClean request and its answer (`winclean-in-*.json`, `winclean-out-*.json`), deleted as soon as the action ends. (Portable zip: the same folder under `_internal` next to the exe; from source: `backend\tools\winclean_runtime\logs`.) |
-| `%TEMP%\` (temporary folder of WebView2) | Interface data, in private mode: deleted when the Hub closes |
+| `%LOCALAPPDATA%\Mr-Aurevo-X\Hub-Systeme\WebView2\` | Interface data (WebView2, private mode): deleted when the Hub closes |
 | `C:\Program Files\Hub-Systeme\` | The installed program (installer version) |
 
 The Hub also **reads**, without changing them: `%LOCALAPPDATA%\PCCommand\version.json` if an
@@ -62,6 +62,7 @@ About → "Local paths" lists these folders.
 1. Uninstall the Hub from Windows Settings → Apps (or delete the portable folder).
 2. Delete `%LOCALAPPDATA%\Mr-Aurevo-X\SpaceDiff\`.
 3. Delete `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` if no other Mr-Aurevo-X app uses it.
+4. Delete `%LOCALAPPDATA%\Mr-Aurevo-X\Hub-Systeme\` if it is still there (the Hub was stopped before it could clean up).
 
 Because the publisher holds no data about you, there is nothing to request or erase on the
 publisher's side.

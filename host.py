@@ -120,6 +120,17 @@ def _start_hub_metrics(api: Api) -> None:
         api._metrics_port = int(port)
 
 
+def webview_storage_dir() -> Path:
+    """Per-user WebView2 profile: %LOCALAPPDATA%\\Mr-Aurevo-X\\Hub-Systeme\\WebView2.
+
+    pywebview's default in private mode is a new folder in %TEMP% on each start, and the install
+    folder (Program Files) cannot be written without admin rights, so WebView2 would fail to start
+    from it. Private mode stays on: pywebview deletes this folder when the Hub closes.
+    """
+    local = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
+    return Path(local) / "Mr-Aurevo-X" / "Hub-Systeme" / "WebView2"
+
+
 def _parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(add_help=False)
     parser.add_argument("--view", default="", help="Boot module view id (hash deep-link)")
@@ -151,7 +162,7 @@ def main() -> None:
         height=DEFAULT_HEIGHT,
         background_color="#030304",
     )
-    webview.start()
+    webview.start(private_mode=True, storage_path=str(webview_storage_dir()))
 
 
 if __name__ == "__main__":

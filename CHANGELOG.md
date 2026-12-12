@@ -23,9 +23,10 @@
   - the Hub is now built as one folder (the exe and `_internal`) instead of a single exe that unpacked its Python, interface and scripts into `%TEMP%` on each start; the installer always puts it in `C:\Program Files\Hub-Systeme\`, and an older copy in another folder is not reused (the installer says where it is; settings are kept);
   - the requests passed to the admin PowerShell are written next to it, not in `%TEMP%`.
   - the page can call only the API methods it is meant to use: the window and metrics wiring methods are private, and a name the page sends by hand (a private attribute, a `__self__`) is refused before it reaches the Python side; only the method names written in `backend/bridge_guard.py` go through.
+  - the WebView2 data folder (private mode, deleted on close) is now per user in `%LOCALAPPDATA%\Mr-Aurevo-X\Hub-Systeme\WebView2`, instead of a new folder in `%TEMP%` on each start.
 - The portable zip now holds the exe and its `_internal` folder. It runs from a folder you can change, so the README and `SECURITY.md` recommend the installer.
 - Fixed: the Discord button opened the link twice; Home showed no gauges when another app already used port 8765; the window buttons stayed in French in English.
-- Tests: `python -m unittest discover -s tests` (elevation rules, same French and English texts, methods the page can call).
+- Tests: `python -m unittest discover -s tests` (elevation rules, same French and English texts, methods the page can call, WebView2 data folder).
 - The version check sends `Hub-Systeme/<version>` as User-Agent.
 - Build from source with `Build.cmd` (self-contained: creates `.venv`, installs `requirements.txt`). The exe carries publisher, product and version in its Windows file details.
 - Issues are welcome; pull requests are not accepted (issue templates added, the auto-close workflow removed).

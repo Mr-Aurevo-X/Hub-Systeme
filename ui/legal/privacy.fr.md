@@ -51,7 +51,7 @@ La fenêtre des dons crypto copie seulement une adresse dans le presse-papiers. 
 | `%LOCALAPPDATA%\Mr-Aurevo-X\SpaceDiff\snapshot.json` | Seulement si vous prenez un instantané SpaceDiff : taille et espace libre de vos disques fixes, avec l'heure |
 | `%TEMP%\battery-report-<heure>.html` | Seulement si vous créez un rapport de batterie (`powercfg` de Windows) |
 | `C:\Program Files\Hub-Systeme\_internal\backend\tools\winclean_runtime\logs\` | Journaux, listes d'annulation et rapports HTML de SystemClean, gardés jusqu'à la désinstallation du Hub (le désinstalleur les supprime) ; aussi chaque requête SystemClean et sa réponse (`winclean-in-*.json`, `winclean-out-*.json`), supprimées dès la fin de l'action. (Zip portable : le même dossier sous `_internal`, à côté de l'exe ; depuis les sources : `backend\tools\winclean_runtime\logs`.) |
-| `%TEMP%\` (dossier temporaire de WebView2) | Données de l'interface, en mode privé : supprimées à la fermeture du Hub |
+| `%LOCALAPPDATA%\Mr-Aurevo-X\Hub-Systeme\WebView2\` | Données de l'interface (WebView2, mode privé) : supprimées à la fermeture du Hub |
 | `C:\Program Files\Hub-Systeme\` | Le programme installé (version installeur) |
 
 Le Hub **lit** aussi, sans les modifier : `%LOCALAPPDATA%\PCCommand\version.json` si une ancienne
@@ -67,6 +67,7 @@ version en a laissé un, et, pour la carte BlackBox de l'accueil,
 2. Supprimez `%LOCALAPPDATA%\Mr-Aurevo-X\SpaceDiff\`.
 3. Supprimez `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` si aucune autre app Mr-Aurevo-X ne
    l'utilise.
+4. Supprimez `%LOCALAPPDATA%\Mr-Aurevo-X\Hub-Systeme\` s'il est encore là (Hub arrêté avant d'avoir pu nettoyer).
 
 Comme l'éditeur ne détient aucune donnée sur vous, il n'y a rien à demander ni à effacer de son
 côté.
