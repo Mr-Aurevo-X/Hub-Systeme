@@ -41,14 +41,30 @@ class WebViewStorage(unittest.TestCase):
             mock.patch.object(host, "Api"),
             mock.patch.object(host, "_start_hub_metrics"),
             mock.patch.object(host, "create_tool_window"),
+            mock.patch.object(host, "use_webview_storage") as use,
             mock.patch.object(host.webview, "start") as start,
         ):
             host.main()
+        use.assert_called_once_with(host.webview_storage_dir())
         start.assert_called_once()
-        kwargs = start.call_args.kwargs
-        self.assertEqual(kwargs.get("storage_path"), str(host.webview_storage_dir()))
-        self.assertTrue(kwargs.get("private_mode", True))
+        # storage_path would drop pywebview's WebView2 options (private mode, file access).
+        self.assertNotIn("storage_path", start.call_args.kwargs)
+        self.assertTrue(start.call_args.kwargs.get("private_mode", True))
 
+    def test_winforms_backend_uses_the_folder(self) -> None:
+        try:
+            import webview.platforms.winforms as winforms
+        except Exception as exc:  # noqa: BLE001  (pythonnet/WinForms not loadable here)
+            self.skipTest(f"winforms not importable: {exc}")
+        saved = (winforms.init_storage, winforms.cache_dir)
+        self.addCleanup(lambda: (setattr(winforms, "init_storage", saved[0]), setattr(winforms, "cache_dir", saved[1])))
+        folder = Path(tempfile.mkdtemp(prefix="hub-wv2-")) / "WebView2"
+        host.use_webview_storage(folder)
+        winforms.init_storage()
+        self.assertEqual(winforms.cache_dir, str(folder))
+        self.assertTrue(folder.is_dir())
+        folder.rmdir()
+        folder.parent.rmdir()
 
 if __name__ == "__main__":
     unittest.main()

@@ -131,6 +131,23 @@ def webview_storage_dir() -> Path:
     return Path(local) / "Mr-Aurevo-X" / "Hub-Systeme" / "WebView2"
 
 
+def use_webview_storage(folder: Path) -> None:
+    """Give WebView2 this profile folder, with pywebview's usual creation options.
+
+    webview.start(storage_path=...) is not used: pywebview 5.4 then builds the WebView2
+    environment without its creation properties, so private mode and the file access the
+    bundled UI needs are lost (app.js, a module, is blocked). The WinForms backend picks the
+    folder in init_storage(); this replaces it.
+    """
+    import webview.platforms.winforms as winforms
+
+    def init_storage() -> None:
+        folder.mkdir(parents=True, exist_ok=True)
+        winforms.cache_dir = str(folder)
+
+    winforms.init_storage = init_storage
+
+
 def _parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(add_help=False)
     parser.add_argument("--view", default="", help="Boot module view id (hash deep-link)")
@@ -162,7 +179,8 @@ def main() -> None:
         height=DEFAULT_HEIGHT,
         background_color="#030304",
     )
-    webview.start(private_mode=True, storage_path=str(webview_storage_dir()))
+    use_webview_storage(webview_storage_dir())
+    webview.start()
 
 
 if __name__ == "__main__":
