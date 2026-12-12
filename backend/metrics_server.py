@@ -458,9 +458,11 @@ class MetricsHandler(BaseHTTPRequestHandler):
         return name in ("127.0.0.1", "localhost", "[::1]")
 
     def _allow_origin(self) -> None:
-        # The Hub page is a file:// document, whose Origin is "null"; web sites get no CORS grant.
-        if (self.headers.get("Origin") or "").strip() == "null":
-            self.send_header("Access-Control-Allow-Origin", "null")
+        # The Hub page is a file:// document: WebView2 sends Origin "file://" (Chromium may send
+        # "null"). Web sites get no CORS grant.
+        origin = (self.headers.get("Origin") or "").strip()
+        if origin in ("file://", "null"):
+            self.send_header("Access-Control-Allow-Origin", origin)
 
     def do_OPTIONS(self) -> None:  # noqa: N802
         try:
