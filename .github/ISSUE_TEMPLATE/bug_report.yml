@@ -24,7 +24,7 @@ body:
       label: Build
       options:
         - Installer (Hub-Systeme-Setup-<version>.exe)
-        - Portable zip (Launch-Hub-Systeme.zip)
+        - Portable zip (Launch-Hub-Systeme.zip, v2.0.6 or earlier)
         - Built from source
     validations:
       required: true

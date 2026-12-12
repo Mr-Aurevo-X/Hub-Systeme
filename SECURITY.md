@@ -8,10 +8,11 @@ security fixes. Please check that a problem still exists there before reporting 
 ## Use the installer
 
 The Hub runs with administrator rights. The installer puts it in `C:\Program Files\Hub-Systeme\`,
-which only administrators can change. The portable zip runs from wherever you unzip it: in your
-user folders, any program you run can change its files, and the Hub would then run those changes
-as administrator. Use the installer; keep the portable zip for throwaway setups such as Windows
-Sandbox. Problems that need the portable copy in a user-writable folder are out of scope.
+which only administrators can change. Only the installer is published. A copy built from source
+(or an old portable zip, up to v2.0.6) runs from wherever you put it: in your user folders, any
+program you run can change its files, and the Hub would then run those changes as administrator.
+Use the installer; keep such copies for throwaway setups such as Windows Sandbox. Problems that
+need a portable copy in a user-writable folder are out of scope.
 
 ## Reporting a vulnerability
 

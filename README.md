@@ -34,10 +34,10 @@ The Hub runs as administrator: Windows asks for permission when it starts.
 Get the latest version from [Releases](https://github.com/Mr-Aurevo-X/Hub-Systeme/releases/latest):
 
 - **`Hub-Systeme-Setup-<version>.exe`** (**use this one**): the installer. It installs into `C:\Program Files\Hub-Systeme\` (administrator rights), a folder only administrators can change, and adds a Start menu shortcut. Uninstall it from Windows Settings › Apps. To update, run the newer installer. An older copy installed in another folder is not reused: the installer tells you where it is, and your settings are kept.
-- **`Launch-Hub-Systeme.zip`**: the portable version. Unzip it and run `Launch-Hub-Systeme.exe`, kept next to its `_internal` folder.
+Only the installer is published. Releases up to v2.0.6 also carried a portable `Launch-Hub-Systeme.zip`; you can still build one from source (below).
 
 > [!WARNING]
-> **Use the installer.** The Hub runs as administrator. Unzipped in your user folders, its files can be changed by any program you run, without administrator rights, and those changes would then run with the Hub's administrator rights. Use the portable zip only if you understand this, for example in Windows Sandbox.
+> **Use the installer.** The Hub runs as administrator. A copy built from source and kept in your user folders can be changed by any program you run, without administrator rights, and those changes would then run with the Hub's administrator rights. Run such a copy only if you understand this, for example in Windows Sandbox.
 
 Check the download against the SHA-256 published with the release:
 
