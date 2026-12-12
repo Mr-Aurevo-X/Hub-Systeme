@@ -51,6 +51,21 @@ def ui_dir() -> Path:
     return app_dir() / "ui"
 
 
+def harden_child_env() -> None:
+    """Make the tools the admin Hub starts come from Windows, not from folders the user can write.
+
+    Windows PowerShell 5.1 loads modules from the user's Documents folder first; with
+    PSModulePath set for the process it keeps only $PSHOME and Program Files. Windows folders
+    go first on PATH, so a bare "powershell" or "powercfg" is the system one.
+    """
+    windir = os.environ.get("SystemRoot") or os.environ.get("windir") or r"C:\Windows"
+    sys32 = os.path.join(windir, "System32")
+    os.environ["PSModulePath"] = os.path.join(sys32, "WindowsPowerShell", "v1.0", "Modules")
+    first = [sys32, windir, os.path.join(sys32, "Wbem"), os.path.join(sys32, "WindowsPowerShell", "v1.0")]
+    rest = [p for p in os.environ.get("PATH", "").split(os.pathsep) if p and p not in first]
+    os.environ["PATH"] = os.pathsep.join(first + rest)
+
+
 def is_admin() -> bool:
     try:
         return bool(ctypes.windll.shell32.IsUserAnAdmin())
@@ -110,6 +125,7 @@ def _parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = _parse_args()
+    harden_child_env()
     capture_mode = os.environ.get("HUB_CAPTURE", "").strip() == "1"
     if not capture_mode and not is_admin():
         if _relaunch_as_admin():
