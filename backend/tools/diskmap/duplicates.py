@@ -7,14 +7,12 @@ from __future__ import annotations
 
 import hashlib
 import os
-import subprocess
 from collections import defaultdict
 from pathlib import Path
 from typing import Any, Callable
 
-from security import ps_quote_escape
 
-from .bigfiles import _path_forbidden
+from .bigfiles import _path_forbidden, recycle_paths
 
 _MAX_FILES = 3000
 _CHUNK = 1024 * 1024
@@ -138,39 +136,22 @@ def scan_duplicates(
     }
 
 
-def _ps_single_quote(value: str) -> str:
-    return "'" + ps_quote_escape(value) + "'"
+def _check_trash(path: Path) -> str | None:
+    forbidden = _path_forbidden(path)
+    if forbidden:
+        return forbidden
+    if not path.exists():
+        return "Chemin introuvable"
+    return None
 
 
 def trash_one(path: Path) -> tuple[bool, str | None]:
-    forbidden = _path_forbidden(path)
-    if forbidden:
-        return False, forbidden
-    if not path.exists():
-        return False, "Chemin introuvable"
-    method = "DeleteDirectory" if path.is_dir() else "DeleteFile"
-    script = (
-        "Add-Type -AssemblyName Microsoft.VisualBasic; "
-        f"[Microsoft.VisualBasic.FileIO.FileSystem]::{method}("
-        f"{_ps_single_quote(str(path))},'OnlyErrorDialogs','SendToRecycleBin')"
-    )
-    try:
-        proc = subprocess.run(
-            ["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
-            capture_output=True,
-            timeout=120,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-        )
-        if proc.returncode != 0:
-            err = (proc.stderr or proc.stdout or b"").decode("oem", errors="replace").strip() or f"code {proc.returncode}"
-            return False, err
-        if path.exists():
-            return False, "Toujours présent après envoi à la Corbeille"
-        return True, None
-    except subprocess.TimeoutExpired:
-        return False, "Délai dépassé"
-    except OSError as exc:
-        return False, str(exc)
+    """To the Recycle Bin without admin rights (bigfiles.recycle_paths)."""
+    err = _check_trash(path)
+    if err:
+        return False, err
+    err = recycle_paths([path]).get(str(path))
+    return err is None, err
 
 
 def trash_paths(paths: list[str]) -> dict[str, Any]:
@@ -179,16 +160,24 @@ def trash_paths(paths: list[str]) -> dict[str, Any]:
     trashed: list[str] = []
     errors: list[dict[str, str]] = []
     seen: set[str] = set()
+    ready: dict[str, str] = {}
     for raw in paths:
         path_str = str(raw or "").strip()
         if not path_str or path_str in seen:
             continue
         seen.add(path_str)
-        ok, err = trash_one(Path(path_str))
-        if ok:
+        err = _check_trash(Path(path_str))
+        if err:
+            errors.append({"path": path_str, "error": err})
+        else:
+            ready[str(Path(path_str))] = path_str
+    # One worker without admin rights for the whole list.
+    for key, err in recycle_paths([Path(k) for k in ready]).items():
+        path_str = ready.get(key, key)
+        if err is None:
             trashed.append(path_str)
         else:
-            errors.append({"path": path_str, "error": err or "Échec"})
+            errors.append({"path": path_str, "error": err})
     return {
         "ok": len(errors) == 0,
         "trashed": trashed,

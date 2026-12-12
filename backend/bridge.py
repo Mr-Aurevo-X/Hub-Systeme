@@ -33,7 +33,6 @@ from security import (  # noqa: E402
 from suite_launch import resolve_suite_accent, resolve_suite_language  # noqa: E402
 from window_chrome import WindowChromeMixin  # noqa: E402
 import hub_update  # noqa: E402
-import admin_folders  # noqa: E402
 import blackbox_card  # noqa: E402
 
 from tools.sysinspect import driver_view as mod_drivers  # noqa: E402
@@ -752,13 +751,14 @@ $used = $total - $free
             return {"ok": False, "error": "Cible hors dossier Startup"}
         if dst.exists():
             return {"ok": False, "error": f"Cible existe deja: {dst.name}"}
-        try:
-            # The user's Startup folder: renamed on a handle opened without following a link,
-            # inside the folder that really holds the file (admin_folders).
-            admin_folders.rename_file_no_link(root, p.name, dst.name)
-            return {"ok": True, "path": str(dst), "enabled": enable, "name": dst.name}
-        except OSError as exc:
-            return {"ok": False, "error": str(exc)}
+        # The user's Startup folder: renamed without admin rights (user_worker), in the folder
+        # Windows gives that process, by file name only.
+        from tools.wincleaner import user_worker
+
+        res = user_worker.call("startupToggle", {"name": p.name, "enable": bool(enable)}, timeout=120)
+        if not res.get("ok"):
+            return {"ok": False, "error": res.get("error") or "Échec", "errorKey": res.get("errorKey") or ""}
+        return {"ok": True, "path": str(dst), "enabled": enable, "name": dst.name}
 
     def open_path(self, path: str) -> dict:
         path = (path or "").strip()

@@ -6,6 +6,14 @@
 # Cleanup.Categories.ps1 - Définition des zones de nettoyage
 # Root / BaseDir : Core.ps1
 
+function Get-WinCleanAdminCategoryIds {
+    # Categories cleaned by the administrator PowerShell: folders inside the Windows folder that
+    # only administrators can change (checked again before each cleanup, Test-WinCleanCleanRoot).
+    # Every other category is the user's own files, cleaned by the worker without admin rights
+    # (api\Invoke-WinCleanUserApi.ps1). Same list in backend/tools/wincleaner/host_api.py.
+    return @('WindowsUpdate', 'DeliveryOpt', 'Prefetch', 'SystemCrashDumps', 'WindowsLogs')
+}
+
 function Get-WinCleanCategories {
     $localApp = $env:LOCALAPPDATA
     $userTemp = $env:TEMP
@@ -41,15 +49,20 @@ function Get-WinCleanCategories {
             Description = '%TEMP% et Local\Temp'
             Paths       = @($userTemp, (Join-Path $localApp 'Temp')) | Select-Object -Unique
             NeedsAdmin  = $false
+            Scope       = 'User'
             DefaultOn   = $true
             Profiles    = @('Light', 'Gaming', 'Max')
         }
         SystemTemp = @{
+            # Every account can create files and folders in Windows\Temp (Windows' own ACL): it is
+            # not an admin-only folder, so it is cleaned without admin rights, of what this
+            # account may delete there.
             Id          = 'SystemTemp'
             Label       = 'Temp système'
-            Description = 'C:\Windows\Temp'
+            Description = 'C:\Windows\Temp (fichiers que votre compte peut supprimer)'
             Paths       = @(Join-Path $win 'Temp')
-            NeedsAdmin  = $true
+            NeedsAdmin  = $false
+            Scope       = 'User'
             DefaultOn   = $true
             Profiles    = @('Light', 'Gaming', 'Max')
         }
@@ -59,6 +72,7 @@ function Get-WinCleanCategories {
             Description = 'Tous les lecteurs'
             Paths       = @('SPECIAL:RecycleBin')
             NeedsAdmin  = $false
+            Scope       = 'User'
             DefaultOn   = $true
             Profiles    = @('Light', 'Gaming', 'Max')
         }
@@ -68,6 +82,7 @@ function Get-WinCleanCategories {
             Description = 'Chrome / Edge / Firefox / Brave / LibreWolf (cache seulement)'
             Paths       = $browserCaches
             NeedsAdmin  = $false
+            Scope       = 'User'
             DefaultOn   = $true
             Profiles    = @('Light', 'Gaming', 'Max')
         }
@@ -77,6 +92,7 @@ function Get-WinCleanCategories {
             Description = 'SoftwareDistribution\Download'
             Paths       = @(Join-Path $win 'SoftwareDistribution\Download')
             NeedsAdmin  = $true
+            Scope       = 'Admin'
             DefaultOn   = $true
             StopService = 'wuauserv'
             Profiles    = @('Gaming', 'Max')
@@ -87,6 +103,7 @@ function Get-WinCleanCategories {
             Description = 'Cache Do'
             Paths       = @(Join-Path $win 'SoftwareDistribution\DeliveryOptimization')
             NeedsAdmin  = $true
+            Scope       = 'Admin'
             DefaultOn   = $true
             Profiles    = @('Gaming', 'Max')
         }
@@ -100,6 +117,7 @@ function Get-WinCleanCategories {
             )
             FilePatterns = @('thumbcache_*.db', 'IconCache.db')
             NeedsAdmin   = $false
+            Scope        = 'User'
             DefaultOn    = $true
             Profiles     = @('Gaming', 'Max')
             TracesOnly   = $true
@@ -110,6 +128,7 @@ function Get-WinCleanCategories {
             Description = 'C:\Windows\Prefetch'
             Paths       = @(Join-Path $win 'Prefetch')
             NeedsAdmin  = $true
+            Scope       = 'Admin'
             DefaultOn   = $true
             Profiles    = @('Max')
             TracesOnly  = $true
@@ -117,15 +136,27 @@ function Get-WinCleanCategories {
         CrashDumps = @{
             Id          = 'CrashDumps'
             Label       = 'Dumps / rapports d''erreur'
-            Description = 'CrashDumps, minidumps, WER ReportQueue'
+            Description = 'CrashDumps et rapports WER de votre compte'
             Paths       = @(
                 Join-Path $localApp 'CrashDumps'
-                Join-Path $win 'Minidump'
-                Join-Path $win 'LiveKernelReports'
                 Join-Path $localApp 'Microsoft\Windows\WER\ReportQueue'
                 Join-Path $localApp 'Microsoft\Windows\WER\ReportArchive'
             )
+            NeedsAdmin = $false
+            Scope      = 'User'
+            DefaultOn  = $true
+            Profiles   = @('Gaming', 'Max')
+        }
+        SystemCrashDumps = @{
+            Id          = 'SystemCrashDumps'
+            Label       = 'Dumps système'
+            Description = 'C:\Windows\Minidump, LiveKernelReports'
+            Paths       = @(
+                Join-Path $win 'Minidump'
+                Join-Path $win 'LiveKernelReports'
+            )
             NeedsAdmin = $true
+            Scope      = 'Admin'
             DefaultOn  = $true
             Profiles   = @('Gaming', 'Max')
         }
@@ -135,6 +166,7 @@ function Get-WinCleanCategories {
             Description = 'DXCache / shader caches'
             Paths       = @($nvidia + $amd)
             NeedsAdmin  = $false
+            Scope       = 'User'
             DefaultOn   = $true
             Profiles    = @('Gaming', 'Max')
         }
@@ -155,6 +187,7 @@ function Get-WinCleanCategories {
                 @{ Name = 'TeamsCode';   Path = Join-Path $env:APPDATA 'Microsoft\Teams\Code Cache' }
             )
             NeedsAdmin  = $false
+            Scope       = 'User'
             DefaultOn   = $false
             Profiles    = @('Max')
         }
@@ -165,6 +198,7 @@ function Get-WinCleanCategories {
             Paths       = @(Join-Path $userProfile 'Downloads')
             MaxAgeDays  = 30
             NeedsAdmin  = $false
+            Scope       = 'User'
             DefaultOn   = $false
             Profiles    = @()
             ConfirmStrong = $true
@@ -176,6 +210,7 @@ function Get-WinCleanCategories {
             Paths       = @(Join-Path $win 'Logs')
             FilePatterns = @('*.log', '*.etl')
             NeedsAdmin  = $true
+            Scope       = 'Admin'
             DefaultOn   = $false
             Profiles    = @('Max')
         }
@@ -186,6 +221,7 @@ function Get-WinCleanCategories {
             Paths       = @([Environment]::GetFolderPath('Recent'))
             FilePatterns = @('*.lnk')
             NeedsAdmin  = $false
+            Scope       = 'User'
             DefaultOn   = $true
             Profiles    = @()
             TracesOnly  = $true
@@ -200,6 +236,7 @@ function Get-WinCleanCategories {
             )
             FilePatterns = @('*.automaticDestinations-ms', '*.customDestinations-ms')
             NeedsAdmin  = $false
+            Scope       = 'User'
             DefaultOn   = $true
             Profiles    = @()
             TracesOnly  = $true
@@ -210,6 +247,7 @@ function Get-WinCleanCategories {
             Description = 'RecentDocs, TypedPaths, WordWheel, RunMRU'
             Paths       = @('SPECIAL:ExplorerHistory')
             NeedsAdmin  = $false
+            Scope       = 'User'
             DefaultOn   = $true
             Profiles    = @()
             TracesOnly  = $true
@@ -220,6 +258,7 @@ function Get-WinCleanCategories {
             Description = 'Cache local Clipboard (Win+V)'
             Paths       = @(Join-Path $localApp 'Microsoft\Windows\Clipboard')
             NeedsAdmin  = $false
+            Scope       = 'User'
             DefaultOn   = $true
             Profiles    = @()
             TracesOnly  = $true
@@ -234,6 +273,7 @@ function Get-WinCleanCategories {
             )
             FilePatterns = @('*.png', '*.jpg', '*.jpeg', '*.bmp', '*.gif', '*.webp')
             NeedsAdmin  = $false
+            Scope       = 'User'
             DefaultOn   = $false
             Profiles    = @()
             TracesOnly  = $true

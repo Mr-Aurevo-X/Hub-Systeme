@@ -12,12 +12,17 @@ function Remove-WinCleanTree {
     # can write to (C:\Windows\Temp), a planted junction would turn the elevated cleanup into a
     # delete of any folder. A link is removed as a link, never walked.
     # A junction is a door, not a room: take the door off, leave the room behind it alone.
+    # As administrator ($Global:WinCleanAdminOnlyMode), a folder another account can change is
+    # not entered: that account could swap what is inside for a junction while it is walked.
     param([Parameter(Mandatory)][string]$Path)
 
     $item = Get-Item -LiteralPath $Path -Force -ErrorAction Stop
     $isLink = [bool]($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint)
     if ($item.PSIsContainer) {
         if (-not $isLink) {
+            if ($Global:WinCleanAdminOnlyMode -and -not (Test-WinCleanAdminOnlyFolder -Path $item.FullName -Strict -SelfOnly)) {
+                throw "Refusé (dossier modifiable sans droits admin): $($item.FullName)"
+            }
             foreach ($child in @(Get-ChildItem -LiteralPath $item.FullName -Force -ErrorAction Stop)) {
                 Remove-WinCleanTree -Path $child.FullName
             }
@@ -64,8 +69,7 @@ function Remove-WinCleanItemSafe {
         # Fallback, item by item, only inside a plain folder: never through a junction or link
         # whose own delete failed (its target's contents would be deleted).
         $still = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
-        if ($still -and $still.PSIsContainer -and
-            -not ($still.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -and
+        if ($still -and $still.PSIsContainer -and (Test-WinCleanMayEnter -Item $still) -and
             (Test-WinCleanNoLinkOnPath -Path $Path -IncludeSelf)) {
             $freed = [long]0
             Get-ChildItem -LiteralPath $Path -Force -ErrorAction SilentlyContinue | ForEach-Object {
@@ -96,8 +100,8 @@ function Clear-WinCleanDirectoryContents {
 
     $freed = [long]0
     if (-not (Test-Path -LiteralPath $Path)) { return $freed }
-    if (-not (Test-WinCleanSafeRoot -Path $Path)) {
-        Write-WinCleanLog -Message "Refusé (lien ou dossier inattendu): $Path" -LogPath $LogPath -Level SKIP
+    if (-not (Test-WinCleanCleanRoot -Path $Path)) {
+        Write-WinCleanLog -Message "Refusé (lien, dossier inattendu ou modifiable sans droits admin): $Path" -LogPath $LogPath -Level SKIP
         return $freed
     }
 
@@ -144,7 +148,13 @@ function Invoke-WinCleanCleanup {
 
     if (-not $Categories) { $Categories = Get-WinCleanCategories }
     $totalFreed = [long]0
-    $ids = @($CategoryIds | Where-Object { $Categories.Contains($_) })
+    # The administrator PowerShell cleans only the admin categories; the worker without admin
+    # rights only the user's own (Cleanup.Categories.ps1, Scope).
+    $scope = if ($Global:WinCleanAdminOnlyMode) { 'Admin' } else { 'User' }
+    foreach ($bad in @($CategoryIds | Where-Object { $Categories.Contains($_) -and $Categories[$_].Scope -ne $scope })) {
+        Write-WinCleanLog -Message "Refusé (catégorie hors de ce processus): $bad" -LogPath $LogPath -Level SKIP
+    }
+    $ids = @($CategoryIds | Where-Object { $Categories.Contains($_) -and $Categories[$_].Scope -eq $scope })
     $total = [Math]::Max(1, $ids.Count)
     $i = 0
 
@@ -180,7 +190,7 @@ function Invoke-WinCleanCleanup {
                 foreach ($entry in $cat.Paths) {
                     $path = $entry.Path
                     if ($entry.Pattern) {
-                        if ((Test-Path -LiteralPath $path) -and (Test-WinCleanSafeRoot -Path $path)) {
+                        if ((Test-Path -LiteralPath $path) -and (Test-WinCleanCleanRoot -Path $path)) {
                             Get-ChildItem -LiteralPath $path -Directory -ErrorAction SilentlyContinue | ForEach-Object {
                                 $target = Join-Path $_.FullName $entry.Pattern
                                 if (Test-Path -LiteralPath $target) {
@@ -207,8 +217,8 @@ function Invoke-WinCleanCleanup {
                 foreach ($path in $cat.Paths) {
                     if ($path -like 'SPECIAL:*') { continue }
                     if (-not (Test-Path -LiteralPath $path)) { continue }
-                    if (-not (Test-WinCleanSafeRoot -Path $path)) {
-                        Write-WinCleanLog -Message "Refusé (lien ou dossier inattendu): $path" -LogPath $LogPath -Level SKIP
+                    if (-not (Test-WinCleanCleanRoot -Path $path)) {
+                        Write-WinCleanLog -Message "Refusé (lien, dossier inattendu ou modifiable sans droits admin): $path" -LogPath $LogPath -Level SKIP
                         continue
                     }
                     $item = Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
@@ -218,8 +228,7 @@ function Invoke-WinCleanCleanup {
                     }
                     else {
                         foreach ($pat in $cat.FilePatterns) {
-                            Get-ChildItem -LiteralPath $path -Filter $pat -Recurse -Force -ErrorAction SilentlyContinue |
-                                Where-Object { -not $_.PSIsContainer } |
+                            Get-WinCleanFilesNoLink -Path $path -Filter $pat |
                                 ForEach-Object {
                                     $r = Remove-WinCleanItemSafe -Path $_.FullName -LogPath $LogPath
                                     $totalFreed += $r.Bytes

@@ -85,6 +85,14 @@ function Disable-WinCleanStartupItems {
 
         try {
             if ($item.Kind -eq 'Registry') {
+                # The administrator PowerShell leaves the user's own Run key to the worker
+                # without admin rights, which cannot change the machine's.
+                $userKey = [string]$item.RegPath -like 'HKCU:*'
+                if ($userKey -eq [bool]$Global:WinCleanAdminOnlyMode) {
+                    Write-WinCleanLog -Message "Refusé (clé hors de ce processus): $($item.RegPath)" -LogPath $LogPath -Level SKIP
+                    $failed++
+                    continue
+                }
                 $val = Get-ItemProperty -LiteralPath $item.RegPath -Name $item.Name -ErrorAction Stop |
                     Select-Object -ExpandProperty $item.Name
                 $backupKey = 'HKCU:\Software\WinClean\StartupBackup'
@@ -101,11 +109,17 @@ function Disable-WinCleanStartupItems {
             elseif ($item.Kind -eq 'Folder' -and $item.FilePath) {
                 $src = $item.FilePath
                 if ($src -like '*.disabled') { continue }
-                # Only in the user's Startup folder (inside the profile) or the all-users one, with
-                # no junction or link above the file: the rename is done as administrator.
+                # As administrator, only in the all-users Startup folder, which just administrators
+                # can change; without admin rights (the worker), only in the user's own, inside
+                # the profile. Never with a junction or link above the file.
                 $dir = Split-Path $src -Parent
-                $common = [Environment]::GetFolderPath('CommonStartup')
-                $known = (Test-WinCleanSafeRoot -Path $dir) -or ($common -and $dir -eq $common.TrimEnd('\'))
+                if ($Global:WinCleanAdminOnlyMode) {
+                    $common = [Environment]::GetFolderPath('CommonStartup')
+                    $known = $common -and $dir -eq $common.TrimEnd('\') -and (Test-WinCleanAdminOnlyFolder -Path $dir)
+                }
+                else {
+                    $known = Test-WinCleanSafeRoot -Path $dir
+                }
                 if (-not $known -or -not (Test-WinCleanNoLinkOnPath -Path $src)) {
                     Write-WinCleanLog -Message "Refusé (lien ou dossier inattendu): $src" -LogPath $LogPath -Level SKIP
                     $failed++

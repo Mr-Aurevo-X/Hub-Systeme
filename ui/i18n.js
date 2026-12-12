@@ -208,6 +208,8 @@ const DICT = {
     scBeforeEstimated: "Avant / estimé : {value}",
     scFreed: "Libéré : {value}",
     scDiskDelta: "Disque : {value}",
+    scUserWorkerUnavailable:
+      "Fichiers de votre compte non nettoyés : le Hub n'a pas pu lancer son processus sans droits admin (Explorateur Windows arrêté, Hub lancé par un autre compte ou contrôle de compte d'utilisateur désactivé). Le Hub ne les nettoie jamais en administrateur à sa place.",
     scConfirmRefused: "Confirmation refusée (ConfirmGate)",
     scStartRefused: "Démarrage refusé",
     scJobTimeout: "Timeout — job annulé. Relancez l'action.",
@@ -849,6 +851,8 @@ const DICT = {
     scBeforeEstimated: "Before / estimated: {value}",
     scFreed: "Freed: {value}",
     scDiskDelta: "Disk: {value}",
+    scUserWorkerUnavailable:
+      "Files in your account not cleaned: the Hub could not start its process without admin rights (Windows Explorer stopped, Hub started by another account, or User Account Control turned off). The Hub never cleans them as administrator instead.",
     scConfirmRefused: "Confirmation refused (ConfirmGate)",
     scStartRefused: "Start refused",
     scJobTimeout: "Timeout — job cancelled. Run the action again.",

@@ -554,12 +554,25 @@ function Invoke-WinCleanOfficialUninstall {
     }
 }
 
+function Test-WinCleanAdminOnlyHit {
+    # A leftover the administrator PowerShell may delete: a folder that just administrators can
+    # change, with the folders above it, or a file in such a folder (Test-WinCleanAdminOnlyFolder).
+    param([Parameter(Mandatory)][string]$Path)
+    try { $full = [IO.Path]::GetFullPath($Path.Trim().Trim('"')) } catch { return $false }
+    if ([IO.Directory]::Exists($full)) { return (Test-WinCleanAdminOnlyFolder -Path $full -Strict) }
+    $parent = [IO.Path]::GetDirectoryName($full)
+    if (-not $parent) { return $false }
+    return (Test-WinCleanAdminOnlyFolder -Path $parent)
+}
+
 function Remove-WinCleanLeftoverHits {
     param(
         [object[]]$Hits,
         [string]$LogPath,
         [string]$BaseDir = $Global:WinCleanRoot,
-        [switch]$KillProcesses
+        [switch]$KillProcesses,
+        # The worker without admin rights writes no file: the list comes back in the answer.
+        [switch]$NoUndoFile
     )
 
     $removed = 0
@@ -629,6 +642,9 @@ function Remove-WinCleanLeftoverHits {
         }
     }
 
+    if ($NoUndoFile) {
+        return @{ Removed = $removed; Skipped = $skipped; Failed = $failed; Undo = @($undo) }
+    }
     if ($removed -gt 0) {
         $logs = Join-Path $BaseDir 'logs'
         if (-not (Test-Path $logs)) { New-Item -ItemType Directory -Path $logs -Force | Out-Null }

@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 from pathlib import Path
 from typing import Any
 
@@ -23,6 +24,7 @@ from tools.wincleaner import iconcache as mod_iconcache  # noqa: E402
 from tools.wincleaner import recentfiles as mod_recent  # noqa: E402
 from tools.wincleaner import recyclebin as mod_recycle  # noqa: E402
 from tools.wincleaner import tempwatch as mod_temp  # noqa: E402
+from tools.wincleaner import user_worker  # noqa: E402
 from security import ConfirmGate, safe_open_path  # noqa: E402
 from suite_launch import resolve_suite_accent, resolve_suite_language  # noqa: E402
 import unelevated  # noqa: E402
@@ -107,6 +109,95 @@ TOKEN_ACTIONS = frozenset({
 })
 
 
+# SystemClean categories cleaned by the administrator PowerShell: folders in the Windows folder
+# that only administrators can change (Get-WinCleanAdminCategoryIds, Cleanup.Categories.ps1;
+# the PowerShell checks the folders again). Every other category is the user's own files,
+# cleaned by user_worker without admin rights.
+ADMIN_CATEGORY_IDS = frozenset({"WindowsUpdate", "DeliveryOpt", "Prefetch", "SystemCrashDumps", "WindowsLogs"})
+
+# Startup entries the administrator PowerShell turns off (HKLM Run keys, all-users Startup
+# folder); the user's own ("Registry User", "UserStartup") go to user_worker.
+MACHINE_STARTUP_SOURCES = frozenset({"Registry Machine", "Registry Machine32", "CommonStartup"})
+USER_STARTUP_SOURCES = frozenset({"Registry User", "UserStartup"})
+
+
+def _number_seps() -> tuple[str, str]:
+    """Decimal and thousands separators of the user's locale, as PowerShell's "{0:N1}" uses."""
+    seps = []
+    for lctype, default in ((0x0E, "."), (0x0F, ",")):  # LOCALE_SDECIMAL, LOCALE_STHOUSAND
+        buf = ctypes.create_unicode_buffer(8)
+        try:
+            ok = ctypes.windll.kernel32.GetLocaleInfoEx(None, lctype, buf, 8) > 0
+        except (AttributeError, OSError):
+            ok = False
+        seps.append(buf.value if ok else default)
+    return seps[0], seps[1]
+
+
+def _fmt_size(n: int) -> str:
+    """Format-WinCleanSize (Core.ps1)."""
+    n = int(n)
+    if n < 1024:
+        return f"{n} B"
+    if n < 1024 ** 2:
+        value, unit, digits = n / 1024, "KB", 1
+    elif n < 1024 ** 3:
+        value, unit, digits = n / 1024 ** 2, "MB", 1
+    else:
+        value, unit, digits = n / 1024 ** 3, "GB", 2
+    dec, thou = _number_seps()
+    text = f"{value:,.{digits}f}".replace(",", "\x00").replace(".", dec).replace("\x00", thou)
+    return f"{text} {unit}"
+
+
+def _disk_snapshot() -> dict[str, Any]:
+    """New-WinCleanDiskSnapshot (Health.ps1): free and used space of each lettered drive."""
+    import psutil
+
+    disks: dict[str, dict[str, int]] = {}
+    for part in psutil.disk_partitions(all=False):
+        letter = part.device[:1].upper()
+        if "cdrom" in (part.opts or "") or not letter.isalpha() or part.device[1:2] != ":":
+            continue
+        try:
+            u = psutil.disk_usage(part.mountpoint)
+        except OSError:
+            continue
+        if u.total > 0:
+            disks[letter] = {"Free": int(u.free), "Used": int(u.used), "Total": int(u.total)}
+    return {"At": time.strftime("%Y-%m-%dT%H:%M:%S"), "Disks": disks}
+
+
+def _disk_delta(before: dict[str, Any], after: dict[str, Any]) -> dict[str, Any]:
+    """Compare-WinCleanDiskSnapshots (Health.ps1), same shape for the page."""
+    rows = []
+    for name in sorted(set(before["Disks"]) & set(after["Disks"])):
+        b, a = before["Disks"][name], after["Disks"][name]
+        d = a["Free"] - b["Free"]
+        rows.append({
+            "Name": name,
+            "FreeBefore": b["Free"], "FreeAfter": a["Free"],
+            "FreeBeforeText": _fmt_size(b["Free"]), "FreeAfterText": _fmt_size(a["Free"]),
+            "DeltaFree": d,
+            "DeltaText": ("+" + _fmt_size(d)) if d > 0 else ("-" + _fmt_size(-d)) if d < 0 else "\u00b10",
+            "PctUsedBefore": round(100.0 * b["Used"] / b["Total"]) if b["Total"] else 0,
+            "PctUsedAfter": round(100.0 * a["Used"] / a["Total"]) if a["Total"] else 0,
+        })
+    return {"BeforeAt": before["At"], "AfterAt": after["At"], "Rows": rows}
+
+
+def _split_ids(ids: Any) -> tuple[list[str], list[str]]:
+    """Requested category ids: (user's own, admin)."""
+    user: list[str] = []
+    admin: list[str] = []
+    for raw in ids if isinstance(ids, list) else []:
+        cid = str(raw or "").strip()
+        if not cid or cid in user or cid in admin:
+            continue
+        (admin if cid in ADMIN_CATEGORY_IDS else user).append(cid)
+    return user, admin
+
+
 class WinCleanerHostApi:
     def __init__(self, gate: ConfirmGate | None = None, root: Path | None = None) -> None:
         # Keep Path handles private — pywebview recursively exposes public attrs
@@ -119,6 +210,7 @@ class WinCleanerHostApi:
         self._job_thread: threading.Thread | None = None
         self._job_running = False
         self._job_error: str | None = None
+        self._job_error_key = ""
         self._job_result: dict[str, Any] | None = None
         self._current_proc: subprocess.Popen[bytes] | None = None
         self._confirm = gate or ConfirmGate(ttl_seconds=90.0)
@@ -331,6 +423,153 @@ class WinCleanerHostApi:
                 except OSError:
                     pass
 
+    # ---- Split between the administrator PowerShell and the worker without admin rights ----
+
+    def _register_proc(self, proc: Any) -> None:
+        with self._proc_lock:
+            self._current_proc = proc
+
+    def _call_user(self, action: str, payload: dict) -> dict:
+        """One user_worker action; Cancel (cancel_action) stops it like the PowerShell."""
+        try:
+            return user_worker.call(action, payload, on_start=self._register_proc)
+        finally:
+            with self._proc_lock:
+                self._current_proc = None
+
+    def _dispatch(self, action: str, payload: dict) -> dict:
+        if action == "scanClean":
+            return self._scan_clean(payload)
+        if action == "runClean":
+            return self._run_clean(payload)
+        if action == "disableStartup":
+            return self._disable_startup(payload)
+        if action == "purgeLeftovers":
+            return self._purge_leftovers(payload)
+        return self._run_ps(action, payload)
+
+    @staticmethod
+    def _user_notice(res: dict) -> dict:
+        return {"errorKey": res.get("errorKey") or "", "error": str(res.get("error") or "")[:600]}
+
+    def _scan_clean(self, payload: dict) -> dict:
+        user_ids, admin_ids = _split_ids(payload.get("ids"))
+        if not user_ids and not admin_ids:
+            return {"ok": False, "error": "ids requis", "data": None}
+        cats: list[dict] = []
+        total = 0
+        notice = None
+        if user_ids:
+            res = self._call_user("scan", {"ids": user_ids})
+            if res.get("ok") and isinstance(res.get("data"), dict):
+                for c in res["data"].get("categories") or []:
+                    if isinstance(c, dict) and c.get("Id") in user_ids:
+                        cats.append({k: c.get(k) for k in ("Id", "Label", "Bytes", "Count", "SizeText")})
+                        total += user_worker.count(c.get("Bytes"))
+            else:
+                notice = self._user_notice(res)
+                if not admin_ids:
+                    return {"ok": False, "error": notice["error"], "errorKey": notice["errorKey"], "data": None}
+        # The admin side still runs with no admin ids: it records the scan in the stats.
+        admin = self._run_ps("scanClean", {"ids": admin_ids, "userBytes": total})
+        if not admin.get("ok"):
+            return admin
+        data = admin.get("data") or {}
+        for c in data.get("categories") or []:
+            cats.append(c)
+            total += user_worker.count(c.get("Bytes"))
+        out = {"categories": cats, "totalBytes": total, "totalText": _fmt_size(total)}
+        if notice:
+            out["userNotice"] = notice
+        return {"ok": True, "error": None, "data": out}
+
+    def _run_clean(self, payload: dict) -> dict:
+        user_ids, admin_ids = _split_ids(payload.get("ids"))
+        if not user_ids and not admin_ids:
+            return {"ok": False, "error": "ids requis", "data": None}
+        traces_only = bool(payload.get("tracesOnly"))
+        before = _disk_snapshot()
+        freed_user = 0
+        notice = None
+        if user_ids:
+            res = self._call_user("clean", {"ids": user_ids, "tracesOnly": traces_only})
+            if res.get("ok") and isinstance(res.get("data"), dict):
+                freed_user = user_worker.count(res["data"].get("FreedBytes"))
+            else:
+                notice = self._user_notice(res)
+                if not admin_ids:
+                    return {"ok": False, "error": notice["error"], "errorKey": notice["errorKey"], "data": None}
+        # Only the fields the admin PowerShell knows: a page-sent userFreedBytes is not kept.
+        admin = self._run_ps("runClean", {
+            "ids": admin_ids, "tracesOnly": traces_only, "userFreedBytes": freed_user,
+        })
+        if not admin.get("ok"):
+            return admin
+        freed = freed_user + user_worker.count((admin.get("data") or {}).get("FreedBytes"))
+        out = {
+            "FreedBytes": freed,
+            "FreedText": _fmt_size(freed),
+            "diskDelta": _disk_delta(before, _disk_snapshot()),
+            "tracesOnly": traces_only,
+        }
+        if notice:
+            out["userNotice"] = notice
+        return {"ok": True, "error": None, "data": out}
+
+    def _disable_startup(self, payload: dict) -> dict:
+        items = [i for i in payload.get("items") or [] if isinstance(i, dict)][:500]
+        user_items = [i for i in items if i.get("source") in USER_STARTUP_SOURCES]
+        machine_items = [i for i in items if i.get("source") in MACHINE_STARTUP_SOURCES]
+        disabled = failed = 0
+        notice = None
+        if user_items:
+            res = self._call_user("disableStartup", {"items": user_items})
+            if res.get("ok") and isinstance(res.get("data"), dict):
+                disabled += user_worker.count(res["data"].get("Disabled"))
+                failed += user_worker.count(res["data"].get("Failed"))
+            else:
+                notice = self._user_notice(res)
+                failed += len(user_items)
+        if machine_items:
+            admin = self._run_ps("disableStartup", {"items": machine_items})
+            if not admin.get("ok"):
+                return admin
+            data = admin.get("data") or {}
+            disabled += user_worker.count(data.get("Disabled"))
+            failed += user_worker.count(data.get("Failed"))
+        if notice and not machine_items:
+            return {"ok": False, "error": notice["error"], "errorKey": notice["errorKey"], "data": None}
+        out: dict[str, Any] = {"Disabled": disabled, "Failed": failed}
+        if notice:
+            out["userNotice"] = notice
+        return {"ok": True, "error": None, "data": out}
+
+    def _purge_leftovers(self, payload: dict) -> dict:
+        admin = self._run_ps("purgeLeftovers", payload)
+        if not admin.get("ok"):
+            return admin
+        data = dict(admin.get("data") or {})
+        hits = [h for h in data.pop("userHits", None) or [] if isinstance(h, dict)]
+        removed = user_worker.count(data.get("Removed"))
+        skipped = user_worker.count(data.get("Skipped"))
+        failed = user_worker.count(data.get("Failed"))
+        out: dict[str, Any] = {}
+        if hits:
+            # Found and checked by the administrator PowerShell; only the path, kind and name
+            # go to the worker, which deletes them with the user's rights.
+            res = self._call_user("purge", {"hits": [
+                {k: h.get(k) for k in ("Verdict", "Kind", "Name", "Path", "Bytes")} for h in hits
+            ]})
+            if res.get("ok") and isinstance(res.get("data"), dict):
+                removed += user_worker.count(res["data"].get("Removed"))
+                skipped += user_worker.count(res["data"].get("Skipped"))
+                failed += user_worker.count(res["data"].get("Failed"))
+            else:
+                out["userNotice"] = self._user_notice(res)
+                failed += len(hits)
+        out.update({"Removed": removed, "Skipped": skipped, "Failed": failed})
+        return {"ok": True, "error": None, "data": out}
+
     def run(self, action: str, payload: dict | None = None, token: str | None = None) -> dict:
         act = self._normalize_action(action)
         pl = self._normalize_payload(payload)
@@ -339,7 +578,7 @@ class WinCleanerHostApi:
         denied = self._require_token(act, pl, token)
         if denied is not None:
             return denied
-        return self._run_ps(act, pl)
+        return self._dispatch(act, pl)
     def _write_progress_fallback(
         self, percent: int, phase: str, detail: str, done: bool, error: str | None = None
     ) -> None:
@@ -381,9 +620,10 @@ class WinCleanerHostApi:
 
     def _job_worker(self, action: str, payload: dict) -> None:
         try:
-            res = self._run_ps(action, payload)
+            res = self._dispatch(action, payload)
             if not res or not res.get("ok"):
                 err = (res or {}).get("error") or "Échec de l'action"
+                self._job_error_key = str((res or {}).get("errorKey") or "")
                 self._job_error = str(err)
                 self._job_result = None
                 self._write_progress_fallback(100, "Erreur", str(err), True, str(err))
@@ -420,6 +660,7 @@ class WinCleanerHostApi:
                     return {"ok": False, "error": "Une action est déjà en cours", "data": None}
             self._job_running = True
             self._job_error = None
+            self._job_error_key = ""
             self._job_result = None
             self._write_progress_fallback(0, act or "Job", "Démarrage...", False, None)
             self._job_thread = threading.Thread(
@@ -443,6 +684,7 @@ class WinCleanerHostApi:
         with self._job_lock:
             running = self._job_running
             err = self._job_error
+            err_key = self._job_error_key if err and not running else ""
         if err and not running:
             prog["done"] = True
             prog["error"] = err
@@ -458,6 +700,7 @@ class WinCleanerHostApi:
                 "done": bool(prog.get("done")) and not running,
                 "running": running,
                 "error": prog.get("error") or err,
+                "errorKey": err_key,
                 "updatedAt": prog.get("updatedAt"),
             },
         }
@@ -467,7 +710,7 @@ class WinCleanerHostApi:
             if self._job_running:
                 return {"ok": False, "error": "Action encore en cours", "data": None}
             if self._job_error:
-                return {"ok": False, "error": self._job_error, "data": None}
+                return {"ok": False, "error": self._job_error, "errorKey": self._job_error_key, "data": None}
             if not self._job_result:
                 return {"ok": False, "error": "Aucun résultat", "data": None}
             return self._job_result

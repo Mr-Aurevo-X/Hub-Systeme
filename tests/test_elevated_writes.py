@@ -4,9 +4,9 @@
 
 Its own files (settings, SpaceDiff snapshot, battery report) go to its protected folder
 (admin_folders.hub_data_dir). The shared user-settings.json is only read, without
-following a link. Recent shortcuts, Startup entries and icon caches, changed on purpose
-in the user's folders, are changed on handles opened without following a link: a
-junction there changes nothing elsewhere. Same rule as Dashboard 33c685d.
+following a link. Recent shortcuts, Startup entries, icon caches and the Recycle Bin, changed
+on purpose in the user's folders, are changed by SystemClean's worker without admin rights,
+never by the elevated Hub.
 Run: .venv\\Scripts\\python -m unittest discover -s tests
 """
 
@@ -30,7 +30,7 @@ import hub_update  # noqa: E402
 import suite_launch  # noqa: E402
 from tools.diskmap import spacediff  # noqa: E402
 from tools.powerplan import batteryreport  # noqa: E402
-from tools.wincleaner import iconcache, recentfiles  # noqa: E402
+from tools.wincleaner import iconcache, recentfiles, recyclebin, user_worker  # noqa: E402
 
 
 def tree(root: Path) -> dict[str, bytes | None]:
@@ -164,35 +164,43 @@ class OwnFilesTests(_Base):
 
 @unittest.skipUnless(sys.platform == "win32", "Windows")
 class UserFolderTests(_Base):
-    """Changes made on purpose in the user's folders never go through a junction."""
+    """Recent shortcuts, Startup entries and icon caches sit in the user's folders: they are
+    changed by SystemClean's worker without admin rights (tools/wincleaner/user_worker.py),
+    never by the elevated Hub. The worker is replaced here: it works on the real folders
+    Windows gives it, whatever the environment says."""
 
     def setUp(self) -> None:
         super().setUp()
         self.elevated()
         (self.outside / "keep.lnk").write_bytes(b"keep")
+        self.calls: list[tuple[str, dict | None]] = []
+        self.answer: dict = {"ok": True, "data": {"deleted": 3}, "log": ["a", "b"]}
 
-    def test_recent_is_cleared(self) -> None:
+        def fake_call(action, payload=None, **_kw):
+            self.calls.append((action, payload))
+            return self.answer
+
+        patcher = mock.patch.object(user_worker, "call", side_effect=fake_call)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_recent_goes_to_the_worker(self) -> None:
         recent = recentfiles.recent_dir()
         recent.mkdir(parents=True)
         (recent / "a.lnk").write_bytes(b"a")
-        (recent / "note.txt").write_bytes(b"n")
-        self.assertEqual(recentfiles.clear_recent(), {"ok": True, "deleted": 1})
-        self.assertEqual([p.name for p in recent.iterdir()], ["note.txt"])
+        self.assertEqual(recentfiles.clear_recent(), {"ok": True, "deleted": 3})
+        self.assertEqual([c[0] for c in self.calls], ["clearRecent"])
+        self.assertTrue((recent / "a.lnk").exists())  # nothing deleted by this process
 
-    def test_recent_as_a_junction_deletes_nothing(self) -> None:
+    def test_recent_without_the_worker_deletes_nothing(self) -> None:
+        self.answer = user_worker.unavailable("no-shell")
         recent = recentfiles.recent_dir()
-        recent.parent.mkdir(parents=True)
-        self.junction(recent, self.outside)
-        self.assertEqual(recentfiles.clear_recent()["deleted"], 0)
-        self.assertEqual((self.outside / "keep.lnk").read_bytes(), b"keep")
-
-    def test_junction_above_recent_deletes_nothing(self) -> None:
-        (self.outside / "Windows" / "Recent").mkdir(parents=True)
-        (self.outside / "Windows" / "Recent" / "keep.lnk").write_bytes(b"keep")
-        (self.roaming / "Microsoft").mkdir()
-        self.junction(self.roaming / "Microsoft" / "Windows", self.outside / "Windows")
-        self.assertEqual(recentfiles.clear_recent()["deleted"], 0)
-        self.assertTrue((self.outside / "Windows" / "Recent" / "keep.lnk").exists())
+        recent.mkdir(parents=True)
+        (recent / "a.lnk").write_bytes(b"a")
+        got = recentfiles.clear_recent()
+        self.assertFalse(got["ok"])
+        self.assertEqual(got["errorKey"], user_worker.UNAVAILABLE_KEY)
+        self.assertTrue((recent / "a.lnk").exists())
 
     def _startup(self) -> Path:
         return self.roaming / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Startup"
@@ -202,51 +210,40 @@ class UserFolderTests(_Base):
 
         return bridge.ProcessHubApi._toggle_startup_folder(None, str(path), enable)
 
-    def test_startup_entry_is_renamed(self) -> None:
+    def test_startup_entry_goes_to_the_worker_by_name(self) -> None:
         startup = self._startup()
         startup.mkdir(parents=True)
         (startup / "app.lnk").write_bytes(b"x")
         got = self.toggle(startup / "app.lnk", False)
         self.assertTrue(got["ok"], got)
-        self.assertEqual([p.name for p in startup.iterdir()], ["app.lnk.disabled"])
-        self.assertTrue(self.toggle(startup / "app.lnk.disabled", True)["ok"])
-        self.assertEqual([p.name for p in startup.iterdir()], ["app.lnk"])
+        self.assertEqual(self.calls, [("startupToggle", {"name": "app.lnk", "enable": False})])
+        self.assertEqual([p.name for p in startup.iterdir()], ["app.lnk"])  # renamed by the worker only
+        self.answer = user_worker.unavailable("elevated")
+        self.assertFalse(self.toggle(startup / "app.lnk", False)["ok"])
 
-    def test_startup_as_a_junction_renames_nothing(self) -> None:
+    def test_startup_as_a_junction_changes_nothing_here(self) -> None:
+        # Only the file name reaches the worker, which renames it with the user's own rights
+        # in the Startup folder Windows gives it: a junction cannot lead it anywhere else.
         startup = self._startup()
         startup.parent.mkdir(parents=True)
         self.junction(startup, self.outside)
-        got = self.toggle(startup / "keep.lnk", False)
-        self.assertFalse(got["ok"])
+        self.toggle(startup / "keep.lnk", False)
+        self.assertTrue(all(c == ("startupToggle", {"name": "keep.lnk", "enable": False}) for c in self.calls))
         self.assertEqual([p.name for p in self.outside.iterdir()], ["keep.lnk"])
 
-    def test_icon_cache_files(self) -> None:
-        explorer = self.local / "Microsoft" / "Windows" / "Explorer"
-        explorer.mkdir(parents=True)
-        for name in ("iconcache_16.db", "thumbcache_32.db", "other.db"):
-            (explorer / name).write_bytes(b"x")
-        (self.local / "IconCache.db").write_bytes(b"x")
-        with (
-            mock.patch.object(admin_folders, "user_profile_dir", return_value=self.base / "profile"),
-            mock.patch.object(iconcache.psutil, "process_iter", return_value=[]),
-            mock.patch.object(iconcache.time, "sleep"),
-            mock.patch.object(iconcache.unelevated, "spawn", return_value=0) as spawned,
-            mock.patch.object(iconcache.psutil, "Process"),
-        ):
-            (self.base / "profile" / "AppData").mkdir(parents=True)
-            self.junction(self.base / "profile" / "AppData" / "Local", self.local)  # junction: refused
-            got = iconcache.rebuild_icon_cache()
-            self.assertTrue(got["ok"], got)
-            self.assertTrue((explorer / "iconcache_16.db").exists())
-            self.assertTrue((self.local / "IconCache.db").exists())
-            os.rmdir(self.base / "profile" / "AppData" / "Local")
-            (self.base / "profile" / "AppData" / "Local").mkdir()
-            shutil.copytree(self.local / "Microsoft", self.base / "profile" / "AppData" / "Local" / "Microsoft")
-            got = iconcache.rebuild_icon_cache()
-        left = sorted(p.name for p in (self.base / "profile" / "AppData" / "Local" / "Microsoft" / "Windows" / "Explorer").iterdir())
-        self.assertEqual(left, ["other.db"])
-        argv = [c.args[0] for c in spawned.call_args_list]
-        self.assertEqual([Path(a[0]).name.lower() for a in argv], ["ie4uinit.exe", "explorer.exe"] * 2)
+    def test_icon_cache_goes_to_the_worker(self) -> None:
+        got = iconcache.rebuild_icon_cache()
+        self.assertTrue(got["ok"], got)
+        self.assertEqual(got["deleted"], 3)
+        self.assertEqual([c[0] for c in self.calls], ["iconCache"])
+        self.answer = user_worker.unavailable("no-shell")
+        self.assertFalse(iconcache.rebuild_icon_cache()["ok"])
+
+    def test_recycle_bin_goes_to_the_worker(self) -> None:
+        self.assertEqual(recyclebin.empty_recycle_bin(), {"ok": True})
+        self.assertEqual([c[0] for c in self.calls], ["emptyRecycleBin"])
+        self.answer = user_worker.unavailable("no-shell")
+        self.assertFalse(recyclebin.empty_recycle_bin()["ok"])
 
     def test_profile_comes_from_hklm(self) -> None:
         with mock.patch.dict(os.environ, {"USERPROFILE": r"D:\fake", "SystemDrive": "Q:", "LOCALAPPDATA": r"D:\fake\L"}):

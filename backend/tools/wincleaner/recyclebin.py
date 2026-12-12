@@ -4,7 +4,6 @@
 
 """RecycleBin — list / empty Windows Recycle Bin."""
 from __future__ import annotations
-import ctypes
 from typing import Any
 
 def _ps_json(script: str, timeout: int = 90):
@@ -69,11 +68,11 @@ $items | ConvertTo-Json -Compress -Depth 4
         return {"ok": False, "error": str(exc), "items": [], "count": 0}
 
 def empty_recycle_bin() -> dict[str, Any]:
-    try:
-        flags = 0x1 | 0x2 | 0x4
-        rc = ctypes.windll.shell32.SHEmptyRecycleBinW(None, None, flags)
-        if int(rc) not in (0, 1):
-            return {"ok": False, "error": f"SHEmptyRecycleBin HRESULT=0x{int(rc) & 0xFFFFFFFF:08X}"}
-        return {"ok": True, "hresult": int(rc)}
-    except Exception as exc:
-        return {"ok": False, "error": str(exc)}
+    """Empty the user's Recycle Bin without admin rights (user_worker): any program of the
+    session can put a junction in it, which an elevated delete would walk through."""
+    from tools.wincleaner import user_worker
+
+    res = user_worker.call("emptyRecycleBin", timeout=600)
+    if not res.get("ok"):
+        return {"ok": False, "error": res.get("error") or "Corbeille : échec", "errorKey": res.get("errorKey") or ""}
+    return {"ok": True}

@@ -6,7 +6,6 @@
 from __future__ import annotations
 
 import os
-import subprocess
 from pathlib import Path
 from typing import Any, Callable
 
@@ -55,45 +54,34 @@ def _path_forbidden(path: Path) -> str | None:
     return None
 
 
-def _decode_cli(data: bytes | str | None) -> str:
-    if data is None:
-        return ""
-    if isinstance(data, str):
-        return data
-    if not data:
-        return ""
-    if data.startswith((b"\xff\xfe", b"\xfe\xff")):
-        return data.decode("utf-16", errors="replace")
-    if data.startswith(b"\xef\xbb\xbf"):
-        return data.decode("utf-8-sig", errors="replace")
-    try:
-        return data.decode("utf-8")
-    except UnicodeDecodeError:
-        return data.decode("oem", errors="replace")
+def recycle_paths(paths: list[Path]) -> dict[str, str | None]:
+    """Send files or folders to the Recycle Bin without admin rights: {path: error or None}.
+
+    The Hub runs as administrator and these are the user's own files: the move is made by
+    SystemClean's worker (tools/wincleaner/user_worker.py), with the user's rights, so a
+    junction swapped in on the way can only lead to what the user may delete anyway.
+    """
+    from tools.wincleaner import user_worker
+
+    wanted = [str(p) for p in paths]
+    if not wanted:
+        return {}
+    res = user_worker.call("recycle", {"paths": wanted}, timeout=900)
+    if not res.get("ok"):
+        err = str(res.get("error") or "Échec")
+        return {p: err for p in wanted}
+    got: dict[str, str | None] = {}
+    for row in (res.get("data") or {}).get("results") or []:
+        if isinstance(row, dict) and str(row.get("path")) in wanted:
+            got[str(row["path"])] = None if row.get("ok") is True else str(row.get("error") or "Échec")[:400]
+    return {p: got.get(p, "Pas de réponse") for p in wanted}
 
 
 def recycle_path(resolved: Path) -> tuple[bool, str]:
-    env = os.environ.copy()
-    env["MRAUREVOX_RECYCLE_PATH"] = str(resolved)
-    script = (
-        "$p = $env:MRAUREVOX_RECYCLE_PATH; "
-        "if (-not $p) { throw 'empty path' }; "
-        "$shell = New-Object -ComObject Shell.Application; "
-        "$folder = $shell.NameSpace(10); "
-        "$folder.MoveHere((Resolve-Path -LiteralPath $p).Path); "
-        "'OK'"
-    )
-    proc = subprocess.run(
-        ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script],
-        capture_output=True,
-        timeout=60,
-        env=env,
-        creationflags=subprocess.CREATE_NO_WINDOW if hasattr(subprocess, "CREATE_NO_WINDOW") else 0,
-    )
-    out = _decode_cli(proc.stdout).strip()
-    if out == "OK" or not resolved.exists():
+    err = recycle_paths([resolved]).get(str(resolved))
+    if err is None:
         return True, ""
-    return False, out or (proc.stderr or b"").decode("oem", errors="replace").strip() or "Recycle failed"
+    return False, err
 
 
 def scan_large(

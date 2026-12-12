@@ -162,6 +162,136 @@ function Test-WinCleanSafeRoot {
     return (Test-WinCleanNoLinkOnPath -Path $full -IncludeSelf)
 }
 
+function Test-WinCleanInsideProfile {
+    # Path strictly inside the user's profile folder (HKLM ProfileList, see Get-WinCleanTrustedBases).
+    param([Parameter(Mandatory)][string]$Path)
+    $bases = @(Get-WinCleanTrustedBases)
+    if ($bases.Count -lt 2) { return $false }
+    try { $full = [System.IO.Path]::GetFullPath($Path.Trim().Trim('"')).TrimEnd('\') } catch { return $false }
+    return $full.StartsWith($bases[1] + '\', [System.StringComparison]::OrdinalIgnoreCase)
+}
+
+function Test-WinCleanAdminSid {
+    # Accounts that hold admin rights already or run Windows services: SYSTEM, LOCAL SERVICE,
+    # NETWORK SERVICE, Administrators and service SIDs (NT SERVICE\..., TrustedInstaller).
+    param([string]$Sid)
+    if ($Sid -in @('S-1-5-18', 'S-1-5-19', 'S-1-5-20', 'S-1-5-32-544')) { return $true }
+    return ($Sid -like 'S-1-5-80-*')
+}
+
+function Test-WinCleanAdminOnlySecurity {
+    # One folder's owner and permissions (Test-WinCleanAdminOnlyFolder). -Strict: the folder the
+    # administrator PowerShell goes into; otherwise a folder above it.
+    param(
+        [Parameter(Mandatory)][System.Security.AccessControl.FileSystemSecurity]$Security,
+        [switch]$Strict
+    )
+    # DELETE_CHILD, DELETE, WRITE_DAC, WRITE_OWNER, GENERIC_ALL, GENERIC_WRITE
+    $replace = 0x40 -bor 0x10000 -bor 0x40000 -bor 0x80000 -bor 0x10000000 -bor 0x40000000
+    # + ADD_FILE, ADD_SUBDIRECTORY, WRITE_EA, WRITE_ATTRIBUTES
+    $write = $replace -bor 0x2 -bor 0x4 -bor 0x10 -bor 0x100
+    $mask = if ($Strict) { $write } else { $replace }
+    try {
+        $owner = $Security.GetOwner([System.Security.Principal.SecurityIdentifier])
+        $rules = @($Security.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier]))
+    }
+    catch { return $false }
+    if (-not $owner -or -not (Test-WinCleanAdminSid $owner.Value)) { return $false }
+    foreach ($r in $rules) {
+        if ($r.AccessControlType -ne [System.Security.AccessControl.AccessControlType]::Allow) { continue }
+        $sid = $r.IdentityReference.Value
+        if ((Test-WinCleanAdminSid $sid) -or $sid -in @('S-1-3-0', 'S-1-3-1', 'S-1-3-4')) { continue }
+        $rights = [long][int]$r.FileSystemRights -band 0xFFFFFFFFL
+        $inheritOnly = [bool]($r.PropagationFlags -band [System.Security.AccessControl.PropagationFlags]::InheritOnly)
+        $handedDown = $r.InheritanceFlags -ne [System.Security.AccessControl.InheritanceFlags]::None
+        if (((-not $inheritOnly) -or ($Strict -and $handedDown)) -and ($rights -band $mask)) { return $false }
+    }
+    return $true
+}
+
+function Get-WinCleanFolderSecurity {
+    # Owner and permissions of one folder (replaced in tests).
+    param([Parameter(Mandatory)][string]$Path)
+    return [System.IO.Directory]::GetAccessControl($Path, [System.Security.AccessControl.AccessControlSections]'Owner, Access')
+}
+
+function Test-WinCleanAdminOnlyFolder {
+    # True when, by the ACL Windows enforces, only administrators (Test-WinCleanAdminSid) can
+    # change Path and every folder above it. Above Path, no other account may own a folder,
+    # delete or rename it (DELETE, DELETE_CHILD on its parent), or change its permissions
+    # (WRITE_DAC, WRITE_OWNER). With -Strict, Path itself must not take new files, folders or
+    # attributes from another account either, nor hand such rights down to what it holds: the
+    # administrator PowerShell is about to go inside it. -SelfOnly checks Path alone, for a
+    # folder whose parents were checked already. CREATOR OWNER, CREATOR GROUP and OWNER RIGHTS
+    # stand for the owner, which is checked.
+    param(
+        [Parameter(Mandatory)][string]$Path,
+        [switch]$Strict,
+        [switch]$SelfOnly
+    )
+    try { $cur = [System.IO.Path]::GetFullPath($Path).TrimEnd('\') } catch { return $false }
+    $first = $true
+    while ($cur) {
+        $dir = $cur
+        if ($dir.Length -eq 2 -and $dir[1] -eq ':') { $dir += '\' }
+        try {
+            $item = Get-Item -LiteralPath $dir -Force -ErrorAction Stop
+            if (-not $item.PSIsContainer -or ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint)) { return $false }
+            $acl = Get-WinCleanFolderSecurity -Path $dir
+        }
+        catch { return $false }
+        if (-not (Test-WinCleanAdminOnlySecurity -Security $acl -Strict:($first -and $Strict))) { return $false }
+        if ($SelfOnly) { break }
+        $first = $false
+        $parent = [System.IO.Path]::GetDirectoryName($cur)
+        if (-not $parent -or $parent -eq $cur) { break }
+        $cur = $parent.TrimEnd('\')
+    }
+    return $true
+}
+
+function Test-WinCleanCleanRoot {
+    # A folder the cleanup may empty: Test-WinCleanSafeRoot, and in the administrator PowerShell
+    # ($Global:WinCleanAdminOnlyMode, set by api\Invoke-WinCleanApi.ps1) only a folder that just
+    # administrators can change, with the folders above it (Test-WinCleanAdminOnlyFolder -Strict).
+    param([Parameter(Mandatory)][string]$Path)
+    if (-not (Test-WinCleanSafeRoot -Path $Path)) { return $false }
+    if ($Global:WinCleanAdminOnlyMode -and -not (Test-WinCleanAdminOnlyFolder -Path $Path -Strict)) { return $false }
+    return $true
+}
+
+function Test-WinCleanMayEnter {
+    # A folder met inside a cleanup that may be walked into: not a junction or link and, as
+    # administrator, one only administrators can change.
+    param([Parameter(Mandatory)]$Item)
+    if ($Item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) { return $false }
+    if ($Global:WinCleanAdminOnlyMode -and -not (Test-WinCleanAdminOnlyFolder -Path $Item.FullName -Strict -SelfOnly)) { return $false }
+    return $true
+}
+
+function Get-WinCleanFilesNoLink {
+    # Files under Path whose name matches Filter, like Get-ChildItem -Recurse -File, without
+    # walking a junction or link (Windows PowerShell 5.1 -Recurse does) and, as administrator,
+    # without entering a folder another account can change (Test-WinCleanMayEnter).
+    param(
+        [Parameter(Mandatory)][string]$Path,
+        [string]$Filter = '*'
+    )
+    $stack = New-Object System.Collections.Generic.Stack[string]
+    $stack.Push($Path)
+    while ($stack.Count -gt 0) {
+        $dir = $stack.Pop()
+        foreach ($c in @(Get-ChildItem -LiteralPath $dir -Force -ErrorAction SilentlyContinue)) {
+            if ($c.PSIsContainer) {
+                if (Test-WinCleanMayEnter -Item $c) { $stack.Push($c.FullName) }
+            }
+            elseif ($c.Name -like $Filter) {
+                $c
+            }
+        }
+    }
+}
+
 function Test-WinCleanPathExcluded {
     param(
         [string]$Path,

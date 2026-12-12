@@ -55,6 +55,11 @@ foreach ($modName in @(
     . ([scriptblock]::Create($code))
 }
 
+# This PowerShell runs with the Hub's admin rights: it cleans only folders that just
+# administrators can change (Test-WinCleanAdminOnlyFolder, Core.ps1). The user's own files are
+# cleaned by api\Invoke-WinCleanUserApi.ps1, without admin rights (wincleaner/user_worker.py).
+$Global:WinCleanAdminOnlyMode = $true
+
 $logsDir = Join-Path $Global:WinCleanRoot 'logs'
 if (-not (Test-Path $logsDir)) { New-Item -ItemType Directory -Path $logsDir -Force | Out-Null }
 $Global:WinCleanCurrentLog = Get-WinCleanSessionLogPath -BaseDir $Global:WinCleanRoot
@@ -130,6 +135,7 @@ try {
                     Label       = $c.Label
                     Description = $c.Description
                     NeedsAdmin  = [bool]$c.NeedsAdmin
+                    Scope       = [string]$c.Scope
                     DefaultOn   = [bool]$c.DefaultOn
                     Profiles    = @($c.Profiles)
                     TracesOnly  = [bool]$c.TracesOnly
@@ -148,11 +154,14 @@ try {
         }
 
         'scanClean' {
-            $ids = @($p.ids)
-            if (-not $ids -or $ids.Count -eq 0) { Fail 'ids requis'; break }
+            # Admin categories only (Invoke-WinCleanScan); userBytes is what the worker without
+            # admin rights found in the user's own files (added by host_api.py, for the stats).
+            $ids = @($p.ids | Where-Object { $_ })
+            $userBytes = [long]0
+            if ($p.userBytes) { $userBytes = [Math]::Max([long]0, [long]$p.userBytes) }
             Write-WinCleanProgress -Percent 5 -Phase 'Analyse' -Detail 'Démarrage...'
             $scan = Invoke-WinCleanScan -CategoryIds $ids
-            Save-WinCleanSessionStats -BaseDir $Global:WinCleanRoot -ScanBytes ([long]$scan.TotalBytes)
+            Save-WinCleanSessionStats -BaseDir $Global:WinCleanRoot -ScanBytes ([long]$scan.TotalBytes + $userBytes)
             $catList = @()
             foreach ($k in $scan.Categories.Keys) {
                 $c = $scan.Categories[$k]
@@ -172,8 +181,11 @@ try {
         }
 
         'runClean' {
-            $ids = @($p.ids)
-            if (-not $ids -or $ids.Count -eq 0) { Fail 'ids requis'; break }
+            # Admin categories only (Invoke-WinCleanCleanup); host_api.py sends the user's own to the
+            # worker without admin rights first, and its count as userFreedBytes, for the stats.
+            $ids = @($p.ids | Where-Object { $_ })
+            $userFreed = [long]0
+            if ($p.userFreedBytes) { $userFreed = [Math]::Max([long]0, [long]$p.userFreedBytes) }
             # UI Traces segment sends TracesOnly=true — keep only trace category ids.
             $tracesOnly = $false
             if ($null -ne $p.TracesOnly) { $tracesOnly = [bool]$p.TracesOnly }
@@ -181,19 +193,13 @@ try {
             if ($tracesOnly) {
                 $traceIds = @(Get-WinCleanTraceCategoryIds)
                 $ids = @($ids | Where-Object { $traceIds -contains $_ })
-                if (-not $ids -or $ids.Count -eq 0) { Fail 'Aucune catégorie de traces valide'; break }
             }
-            Write-WinCleanProgress -Percent 3 -Phase 'Nettoyage' -Detail 'Snapshot disque...'
-            $before = New-WinCleanDiskSnapshot -Label 'before-clean'
+            # Disk free space before / after: measured by host_api.py around both processes.
             $result = Invoke-WinCleanCleanup -CategoryIds $ids -LogPath $Global:WinCleanCurrentLog
-            Write-WinCleanProgress -Percent 92 -Phase 'Nettoyage' -Detail 'Delta disque...'
-            $after = New-WinCleanDiskSnapshot -Label 'after-clean'
-            $delta = Compare-WinCleanDiskSnapshots -Before $before -After $after
-            Save-WinCleanSessionStats -BaseDir $Global:WinCleanRoot -FreedBytes ([long]$result.FreedBytes)
+            Save-WinCleanSessionStats -BaseDir $Global:WinCleanRoot -FreedBytes ([long]$result.FreedBytes + $userFreed)
             Ok @{
                 FreedBytes = [long]$result.FreedBytes
                 FreedText  = $result.FreedText
-                diskDelta  = $delta
                 tracesOnly = $tracesOnly
             }
         }
@@ -270,7 +276,9 @@ try {
         'disableStartup' {
             $keys = @($p.items)
             if (-not $keys) { Fail 'items requis'; break }
-            $all = @(Get-WinCleanStartupItems)
+            # Machine-wide entries only (HKLM Run keys, all-users Startup folder): the user's own
+            # (HKCU Run, their Startup folder) are turned off by the worker without admin rights.
+            $all = @(Get-WinCleanStartupItems | Where-Object { $_.Source -in @('Registry Machine', 'Registry Machine32', 'CommonStartup') })
             $sel = @()
             foreach ($k in $keys) {
                 $hit = $all | Where-Object {
@@ -335,15 +343,23 @@ try {
                 }
             }
             if (-not $hits) { Fail 'selection invalide'; break }
-            $before = New-WinCleanDiskSnapshot -Label 'before-purge'
-            $r = Remove-WinCleanLeftoverHits -Hits $hits -LogPath $Global:WinCleanCurrentLog -BaseDir $Global:WinCleanRoot
-            $after = New-WinCleanDiskSnapshot -Label 'after-purge'
-            $delta = Compare-WinCleanDiskSnapshots -Before $before -After $after
+            # Deleted here only in folders that just administrators can change; every other
+            # leftover goes back to host_api.py for the worker without admin rights.
+            $adminHits = @()
+            $userHits = @()
+            foreach ($h in $hits) {
+                if ($h.Kind -eq 'Process' -or -not $h.Path -or (Test-WinCleanAdminOnlyHit -Path $h.Path)) { $adminHits += $h }
+                else { $userHits += $h }
+            }
+            $r = @{ Removed = 0; Skipped = 0; Failed = 0 }
+            if ($adminHits) {
+                $r = Remove-WinCleanLeftoverHits -Hits $adminHits -LogPath $Global:WinCleanCurrentLog -BaseDir $Global:WinCleanRoot
+            }
             Ok @{
-                Removed   = $r.Removed
-                Skipped   = $r.Skipped
-                Failed    = $r.Failed
-                diskDelta = $delta
+                Removed  = $r.Removed
+                Skipped  = $r.Skipped
+                Failed   = $r.Failed
+                userHits = @($userHits)
             }
         }
 

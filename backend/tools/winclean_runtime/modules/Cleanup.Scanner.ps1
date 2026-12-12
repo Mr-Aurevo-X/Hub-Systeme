@@ -125,13 +125,13 @@ function Clear-WinCleanAgedFiles {
     )
     $freed = [long]0
     if (-not (Test-Path -LiteralPath $Path)) { return $freed }
-    if (-not (Test-WinCleanSafeRoot -Path $Path)) {
-        Write-WinCleanLog -Message "Refusé (lien ou dossier inattendu): $Path" -LogPath $LogPath -Level SKIP
+    if (-not (Test-WinCleanCleanRoot -Path $Path)) {
+        Write-WinCleanLog -Message "Refusé (lien, dossier inattendu ou modifiable sans droits admin): $Path" -LogPath $LogPath -Level SKIP
         return $freed
     }
     $cutoff = (Get-Date).AddDays(-$MaxAgeDays)
     try {
-        Get-ChildItem -LiteralPath $Path -Recurse -Force -File -ErrorAction SilentlyContinue |
+        Get-WinCleanFilesNoLink -Path $Path |
             Where-Object { $_.LastWriteTime -lt $cutoff } |
             ForEach-Object {
                 $r = Remove-WinCleanItemSafe -Path $_.FullName -LogPath $LogPath
@@ -151,7 +151,9 @@ function Invoke-WinCleanScan {
     if (-not $Categories) { $Categories = Get-WinCleanCategories }
     $results = [ordered]@{}
     $grand = [long]0
-    $ids = @($CategoryIds | Where-Object { $Categories.Contains($_) })
+    # Same split as Invoke-WinCleanCleanup: each process sizes what it would clean.
+    $scope = if ($Global:WinCleanAdminOnlyMode) { 'Admin' } else { 'User' }
+    $ids = @($CategoryIds | Where-Object { $Categories.Contains($_) -and $Categories[$_].Scope -eq $scope })
     $total = [Math]::Max(1, $ids.Count)
     $i = 0
 

@@ -45,6 +45,8 @@ function apiErr(res, fallback) {
   if (res == null) return `${fb} (${t("commonEmptyResponse")})`;
   if (typeof res === "string") return res;
   const nested = res.data && typeof res.data === "object" ? res.data : null;
+  // errorKey: a message the backend names (e.g. scUserWorkerUnavailable), shown in the UI language.
+  if (res.errorKey === "scUserWorkerUnavailable") return t(res.errorKey);
   return (
     res.error ||
     nested?.error ||
@@ -85,6 +87,8 @@ function summarizeClean(data) {
     "";
   const delta = d.diskDelta || d.DiskDelta || d.delta || null;
   const parts = [];
+  // The user's own files were left alone: no process without admin rights could be started.
+  if (d.userNotice) parts.push(apiErr(d.userNotice, ""));
   if (before) parts.push(t("scBeforeEstimated", { value: before }));
   if (freed) parts.push(t("scFreed", { value: freed }));
   if (delta) {
@@ -354,21 +358,21 @@ async function mountHealth(body, api, setStatus, askConfirm) {
     const prep = await api.prepare_empty_recycle_bin();
     if (!prep?.ok) return setStatus(prep?.error || t("commonRefused"), "error");
     const r = await api.empty_recycle_bin(prep.token);
-    setStatus(r?.ok ? t("scRecycleEmptied") : r?.error || t("commonFailed"), r?.ok ? "ok" : "error");
+    setStatus(r?.ok ? t("scRecycleEmptied") : apiErr(r), r?.ok ? "ok" : "error");
   };
   document.getElementById("hcIcons").onclick = async () => {
     if (!(await askConfirm(t("scConfirmRebuildIcons"), t("confirmTitle")))) return;
     const prep = await api.prepare_rebuild_icon_cache();
     if (!prep?.ok) return setStatus(prep?.error || t("commonRefused"), "error");
     const r = await api.rebuild_icon_cache(prep.token);
-    setStatus(r?.ok ? t("scIconsRebuilt") : r?.error || t("commonFailed"), r?.ok ? "ok" : "error");
+    setStatus(r?.ok ? t("scIconsRebuilt") : apiErr(r), r?.ok ? "ok" : "error");
   };
   document.getElementById("hcRecent").onclick = async () => {
     if (!(await askConfirm(t("scConfirmClearRecent"), t("confirmTitle")))) return;
     const prep = await api.prepare_clear_recent_files();
     if (!prep?.ok) return setStatus(prep?.error || t("commonRefused"), "error");
     const r = await api.clear_recent_files(prep.token);
-    setStatus(r?.ok ? t("scRecentCleared") : r?.error || t("commonFailed"), r?.ok ? "ok" : "error");
+    setStatus(r?.ok ? t("scRecentCleared") : apiErr(r), r?.ok ? "ok" : "error");
   };
 
   await loadHealth();
@@ -482,7 +486,7 @@ async function mountClean(body, api, setStatus, askConfirm, setProgress) {
       }
     );
     document.getElementById("clProg").style.width = "100%";
-    if (!res?.ok) return setStatus(res?.error || t("commonFailed"), "error");
+    if (!res?.ok) return setStatus(apiErr(res), "error");
     const data = res.data || res;
     const summary = summarizeClean(data);
     document.getElementById("clOut").textContent =
