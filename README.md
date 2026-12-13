@@ -6,6 +6,8 @@ One admin window for keeping a Windows PC clean: cleanup, disk usage, memory, pr
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue?style=flat-square)](LICENSE)
 ![Platform: Windows 10/11](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-informational?style=flat-square)
 
+![PC Command | System home screen](docs/screenshots/ui.png)
+
 > **No warranty.** Cleanup, uninstall, purging leftovers and the other actions that change your PC
 > come **without any warranty**: they can delete data or change Windows settings, and a deletion
 > may not be undoable. Back up your files or create a restore point first. The app says so again
