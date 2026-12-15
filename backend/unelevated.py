@@ -485,6 +485,12 @@ def communicate(proc, input_bytes: bytes = b"", *, timeout: float = 3600.0,
         code = proc.wait(timeout=timeout)
     except subprocess.TimeoutExpired:
         proc.kill()
+        # TerminateProcess only starts the end of the process: wait for it, as subprocess.run
+        # does, so the caller never gets the timeout while the process still holds its files.
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            pass
         raise
     finally:
         for t in threads[1:]:

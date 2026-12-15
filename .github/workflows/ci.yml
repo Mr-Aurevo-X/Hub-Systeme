@@ -24,9 +24,7 @@ jobs:
     with:
       build-script: scripts/build.ps1
       # Écartés en CI seulement (passent sur un vrai PC) :
-      # - C:\Windows\Logs n'a pas les mêmes droits sur l'image Windows Server du runner ;
-      # - test_timeout_kills lit poll() juste après le kill, sans attendre (course).
+      # C:\Windows\Logs n'a pas les mêmes droits sur l'image Windows Server du runner.
       pytest-args: >-
         --deselect tests/test_user_worker.py::AdminOnlyFolderTests::test_real_folders
         --deselect tests/test_user_worker.py::AdminOnlyFolderTests::test_purge_split
-        --deselect tests/test_user_worker.py::PipeTests::test_timeout_kills
