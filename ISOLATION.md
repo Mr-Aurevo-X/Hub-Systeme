@@ -4,7 +4,7 @@ PC Command | System is a **Windows desktop** app: a self-contained build (Python
 
 ## 1. Keep a known-good installer
 
-Each GitHub Release ships `Hub-Systeme-Setup-<version>.exe`. Keep the installer of a version that works for you: reinstalling it restores that exact build.
+Each GitHub Release ships `Hub-Systeme-Setup-<version>.exe`. Keep the installer of a version that works for you: reinstalling it restores that exact build. The release also ships `SHA256SUMS.txt`: keep it with the installer to check the file before reinstalling (see `RELEASES.md`).
 
 ## 2. Windows Sandbox
 
@@ -44,4 +44,4 @@ The publisher does **not** guarantee future Windows builds. Keeping an installer
 
 ## 5. Windows SmartScreen ("potentially unsafe")
 
-Windows may flag the app as **potentially unsafe** or show "Windows protected your PC": official installers are **not Authenticode-signed** (no paid publisher code-signing certificate) and may lack Microsoft download reputation. That is a **SmartScreen reputation warning**, not an antivirus malware verdict. See also `TERMS.md`.
+Windows may flag the app as **potentially unsafe** or show "Windows protected your PC": official installers are **not Authenticode-signed** (no paid publisher code-signing certificate) and may lack Microsoft download reputation. That is a **SmartScreen reputation warning**, not an antivirus malware verdict. Check the installer against `SHA256SUMS.txt` from the same release. See also `TERMS.md`.
