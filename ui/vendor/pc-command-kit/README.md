@@ -4,7 +4,7 @@ Source of truth for the Mr-Aurevo-X / L'Atelier Windows visual system.
 
 **Not** an npm/NuGet package: apps vendor a **file copy** only (PyInstaller-friendly). Never symlink or junction `pc-command-kit` into apps.
 
-Hub sync: `..\scripts\Sync-All-UiKit.ps1`. Health: `..\scripts\Assert-UiKitStructure.ps1` + `Assert-UiKitCoverage.ps1`.
+Updating the apps: Fleet, recipe `ui-kit` (`..\Fleet`: `fleet run ui-kit`, then `--go`). It only rewrites the kit files an app already has (plus `VERSION`), never re-creates a file the app removed, and keeps the files listed in the app's `ui/vendor/pc-command-kit/.kit-keep`. `..\..\scripts\Sync-All-UiKit.ps1` only reports versions. Health: `..\scripts\Assert-UiKitStructure.ps1` + `Assert-UiKitCoverage.ps1`.
 
 | | |
 |--|--|
@@ -22,7 +22,7 @@ Hub sync: `..\scripts\Sync-All-UiKit.ps1`. Health: `..\scripts\Assert-UiKitStruc
 | `docs/ABOUT-CONTRACT.md` | Règle À propos / légal / chemins locaux par produit |
 | `fonts/` | Outfit + JetBrains Mono (local woff2), SIL Open Font License in `fonts/OFL.txt` |
 | `brand/` | PC Command icon (ico/png) |
-| `scripts/sync-ui-kit.ps1` | Copy kit → `ui/vendor/pc-command-kit/` |
+| `scripts/sync-ui-kit.ps1` | Full copy kit → `ui/vendor/pc-command-kit/`, for a **new** app only (existing apps: Fleet) |
 | `scripts/Sync-PresetsIntoSettingsPanel.ps1` | Rebuild embedded `PRESETS` from JSON SoT |
 
 ## Theme / presets
@@ -36,7 +36,7 @@ Schema: `tokens/theme-schema.json`
 .\scripts\Sync-PresetsIntoSettingsPanel.ps1
 ```
 
-Then hub `.\scripts\Sync-All-UiKit.ps1` to fan-out vendors.
+Then commit, bump `VERSION`, and fan out with Fleet (`fleet run ui-kit`, then `--go`).
 
 ### Presets
 
