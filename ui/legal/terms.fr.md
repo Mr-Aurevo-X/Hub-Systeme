@@ -75,4 +75,4 @@ sécurité : voir `SECURITY.md` (signalement privé).
 
 ## 7. Droit applicable
 
-Droit français, sous réserve des règles impératives de protection des consommateurs de votre pays.
+Droit belge, sous réserve des règles impératives de protection des consommateurs de votre pays.
