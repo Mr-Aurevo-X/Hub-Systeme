@@ -73,7 +73,7 @@
       "name": "XRP",
       "network": "XRP Ledger",
       "address": "rEtVrJSb3BTANFKT2aTCS9jUahp74v3U6K",
-      "note": "no_destination_tag"
+      "note": "no_tag"
     },
     {
       "id": "xlm",

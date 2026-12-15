@@ -19,6 +19,7 @@ if str(_BACKEND) not in sys.path:
     sys.path.insert(0, str(_BACKEND))
 
 from window_chrome import WindowChromeMixin, create_tool_window  # noqa: E402
+import bridge_guard  # noqa: E402
 import hub_update  # noqa: E402
 
 from security import (  # noqa: E402
@@ -332,6 +333,8 @@ def main() -> None:
         raise SystemExit(f"UI introuvable: {index}")
 
     api = Api()
+    # Before the window exists: the page reaches only the allowed API methods.
+    bridge_guard.install()
     create_tool_window(
         title="UninstX — PC Command | System",
         url=index.as_uri(),

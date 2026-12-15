@@ -13,12 +13,14 @@
       same_as_eth: "même adresse qu’ETH",
       same_as_sol: "même adresse que SOL",
       no_destination_tag: "portefeuille personnel : pas de destination tag",
+      no_tag: "portefeuille personnel : pas de destination tag",
       no_memo: "portefeuille personnel : pas de mémo",
     },
     en: {
       same_as_eth: "same address as ETH",
       same_as_sol: "same address as SOL",
       no_destination_tag: "personal wallet: no destination tag",
+      no_tag: "personal wallet: no destination tag",
       no_memo: "personal wallet: no memo",
     },
   };

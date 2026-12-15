@@ -11,13 +11,13 @@ Do NOT install a Win32 WndProc NCHITTEST subclass — that path blacks out WebVi
 from __future__ import annotations
 
 import ctypes
+import os
 import sys
-from ctypes import Structure, byref, c_long
+import time
+from ctypes import Structure, byref, c_long, wintypes
 from typing import Any
 
 import webview
-
-import bridge_guard
 
 _GWL_STYLE = -16
 _WS_THICKFRAME = 0x00040000
@@ -43,6 +43,62 @@ TOOL_WIDTH = 1320
 TOOL_HEIGHT = 960
 TOOL_MIN_SIZE = (1200, 780)
 
+_GW_OWNER = 4
+# WINFUNCTYPE exists only on Windows. The lookup itself is skipped elsewhere.
+_WNDENUMPROC = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM) if sys.platform == "win32" else None
+
+
+def _select_hwnd(windows: list[tuple[int, str]], title: str) -> int:
+    """Choose one of this process's top-level windows. 0 if missing or ambiguous."""
+    if not windows:
+        return 0
+    title = title.strip()
+    if title:
+        exact = [hwnd for hwnd, text in windows if text == title]
+        return exact[0] if len(exact) == 1 else 0
+    if len(windows) == 1:
+        return windows[0][0]
+    return 0
+
+
+def _own_process_hwnd(title: str) -> int:
+    """Visible top-level window of this process, matched by title. Never the foreground window."""
+    if sys.platform != "win32":
+        return 0
+    user32 = ctypes.windll.user32
+    user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+    user32.GetWindowThreadProcessId.restype = wintypes.DWORD
+    user32.IsWindowVisible.argtypes = [wintypes.HWND]
+    user32.IsWindowVisible.restype = wintypes.BOOL
+    user32.GetWindow.argtypes = [wintypes.HWND, wintypes.UINT]
+    user32.GetWindow.restype = wintypes.HWND
+    user32.GetWindowTextLengthW.argtypes = [wintypes.HWND]
+    user32.GetWindowTextLengthW.restype = ctypes.c_int
+    user32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    user32.GetWindowTextW.restype = ctypes.c_int
+    user32.EnumWindows.argtypes = [_WNDENUMPROC, wintypes.LPARAM]
+    user32.EnumWindows.restype = wintypes.BOOL
+    pid = os.getpid()
+    found: list[tuple[int, str]] = []
+
+    def _enum(hwnd: int, _lparam: int) -> bool:
+        owner = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+        if owner.value != pid or not user32.IsWindowVisible(hwnd) or user32.GetWindow(hwnd, _GW_OWNER):
+            return True
+        length = int(user32.GetWindowTextLengthW(hwnd))
+        if length < 0 or length > 1024:
+            return True
+        buf = ctypes.create_unicode_buffer(length + 1)
+        user32.GetWindowTextW(hwnd, buf, length + 1)
+        found.append((int(hwnd), buf.value))
+        return True
+
+    callback = _WNDENUMPROC(_enum)
+    if not user32.EnumWindows(callback, 0):
+        return 0
+    return _select_hwnd(found, title)
+
 
 class _RECT(Structure):
     _fields_ = [
@@ -51,6 +107,49 @@ class _RECT(Structure):
         ("right", c_long),
         ("bottom", c_long),
     ]
+
+
+class _POINT(Structure):
+    _fields_ = [("x", c_long), ("y", c_long)]
+
+
+class _WINDOWPLACEMENT(Structure):
+    _fields_ = [
+        ("length", wintypes.UINT),
+        ("flags", wintypes.UINT),
+        ("showCmd", wintypes.UINT),
+        ("ptMinPosition", _POINT),
+        ("ptMaxPosition", _POINT),
+        ("rcNormalPosition", _RECT),
+    ]
+
+
+class _MONITORINFO(Structure):
+    _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", _RECT), ("rcWork", _RECT), ("dwFlags", wintypes.DWORD)]
+
+
+def normal_bounds(hwnd: int) -> tuple[int, int, int, int] | None:
+    """Screen rect the window has when neither minimised nor maximised (GetWindowPlacement)."""
+    if not hwnd or sys.platform != "win32":
+        return None
+    try:
+        user32 = ctypes.windll.user32
+        placement = _WINDOWPLACEMENT()
+        placement.length = ctypes.sizeof(_WINDOWPLACEMENT)
+        if not user32.GetWindowPlacement(hwnd, byref(placement)):
+            return None
+        rc = placement.rcNormalPosition
+        # Placement uses workspace coordinates: shift by the taskbar side of this monitor.
+        info = _MONITORINFO()
+        info.cbSize = ctypes.sizeof(_MONITORINFO)
+        dx = dy = 0
+        monitor = user32.MonitorFromWindow(hwnd, 2)  # MONITOR_DEFAULTTONEAREST
+        if monitor and user32.GetMonitorInfoW(monitor, byref(info)):
+            dx = info.rcWork.left - info.rcMonitor.left
+            dy = info.rcWork.top - info.rcMonitor.top
+        return (rc.left + dx, rc.top + dy, rc.right - rc.left, rc.bottom - rc.top)
+    except Exception:  # noqa: BLE001
+        return None
 
 
 def window_hwnd(window: Any) -> int:
@@ -148,27 +247,52 @@ def nc_drag(hwnd: int, ht: int) -> dict:
 
 
 class WindowChromeMixin:
-    """Mixin for tool Api classes — expects self._window set via _set_window / bind."""
+    """Mixin for tool Api classes — create_tool_window() sets self._window."""
 
     _window: Any = None
     _maximized: bool = False
     _min_size: tuple[int, int] = TOOL_MIN_SIZE
 
-    # Private on purpose: pywebview offers the page every public method of js_api.
+    # Private on purpose: pywebview offers the page every public method of js_api,
+    # and the page must not be able to replace the window. create_tool_window() calls it;
+    # an Api that owns child tools overrides it to hand them the window too.
     def _set_window(self, window: Any) -> None:
         self._window = window
         self._maximized = False
 
     def _resolve_hwnd(self) -> int:
-        hwnd = window_hwnd(getattr(self, "_window", None))
+        window = getattr(self, "_window", None)
+        hwnd = window_hwnd(window)
         if hwnd:
             return hwnd
-        if sys.platform != "win32":
-            return 0
+        title = str(getattr(window, "title", "") or "") if window is not None else ""
         try:
-            return int(ctypes.windll.user32.GetForegroundWindow())
-        except Exception:  # noqa: BLE001
+            return _own_process_hwnd(title)
+        except (OSError, ValueError):
             return 0
+
+    def _keep_normal_bounds(self) -> None:
+        """On minimise / maximise: remember where the window goes back to."""
+        bounds = normal_bounds(self._resolve_hwnd())
+        if bounds:
+            self._restore_bounds = bounds
+
+    def _give_back_normal_bounds(self) -> None:
+        """On restore: WinForms gives the window back 14 px smaller, and a restore through
+        ShowWindow(SW_RESTORE) can leave WebView2 black; setting the bounds fixes both."""
+        time.sleep(0.15)
+        hwnd = self._resolve_hwnd()
+        saved = getattr(self, "_restore_bounds", None)
+        if not hwnd or not saved or sys.platform != "win32":
+            return
+        user32 = ctypes.windll.user32
+        if user32.IsIconic(hwnd) or user32.IsZoomed(hwnd):
+            return
+        min_size = tuple(getattr(self, "_min_size", None) or TOOL_MIN_SIZE)
+        x, y, w, h = saved
+        # Same bounds twice would change nothing: a 1 px step makes WebView2 repaint.
+        set_window_bounds(hwnd, x, y, w, h + 1, min_size=min_size)
+        set_window_bounds(hwnd, x, y, w, h, min_size=min_size)
 
     def window_minimize(self) -> dict:
         w = getattr(self, "_window", None)
@@ -184,8 +308,11 @@ class WindowChromeMixin:
         w = getattr(self, "_window", None)
         if w is None:
             return {"ok": False, "error": "no window"}
+        hwnd = self._resolve_hwnd() if sys.platform == "win32" else 0
         try:
-            if getattr(self, "_maximized", False):
+            # The real window state, not a flag: Windows can maximise it too (Win+Up, snap).
+            zoomed = bool(ctypes.windll.user32.IsZoomed(hwnd)) if hwnd else getattr(self, "_maximized", False)
+            if zoomed:
                 w.restore()
                 self._maximized = False
             else:
@@ -210,10 +337,15 @@ class WindowChromeMixin:
             return {"ok": False, "error": "unsupported"}
         return nc_drag(self._resolve_hwnd(), _HTCAPTION)
 
+    def _is_zoomed(self, hwnd: int) -> bool:
+        return bool(hwnd) and sys.platform == "win32" and bool(ctypes.windll.user32.IsZoomed(hwnd))
+
     def window_start_resize(self, edge: str = "right") -> dict:
         """Best-effort native edge resize (needs WS_THICKFRAME). Prefer set_window_bounds."""
         if sys.platform != "win32":
             return {"ok": False, "error": "unsupported"}
+        if self._is_zoomed(self._resolve_hwnd()):
+            return {"ok": False, "error": "maximized"}
         key = str(edge or "right").strip().lower().replace("_", "-")
         ht = _HT_BY_EDGE.get(key)
         if ht is None:
@@ -231,6 +363,9 @@ class WindowChromeMixin:
         if sys.platform != "win32":
             return {"ok": False, "error": "unsupported"}
         hwnd = self._resolve_hwnd()
+        # A maximised window is not resized from its edges: restore it first.
+        if self._is_zoomed(hwnd):
+            return {"ok": False, "error": "maximized"}
         ensure_thickframe(hwnd)
         min_size = getattr(self, "_min_size", None) or TOOL_MIN_SIZE
         return set_window_bounds(hwnd, int(x), int(y), int(w), int(h), tuple(min_size))
@@ -262,14 +397,14 @@ def create_tool_window(
         background_color=background_color,
     )
     kwargs.update(extra)
-    bridge_guard.install()
     window = webview.create_window(**kwargs)
-    if hasattr(js_api, "_set_window") and callable(getattr(js_api, "_set_window")):
-        js_api._set_window(window)
-    else:
-        js_api._window = window
-        js_api._maximized = False
+    # Bound here, never through a js_api method: the page cannot replace the window.
+    js_api._window = window
+    js_api._maximized = False
     js_api._min_size = tuple(min_size)
+    bind = getattr(js_api, "_set_window", None)
+    if callable(bind):
+        bind(window)
 
     def _on_loaded() -> None:
         try:
@@ -279,6 +414,10 @@ def create_tool_window(
 
     try:
         window.events.loaded += _on_loaded
+        if isinstance(js_api, WindowChromeMixin):
+            window.events.minimized += js_api._keep_normal_bounds
+            window.events.maximized += js_api._keep_normal_bounds
+            window.events.restored += js_api._give_back_normal_bounds
     except Exception:  # noqa: BLE001
         pass
     return window

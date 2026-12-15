@@ -128,9 +128,16 @@ class GuardInstalled(unittest.TestCase):
 
         self.addCleanup(restore)
 
-    def test_creating_the_window_guards_the_dispatcher(self) -> None:
-        with mock.patch.object(window_chrome.webview, "create_window", return_value=mock.MagicMock()):
-            window_chrome.create_tool_window(title="t", url="about:blank", js_api=Api())
+    def test_every_window_is_created_after_the_guard(self) -> None:
+        # window_chrome.py is the shared HostHelpers copy: the Hub installs its own guard
+        # right before each create_tool_window() call.
+        root = Path(__file__).resolve().parent.parent
+        for rel in ("host.py", "backend/tools/uninstx/service_src.py"):
+            text = (root / rel).read_text(encoding="utf-8-sig")
+            self.assertIn("bridge_guard.install()\n    create_tool_window(", text.replace("\r\n", "\n"), rel)
+
+    def test_install_guards_the_dispatcher(self) -> None:
+        bridge_guard.install()
         self.assertIs(webview.util.js_bridge_call, bridge_guard.guarded_js_bridge_call)
 
     def test_webview2_backend_calls_the_guarded_dispatcher(self) -> None:

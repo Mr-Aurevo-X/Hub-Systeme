@@ -25,6 +25,7 @@ for _p in (_HUB_ROOT, _BACKEND):
 from backend.bridge import HUB_TITLE, Api  # noqa: E402
 import admin_folders  # noqa: E402
 from window_chrome import create_tool_window  # noqa: E402
+import bridge_guard  # noqa: E402
 
 # Views the UI can open at start (ui/app.js TITLES). Anything else is ignored: the value ends up
 # in a module path, and the elevated relaunch passes it on unchanged.
@@ -235,6 +236,8 @@ def main() -> None:
     redirect_powershell_cache()
     api = Api()
     _start_hub_metrics(api)
+    # Before the window exists: the page reaches only the allowed API methods.
+    bridge_guard.install()
     create_tool_window(
         title=HUB_TITLE,
         url=url,
