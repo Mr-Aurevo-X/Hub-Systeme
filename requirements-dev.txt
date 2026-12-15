@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Mr-Aurevo-X
+# Tests and lint (not bundled).
+-r requirements.txt
+pytest==9.0.3
+ruff==0.15.13

@@ -10,3 +10,18 @@ nvidia-ml-py==13.610.43
 pyperclip==1.9.0
 # Build tool (not bundled)
 pyinstaller==6.12.0
+# Pulled in by the packages above, pinned too so a new .venv gets the same exe.
+bottle==0.13.5
+proxy_tools==0.1.0
+pythonnet==3.2.1
+clr_loader==0.3.1
+cffi==2.1.1
+pycparser==3.12
+typing_extensions==4.16.0
+# Pulled in by PyInstaller (build only).
+pyinstaller-hooks-contrib==2026.11
+altgraph==0.17.5
+pefile==2023.2.7
+pywin32-ctypes==0.2.3
+packaging==26.4
+setuptools==84.2.1
