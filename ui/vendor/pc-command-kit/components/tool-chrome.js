@@ -1,5 +1,7 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later
- * Copyright (C) 2026 Mr-Aurevo-X */
+/*
+ * Copyright (C) 2026 Mr-Aurevo-X
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 /**
  * Standalone tool frameless chrome — inject title bar + wire drag/resize.
  * Requires pywebview js_api: window_start_drag, window_start_resize,
@@ -8,7 +10,7 @@
  * Skips when ?embed=1 / body.pcd-embed (in-hub / embed mode — no iframe required).
  *
  * Resize prefers pointer-driven SetWindowPos (async-bridge safe). WM_NCLBUTTONDOWN
- * alone fails on FormBorderStyle.None / delayed bridge — same as PC Command hub.
+ * alone fails on FormBorderStyle.None / delayed bridge.
  */
 (function () {
   "use strict";
@@ -156,6 +158,14 @@
     };
 
     ensureApi().catch(() => {});
+
+    // Maximised (button, double-click, Win+Up or snap): hide the resize edges.
+    const syncMaximized = () => {
+      const max = window.outerWidth >= screen.availWidth && window.outerHeight >= screen.availHeight;
+      document.body.classList.toggle("win-maximized", max);
+    };
+    window.addEventListener("resize", syncMaximized);
+    syncMaximized();
 
     document.getElementById("toolWinMin")?.addEventListener("click", () => call("window_minimize"));
     document.getElementById("toolWinMax")?.addEventListener("click", () => call("window_toggle_maximize"));

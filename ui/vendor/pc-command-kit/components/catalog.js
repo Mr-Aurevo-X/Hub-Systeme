@@ -1,5 +1,7 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later
- * Copyright (C) 2026 Mr-Aurevo-X */
+/*
+ * Copyright (C) 2026 Mr-Aurevo-X
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 /* Mock catalogue aligné Atelier (categories config.json) */
 window.PC_COMMAND_CATALOG = {
   categories: [

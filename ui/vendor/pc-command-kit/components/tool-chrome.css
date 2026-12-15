@@ -1,5 +1,7 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later
- * Copyright (C) 2026 Mr-Aurevo-X */
+/*
+ * Copyright (C) 2026 Mr-Aurevo-X
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 /* Standalone tool windows — custom frameless chrome (no OS caption).
  * Drag via window_start_drag; resize via pointer-driven get/set_window_bounds
  * (SetWindowPos), with window_start_resize fallback (needs WS_THICKFRAME).
@@ -206,11 +208,29 @@ body.pcd-embed .tool-resize-edges {
 }
 
 /* Inset grips — avoid fighting WinForms shadow / DWM outer edge. */
-.tool-resize-edge.n { top: 8px; left: 20px; right: 20px; height: 10px; cursor: ns-resize; }
-.tool-resize-edge.s { bottom: 8px; left: 20px; right: 20px; height: 10px; cursor: ns-resize; }
-.tool-resize-edge.e { top: 20px; right: 8px; bottom: 20px; width: 10px; cursor: ew-resize; }
-.tool-resize-edge.w { top: 20px; left: 8px; bottom: 20px; width: 10px; cursor: ew-resize; }
-.tool-resize-edge.nw { top: 4px; left: 4px; width: 18px; height: 18px; cursor: nwse-resize; }
-.tool-resize-edge.ne { top: 4px; right: 4px; width: 18px; height: 18px; cursor: nesw-resize; }
-.tool-resize-edge.sw { bottom: 4px; left: 4px; width: 18px; height: 18px; cursor: nesw-resize; }
-.tool-resize-edge.se { bottom: 4px; right: 4px; width: 18px; height: 18px; cursor: nwse-resize; }
+/* Edges hug the window border. The window buttons start 6px from the top (28px buttons
+   centred in the 40px bar) and about 8px from the right: the edges stop before them, or a
+   click on MIN / MAX / CLOSE, or a double-click on the bar, would start a resize. */
+.tool-resize-edge.n { top: 0; left: 8px; right: 8px; height: 5px; cursor: ns-resize; }
+.tool-resize-edge.s { bottom: 0; left: 8px; right: 8px; height: 6px; cursor: ns-resize; }
+.tool-resize-edge.e { top: 8px; right: 0; bottom: 8px; width: 6px; cursor: ew-resize; }
+.tool-resize-edge.w { top: 8px; left: 0; bottom: 8px; width: 6px; cursor: ew-resize; }
+.tool-resize-edge.nw { top: 0; left: 0; width: 8px; height: 5px; cursor: nwse-resize; }
+.tool-resize-edge.ne { top: 0; right: 0; width: 8px; height: 5px; cursor: nesw-resize; }
+.tool-resize-edge.sw { bottom: 0; left: 0; width: 8px; height: 8px; cursor: nesw-resize; }
+.tool-resize-edge.se { bottom: 0; right: 0; width: 8px; height: 8px; cursor: nwse-resize; }
+
+/* Maximised: no resize edges (the bar keeps its whole height for double-click). */
+body.win-maximized .tool-resize-edges {
+  display: none !important;
+}
+
+/* Dialogs (About, donations): centred in the area under the title bar. */
+dialog:modal {
+  margin: auto;
+}
+
+body.frameless:not(.pcd-embed) dialog:modal {
+  inset: var(--tool-titlebar-h) 0 0 0;
+  max-height: calc(100% - var(--tool-titlebar-h) - 24px);
+}

@@ -1,5 +1,7 @@
-﻿/* SPDX-License-Identifier: GPL-3.0-or-later
- * Copyright (C) 2026 Mr-Aurevo-X */
+﻿/*
+ * Copyright (C) 2026 Mr-Aurevo-X
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 /* Apply atelier-theme.json tokens onto :root */
 (function (global) {
   const KEYS = ["bg", "panel", "panel2", "text", "muted", "accent", "cyan", "ok", "warn"];

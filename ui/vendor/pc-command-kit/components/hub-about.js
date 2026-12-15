@@ -122,8 +122,8 @@
       ${legalBtns}
     </div>
     <pre class="about-legal-body" id="aboutLegalBody" hidden></pre>
-    <p class="copyright">Copyright © 2026 Mr-Aurevo-X — tous droits réservés</p>
-    <p class="about-note">Redistribution, reverse engineering ou suppression du copyright interdits sans accord écrit.</p>
+    <p class="copyright">Copyright (C) 2026 Mr-Aurevo-X — logiciel libre, licence GNU GPL v3 ou ultérieure (GPL-3.0-or-later)</p>
+    <p class="about-note">Fourni « tel quel », sans aucune garantie.</p>
     <button type="submit" class="btn accent">Fermer</button>
   </form>
 </dialog>`;
