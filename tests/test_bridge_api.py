@@ -20,7 +20,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
 import webview.util  # noqa: E402
 
 import bridge_guard  # noqa: E402
-import window_chrome  # noqa: E402
 from bridge import Api  # noqa: E402
 
 
