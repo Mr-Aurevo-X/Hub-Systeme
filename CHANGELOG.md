@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.1.1
+
+- Security: the app run as administrator refuses whole drives, `C:\Users` and `ProgramData` as targets, and never opens a shortcut or script file (`.lnk`, `.url`, `.hta`, `.reg`…).
+- Window: it finds its own window instead of the one in front, gets its normal size back after minimise or maximise, and can no longer be resized by its edges while maximised; the resize edges no longer get in the way of the window buttons, and dialogs are centred.
+- Installer: the app starts after setup with your normal user rights.
+- Installer: the app always installs under `C:\Program Files`; a copy installed elsewhere by an older version is reported, and its desktop shortcut removed.
+- A task that runs out of time is now fully stopped before the app moves on, so it no longer keeps its files busy.
+- French: jump lists are labelled « Listes de raccourcis ».
+- Legal: the in-app terms now say they are governed by Belgian law, like `TERMS.md`; About states the GPL, the source link and the absence of warranty.
+
+Windows builds are not code-signed; SmartScreen may warn. Each asset is listed with its SHA-256 in `SHA256SUMS.txt`.
+
 ## 2.1.0
 
 - License changed to GPL-3.0-or-later. Versions 2.0.6 and earlier stay under the PolyForm Noncommercial License 1.0.0.
