@@ -24,6 +24,8 @@ _BARE_LAUNCH = re.compile(
     r'(?:\[\s*|cmd\s*=\s*\[\s*)"(powershell|powershell\.exe|powercfg|powercfg\.exe|cmd|cmd\.exe|'
     r'schtasks|reg|sc|netsh|wevtutil)"\s*,'
 )
+# Any subprocess call whose program is a bare file name, e.g. subprocess.run(["logoff", ...
+_BARE_CALL = re.compile(r'subprocess\.(?:run|Popen|call|check_call|check_output)\(\s*\[\s*"([A-Za-z0-9_.-]+)"')
 
 
 def test_no_bare_program_name_in_launch_lists():
@@ -32,7 +34,7 @@ def test_no_bare_program_name_in_launch_lists():
         if "vendor" in path.parts:
             continue
         text = path.read_text(encoding="utf-8", errors="replace")
-        for m in _BARE_LAUNCH.finditer(text):
+        for m in [*_BARE_LAUNCH.finditer(text), *_BARE_CALL.finditer(text)]:
             line = text.count("\n", 0, m.start()) + 1
             hits.append(f"{path.relative_to(ROOT)}:{line} {m.group(1)}")
     assert not hits, hits

@@ -1092,7 +1092,7 @@ if (-not $rows.Count) {
             return denied
         try:
             proc = subprocess.run(
-                ["logoff", str(sid)],
+                [_system_exe("logoff.exe"), str(sid)],
                 capture_output=True,
                 timeout=30,
                 creationflags=_CREATE_NO_WINDOW,
