@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.4
+
+Security patch release.
+
+- Security: Windows tools the hub starts (PowerShell, powercfg, logoff and others) are now launched by their full path in the Windows system folder, so a program with the same name elsewhere cannot be run in their place.
+
+Windows builds are not code-signed; SmartScreen may warn. Each asset is listed with its SHA-256 in `SHA256SUMS.txt`.
+
 ## 2.1.3
 
 - About: the app version is shown again (it read "Version ?" when the dashboard took a few seconds to load).
