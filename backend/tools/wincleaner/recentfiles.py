@@ -11,11 +11,19 @@ from typing import Any
 import unelevated
 from security import ps_quote_escape
 
+
+def _powershell_exe() -> str:
+    """Full System32 path: the hub runs as admin and must never start a powershell.exe
+    found in the current folder or on PATH."""
+    from security import powershell_exe
+
+    return powershell_exe()
+
 def _ps_json(script: str, timeout: int = 90):
     import json
     import subprocess
     proc = subprocess.run(
-        ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script],
+        [_powershell_exe(), "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script],
         capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout,
         creationflags=subprocess.CREATE_NO_WINDOW if hasattr(subprocess, "CREATE_NO_WINDOW") else 0,
     )

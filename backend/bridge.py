@@ -53,6 +53,20 @@ from tools.diskmap.host_api import DiskMapHostApi  # noqa: E402
 from tools.ramcleaner import RamCleanerApi  # noqa: E402
 import unelevated  # noqa: E402
 
+
+def _powershell_exe() -> str:
+    """Full System32 path: the hub runs as admin and must never start a powershell.exe
+    found in the current folder or on PATH."""
+    from security import powershell_exe
+
+    return powershell_exe()
+
+
+def _system_exe(name: str) -> str:
+    from security import system_exe
+
+    return system_exe(name)
+
 _PROTECTED_PIDS = frozenset({0, 4})
 _PROTECTED_NAMES = frozenset(
     {
@@ -77,7 +91,7 @@ _CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 def _ps_json(script: str, timeout: int = 60) -> Any:
     proc = subprocess.run(
-        ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script],
+        [_powershell_exe(), "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script],
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -351,7 +365,7 @@ $used = $total - $free
 """
         try:
             proc = subprocess.run(
-                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script],
+                [_powershell_exe(), "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script],
                 capture_output=True,
                 timeout=30,
                 creationflags=_CREATE_NO_WINDOW,
@@ -791,7 +805,7 @@ class PowerPlanApi(_GateMixin):
     def list_plans(self) -> dict:
         try:
             proc = subprocess.run(
-                ["powercfg", "/list"],
+                [_system_exe("powercfg.exe"), "/list"],
                 capture_output=True,
                 timeout=30,
                 creationflags=_CREATE_NO_WINDOW,
@@ -821,7 +835,7 @@ class PowerPlanApi(_GateMixin):
             return denied
         try:
             proc = subprocess.run(
-                ["powercfg", "/setactive", guid_s],
+                [_system_exe("powercfg.exe"), "/setactive", guid_s],
                 capture_output=True,
                 timeout=20,
                 creationflags=_CREATE_NO_WINDOW,

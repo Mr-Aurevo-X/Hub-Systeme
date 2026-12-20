@@ -10,6 +10,14 @@ import subprocess
 from typing import Any
 
 
+def _powershell_exe() -> str:
+    """Full System32 path: the hub runs as admin and must never start a powershell.exe
+    found in the current folder or on PATH."""
+    from .security import powershell_exe
+
+    return powershell_exe()
+
+
 def _decode_cli(data: bytes | str | None) -> str:
     if data is None:
         return ""
@@ -29,7 +37,7 @@ def _decode_cli(data: bytes | str | None) -> str:
 
 def _ps_json(script: str, timeout: int = 60) -> Any:
     cmd = [
-        "powershell",
+        _powershell_exe(),
         "-NoProfile",
         "-ExecutionPolicy",
         "Bypass",

@@ -30,6 +30,14 @@ from suite_launch import resolve_suite_accent, resolve_suite_language  # noqa: E
 import unelevated  # noqa: E402
 
 
+def _powershell_exe() -> str:
+    """Full System32 path: the hub runs as admin and must never start a powershell.exe
+    found in the current folder or on PATH."""
+    from security import powershell_exe
+
+    return powershell_exe()
+
+
 def winclean_runtime_root() -> Path:
     """PS API root: api/Invoke-WinCleanApi.ps1 + modules/*.ps1 + lists/ + logs/."""
     return Path(__file__).resolve().parent.parent / "winclean_runtime"
@@ -379,7 +387,7 @@ class WinCleanerHostApi:
 
             proc = subprocess.Popen(
                 [
-                    "powershell.exe",
+                    _powershell_exe(),
                     "-NoProfile",
                     "-ExecutionPolicy",
                     "Bypass",

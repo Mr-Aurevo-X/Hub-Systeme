@@ -12,6 +12,14 @@ from typing import Any
 
 from security import ps_quote_escape
 
+
+def _powershell_exe() -> str:
+    """Full System32 path: the hub runs as admin and must never start a powershell.exe
+    found in the current folder or on PATH."""
+    from security import powershell_exe
+
+    return powershell_exe()
+
 _META_RE = re.compile(r'[;&|<>`"$\n\r]')
 _ALLOWED_PROG_SUFFIX = {".exe", ".cmd"}
 
@@ -20,7 +28,7 @@ def _ps_json(script: str, timeout: int = 90):
     import json
     import subprocess
     proc = subprocess.run(
-        ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script],
+        [_powershell_exe(), "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script],
         capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout,
         creationflags=subprocess.CREATE_NO_WINDOW if hasattr(subprocess, "CREATE_NO_WINDOW") else 0,
     )
@@ -81,7 +89,7 @@ def set_task_enabled(task_name: str, task_path: str, enabled: bool) -> dict[str,
         verb = "Enable-ScheduledTask" if enabled else "Disable-ScheduledTask"
         script = f"$ErrorActionPreference='Stop'; try {{ {verb} -TaskName '{tn}' -TaskPath '{tp}' | Out-Null; 'OK' }} catch {{ $_.Exception.Message }}"
         proc = subprocess.run(
-            ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script],
+            [_powershell_exe(), "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script],
             capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60,
             creationflags=subprocess.CREATE_NO_WINDOW if hasattr(subprocess, "CREATE_NO_WINDOW") else 0,
         )
@@ -120,7 +128,7 @@ try {{
 }} catch {{ $_.Exception.Message }}
 """
         proc = subprocess.run(
-            ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script],
+            [_powershell_exe(), "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script],
             capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60,
             creationflags=subprocess.CREATE_NO_WINDOW if hasattr(subprocess, "CREATE_NO_WINDOW") else 0,
         )
