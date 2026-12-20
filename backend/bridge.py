@@ -270,8 +270,8 @@ class UninstXApi(_GateMixin):
             resolved = safe_resolve_under(path)
             if resolved is None or not is_probably_user_data_path(resolved):
                 return {"ok": False, "error": "Chemin invalide"}
-            target = resolved.parent if resolved.is_file() else resolved
-            if not target.exists():
+            target = unelevated.existing_dir(resolved.parent if resolved.is_file() else resolved)
+            if target is None:
                 return {"ok": False, "error": "Chemin introuvable"}
             unelevated.open_with_shell(str(target))
             return {"ok": True}
@@ -774,6 +774,9 @@ $used = $total - $free
         safe, err = safe_open_path(folder, deny_exec=True)
         if safe is None:
             return {"ok": False, "error": err or "Chemin refuse"}
+        safe = unelevated.existing_dir(safe)
+        if safe is None:
+            return {"ok": False, "error": "Chemin refuse"}
         try:
             unelevated.open_with_shell(str(safe))
             return {"ok": True}

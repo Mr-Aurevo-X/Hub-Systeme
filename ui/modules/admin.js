@@ -241,7 +241,7 @@ export async function mount(root) {
             let capLine = "";
             if (Number.isFinite(design) && design > 0 && Number.isFinite(full) && full > 0) {
               const z = Math.round((full / design) * 100);
-              capLine = `<p style="font-size:0.84rem;margin:2px 0">${t("adCapacity")}<strong>${esc(String(full))} mWh / ${esc(String(design))} mWh design (~${z}%)</strong></p>`;
+              capLine = `<p style="font-size:0.84rem;margin:2px 0">${t("adCapacity")}<strong>${esc(String(full))} mWh / ${esc(String(design))} mWh design (~${esc(String(z))}%)</strong></p>`;
             }
             return `<div style="margin-bottom:8px">
               <p style="font-size:0.84rem;margin:2px 0"><strong>${esc(name)}</strong></p>
@@ -423,7 +423,7 @@ export async function mount(root) {
             const jobCount = p.jobCount ?? (Array.isArray(p.jobs) ? p.jobs.length : 0);
             return `<tr>
               <td style="font-weight:600">${esc(p.name || "")}</td>
-              <td style="font-variant-numeric:tabular-nums">${jobCount}</td>
+              <td style="font-variant-numeric:tabular-nums">${esc(jobCount)}</td>
               <td style="font-size:0.8rem;color:var(--muted)">${esc(p.status || p.state || "—")}</td>
               <td>${
                 jobCount > 0

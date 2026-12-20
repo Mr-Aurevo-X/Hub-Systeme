@@ -246,7 +246,7 @@ def open_folder_select(path: str) -> dict[str, Any]:
                 parent = parent.resolve()
             except (OSError, RuntimeError):
                 return {"ok": False, "error": "chemin invalide"}
-            if not parent.exists() or str(parent).startswith("\\\\"):
+            if unelevated.existing_dir(parent) is None or str(parent).startswith("\\\\"):
                 return {"ok": False, "error": "dossier parent introuvable"}
             unelevated.open_with_shell(str(parent))
             return {"ok": True, "folder": str(parent)}
@@ -256,7 +256,7 @@ def open_folder_select(path: str) -> dict[str, Any]:
             return {"ok": True, "folder": str(p.parent)}
 
         folder = p if p.is_dir() else p.parent
-        if not folder.exists():
+        if unelevated.existing_dir(folder) is None:
             return {"ok": False, "error": "dossier parent introuvable"}
         unelevated.open_with_shell(str(folder))
         return {"ok": True, "folder": str(folder)}

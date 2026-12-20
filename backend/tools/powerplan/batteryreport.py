@@ -131,9 +131,10 @@ def open_folder(path: str) -> dict[str, Any]:
     try:
         p = Path(path or "")
         folder = p.parent if p.suffix else p
-        if not folder.is_dir():
+        folder = unelevated.existing_dir(folder)
+        if folder is None:
             return {"ok": False, "error": "Dossier introuvable"}
-        unelevated.open_with_shell(str(folder.resolve()))
-        return {"ok": True, "folder": str(folder.resolve())}
+        unelevated.open_with_shell(str(folder))
+        return {"ok": True, "folder": str(folder)}
     except Exception as exc:
         return {"ok": False, "error": str(exc)}

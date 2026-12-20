@@ -723,7 +723,12 @@ class WinCleanerHostApi:
         if safe is None:
             return {"ok": False, "error": err or "Chemin refuse"}
         try:
-            unelevated.open_with_shell(str(safe))
+            if safe.is_file():
+                unelevated.open_with_shell(str(safe), select=True)
+            elif unelevated.existing_dir(safe) is not None:
+                unelevated.open_with_shell(str(safe))
+            else:
+                return {"ok": False, "error": "Chemin refuse"}
             return {"ok": True}
         except OSError as exc:
             return {"ok": False, "error": str(exc)}

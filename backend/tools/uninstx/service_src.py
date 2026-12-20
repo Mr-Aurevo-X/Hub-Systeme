@@ -318,8 +318,8 @@ class Api(WindowChromeMixin):
             resolved = safe_resolve_under(path)
             if resolved is None or not is_probably_user_data_path(resolved):
                 return {"ok": False, "error": "Chemin invalide"}
-            target = resolved.parent if resolved.is_file() else resolved
-            if not target.exists():
+            target = unelevated.existing_dir(resolved.parent if resolved.is_file() else resolved)
+            if target is None:
                 return {"ok": False, "error": "Chemin introuvable"}
             unelevated.open_with_shell(str(target))
             return {"ok": True}

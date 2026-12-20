@@ -400,6 +400,9 @@ class DiskMapHostApi:
         safe, err = safe_open_path(target, deny_exec=True)
         if safe is None:
             return {"ok": False, "error": err or f"Introuvable: {path}"}
+        safe = unelevated.existing_dir(safe)
+        if safe is None:
+            return {"ok": False, "error": f"Introuvable: {path}"}
         try:
             unelevated.open_with_shell(str(safe))
             return {"ok": True, "error": None}

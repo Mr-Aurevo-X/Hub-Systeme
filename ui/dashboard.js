@@ -290,7 +290,7 @@ function renderDisks(disks) {
       if (d.bus === "USB" || d.kind === "removable") cls += " usb";
       const letter = esc((d.device || d.mount || d.letter || "?").replace(/\\+$/, ""));
       const title = esc(d.label || d.name || letter);
-      return `<div class="drow ${cls}"><span class="ltr">${letter}</span><div class="dbar" title="${title}"><i style="width:${pct}%"></i></div><span class="pct">${pct}%</span></div>`;
+      return `<div class="drow ${esc(cls)}"><span class="ltr">${letter}</span><div class="dbar" title="${title}"><i style="width:${esc(pct)}%"></i></div><span class="pct">${esc(pct)}%</span></div>`;
     })
     .join("");
 }

@@ -610,7 +610,7 @@ async function mountTraces(body, api, setStatus, askConfirm, setProgress) {
     resultEl.innerHTML = cats
       .map((c) => {
         const label = c.label || c.Label || c.id || c.Id || "?";
-        const count = c.count != null ? c.count : c.Count != null ? c.Count : 0;
+        const count = Number(c.count != null ? c.count : c.Count != null ? c.Count : 0) || 0;
         const size = c.sizeText || c.SizeText || fmtBytes(c.bytes || c.Bytes || 0);
         const note = c.note || c.Note || "";
         const items = c.items || c.Items || [];
@@ -632,7 +632,7 @@ async function mountTraces(body, api, setStatus, askConfirm, setProgress) {
             ? `<li class="meta">${t("scShownOf", { shown: items.length, total: count })}</li>`
             : "";
         return `<div class="traces-group">
-          <h4>${esc(label)} — ${count} · ${esc(size)}${note ? ` · ${esc(note)}` : ""}</h4>
+          <h4>${esc(label)} — ${esc(count)} · ${esc(size)}${note ? ` · ${esc(note)}` : ""}</h4>
           <ul class="traces-list">${lis}${more}</ul>
         </div>`;
       })

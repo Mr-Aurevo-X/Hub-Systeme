@@ -523,6 +523,26 @@ def windows_dir() -> str:
     return buf.value if 0 < n < 260 else r"C:\Windows"
 
 
+def existing_dir(path) -> "Path | None":
+    """Resolve a path that came from the page; return it only if it is an existing directory.
+
+    Used before open_with_shell so the page can never make the shell launch a file.
+    """
+    from pathlib import Path
+
+    raw = str(path or "").strip().strip('"')
+    if not raw:
+        return None
+    try:
+        p = Path(raw).resolve(strict=True)
+    except (OSError, RuntimeError, ValueError):
+        return None
+    try:
+        return p if p.is_dir() else None
+    except OSError:
+        return None
+
+
 def open_with_shell(target: str, *, select: bool = False) -> None:
     """Open a file, folder or https URL with its default app, without admin rights.
 
