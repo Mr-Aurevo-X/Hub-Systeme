@@ -552,10 +552,10 @@ async function boot() {
     const bootLang = await resolveBootLanguage();
     setLang(bootLang, { silent: true });
     applyShellI18n();
+    void loadAppVersion(); // before the dashboard: its mount can take seconds
     await showView("dashboard");
     const bootView = (location.hash || "").replace(/^#/, "").trim();
     if (bootView && bootView !== "dashboard") await showView(bootView);
-    void loadAppVersion();
   } catch (err) {
     console.error("[Hub boot]", err);
     showBootError(err);
