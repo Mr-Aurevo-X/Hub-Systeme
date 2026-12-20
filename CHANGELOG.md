@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.3
+
+- About: the app version is shown again (it read "Version ?" when the dashboard took a few seconds to load).
+
+Windows builds are not code-signed; SmartScreen may warn. Each asset is listed with its SHA-256 in `SHA256SUMS.txt`.
+
 ## 2.1.2
 
 Security patch release.
