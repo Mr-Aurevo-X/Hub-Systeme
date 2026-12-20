@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.1.2
+
+Security patch release.
+
+- Security: a path sent by the interface opens only if it is an existing folder.
+- Quick search and recent files open only documents, images, audio and video; any other file is shown selected in Explorer instead of being launched. The cleaner shows files in Explorer instead of opening them.
+- Security: more values (battery, printers, traces) are escaped before display.
+- Crypto tips: the dialog now works the same way in every app; the Discord and tips buttons no longer open twice per click; XRP and XLM are shown with no destination tag or memo.
+- Build: every Python dependency of the app is now pinned to an exact version.
+
+Windows builds are not code-signed; SmartScreen may warn. Each asset is listed with its SHA-256 in `SHA256SUMS.txt`.
+
 ## 2.1.1
 
 - Security: the app run as administrator refuses whole drives, `C:\Users` and `ProgramData` as targets, and never opens a shortcut or script file (`.lnk`, `.url`, `.hta`, `.reg`…).
