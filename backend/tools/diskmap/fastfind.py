@@ -228,8 +228,10 @@ def open_file(path: str) -> dict[str, Any]:
         p, err = safe_open_path(path)
         if p is None or not p.is_file() or not is_probably_user_data_path(p):
             return {"ok": False, "error": err or "chemin invalide"}
-        unelevated.open_with_shell(str(p))
-        return {"ok": True}
+        mode = unelevated.open_document(p)
+        if mode is None:
+            return {"ok": False, "error": "chemin invalide"}
+        return {"ok": True, "mode": mode}
     except Exception as exc:
         return {"ok": False, "error": str(exc)}
 

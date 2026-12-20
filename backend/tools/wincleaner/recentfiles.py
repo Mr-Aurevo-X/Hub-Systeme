@@ -77,8 +77,16 @@ def open_target(path: str) -> dict[str, Any]:
         safe, err = safe_open_path(path, deny_exec=True)
         if safe is None:
             return {"ok": False, "error": err or "Chemin refuse"}
-        unelevated.open_with_shell(str(safe))
-        return {"ok": True}
+        if safe.is_dir():
+            folder = unelevated.existing_dir(safe)
+            if folder is None:
+                return {"ok": False, "error": "Chemin refuse"}
+            unelevated.open_with_shell(str(folder))
+            return {"ok": True, "mode": "folder"}
+        mode = unelevated.open_document(safe)
+        if mode is None:
+            return {"ok": False, "error": "Chemin refuse"}
+        return {"ok": True, "mode": mode}
     except Exception as exc:
         return {"ok": False, "error": str(exc)}
 

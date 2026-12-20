@@ -543,6 +543,38 @@ def existing_dir(path) -> "Path | None":
         return None
 
 
+# File types a click from the page may open with their default app. Anything else is only
+# shown selected in Explorer: a type missing from a deny-list would otherwise be launched.
+OPENABLE_EXTS = frozenset({
+    ".txt", ".log", ".md", ".csv", ".json", ".xml", ".pdf", ".rtf", ".odt", ".ods", ".odp",
+    ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx",
+    ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp", ".tif", ".tiff", ".heic", ".ico",
+    ".mp3", ".wav", ".flac", ".ogg", ".m4a", ".aac", ".opus",
+    ".mp4", ".mkv", ".avi", ".mov", ".webm", ".wmv",
+})
+
+
+def open_document(path) -> "str | None":
+    """Open an existing local file from the page: a known document type opens with its app,
+    any other file is shown selected in its folder. Returns "opened", "shown" or None."""
+    from pathlib import Path
+
+    raw = str(path or "").strip().strip('"')
+    if not raw or raw.startswith("\\\\") or raw.startswith("//"):
+        return None
+    try:
+        p = Path(raw).resolve(strict=True)
+        if not p.is_file() or str(p).startswith("\\\\"):
+            return None
+    except (OSError, RuntimeError, ValueError):
+        return None
+    if p.suffix.lower() in OPENABLE_EXTS:
+        open_with_shell(str(p))
+        return "opened"
+    open_with_shell(str(p), select=True)
+    return "shown"
+
+
 def open_with_shell(target: str, *, select: bool = False) -> None:
     """Open a file, folder or https URL with its default app, without admin rights.
 
