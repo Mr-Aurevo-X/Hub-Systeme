@@ -152,6 +152,15 @@ OTHER_ROUTE = {
     "backend/tools/powerplan/batteryreport.py:_BATTERY_STATUS": "carries both languages (statusLabelEn/Fr)",
     "backend/tools/diskmap/host_api.py:Choisir un dossier": "title of the native fallback folder picker",
 }
+# PowerShell: texts that never reach the page (patterns, file headers, names looked up on disk).
+PS1_OWN_OUTPUT = {"Report.ps1", "WinClean.ps1"}  # the HTML report and the command line
+PS1_NOT_SHOWN = {
+    "Captures d'écran",
+    "# WinCleaner — exclusions utilisateur (un motif ou chemin par ligne)",
+    "# Les chemins contenant un motif sont ignorés au nettoyage / purge",
+    "# Réactiver les tâches WinClean",
+    "# Les fichiers/dossiers listés ont été retirés (restauration manuelle si backup).",
+}
 # Text of the errorKey the page shows by key (UNAVAILABLE_ERROR): pack key -> text equal to it.
 KEYED = {"scUserWorkerUnavailable"}
 FRENCH = re.compile(
@@ -284,6 +293,30 @@ class BackendMessages(unittest.TestCase):
             if not any(rx.match(sample) for _, rx in matchers):
                 missing.append(f"{where}: {text!r}")
         self.assertEqual(missing, [], "backend text without an English translation (add a be... key)")
+
+    def test_every_text_of_the_cleaning_scripts_is_translated(self):
+        """Same rule for the PowerShell scripts: their labels, reasons and log lines reach the page."""
+        matchers = _matchers(self.fr, self.en)
+        scripts = sorted((ROOT / "backend" / "tools" / "winclean_runtime").rglob("*.ps1"))
+        self.assertGreater(len(scripts), 10)
+        literal = re.compile(r"'((?:[^'\n]|'')*)'|\"((?:[^\"`\n]|`.)*)\"")
+        accent = re.compile(r"[àâçéèêëîïôûùü]", re.IGNORECASE)
+        seen, missing = 0, []
+        for path in scripts:
+            for number, line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), 1):
+                if line.lstrip().startswith("#"):
+                    continue
+                for single, double in literal.findall(line):
+                    text = single.replace("''", "'") if single else double
+                    if not accent.search(text) or text.startswith("(?i)") or text in PS1_NOT_SHOWN or path.name in PS1_OWN_OUTPUT:
+                        continue
+                    seen += 1
+                    # $(...), $name and {0} are the parts known only when the script runs.
+                    sample = re.sub(r"\$\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)|\$[A-Za-z_][\w:]*|\{\d\}", "x", text)
+                    if not any(rx.match(sample) for _, rx in matchers):
+                        missing.append(f"{path.name}:{number}: {text!r}")
+        self.assertGreater(seen, 60, "the scan found almost nothing: the scan is broken")
+        self.assertEqual(missing, [], "script text without an English translation (add a beWc... key)")
 
     def test_translations_are_english_not_a_copy_of_the_french(self):
         same = [k for k in self.fr

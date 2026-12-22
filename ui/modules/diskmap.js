@@ -66,16 +66,22 @@ export async function mount(root) {
   await ctx.setSegment("dm-map");
 }
 
-async function renderSegment(id, body, ctx) {
+async function renderSegment(id, host, ctx) {
   const { setStatus, askConfirm, setProgress } = ctx;
-  if (typeof body._dmCleanup === "function") {
+  const left = host.firstElementChild;
+  if (typeof left?._dmCleanup === "function") {
     try {
-      body._dmCleanup();
+      left._dmCleanup();
     } catch (_) {}
-    body._dmCleanup = null;
+    left._dmCleanup = null;
   }
-  const gen = (body._scGen = (body._scGen || 0) + 1);
-  const alive = makeAlive(body, gen);
+  const gen = (host._scGen = (host._scGen || 0) + 1);
+  const alive = makeAlive(host, gen);
+  // Each sub-tool gets its own container: one left while it was still loading writes there,
+  // not in the sub-tool opened after it.
+  const body = document.createElement("div");
+  body.style.display = "contents";
+  host.replaceChildren(body);
   body.innerHTML = `<div class="empty-state">${t("commonLoading")}</div>`;
 
   try {
@@ -96,7 +102,6 @@ async function renderSegment(id, body, ctx) {
   } catch (e) {
     if (!alive()) return;
     const msg = String(e.message || e);
-    if (/Cannot set properties of null/i.test(msg)) return;
     setStatus(msg, "error");
     body.innerHTML = `<div class="empty-state">${esc(msg)}</div>`;
   }
@@ -143,12 +148,6 @@ const DM_PALETTE = [
 ];
 
 async function mountDiskMap(body, api, setStatus, setProgress) {
-  if (typeof body._dmCleanup === "function") {
-    try {
-      body._dmCleanup();
-    } catch (_) {}
-    body._dmCleanup = null;
-  }
   body.innerHTML = `
     <div class="dm-map-shell">
       <div class="panel dm-toolbar">
@@ -755,16 +754,16 @@ async function mountDmSearch(body, api, setStatus, setProgress) {
       </div>
     </div>`;
 
-  document.getElementById("srGo").onclick = async () => {
-    const root = document.getElementById("srRoot").value.trim() || "C:\\";
-    const query = document.getElementById("srQ").value.trim();
+  body.querySelector("#srGo").onclick = async () => {
+    const root = body.querySelector("#srRoot").value.trim() || "C:\\";
+    const query = body.querySelector("#srQ").value.trim();
     if (!query) return setStatus(t("dmQueryRequired"), "error");
     setStatus(t("commonSearching"));
     const start = unwrapData(await api.start_search(root, query, {}));
     if (!start?.ok) return setStatus(start?.error || t("commonFailed"), "error");
     const prog = await pollDm(() => api.get_search_progress(), setStatus, setProgress);
     const items = dmFilesFromProgress(prog);
-    document.getElementById("srBody").innerHTML = (items || [])
+    body.querySelector("#srBody").innerHTML = (items || [])
       .slice(0, 400)
       .map(
         (f) =>
@@ -798,28 +797,28 @@ async function mountDmLarge(body, api, setStatus, askConfirm, setProgress) {
       </div>
     </div>`;
 
-  document.getElementById("lgPick").onclick = async () => {
+  body.querySelector("#lgPick").onclick = async () => {
     try {
       const res = unwrapData(await api.pick_folder());
       if (res?.ok === false) return setStatus(apiErr(res, "pick_folder"), "error");
       const path = res?.path || null;
-      if (path) document.getElementById("lgRoot").value = path;
+      if (path) body.querySelector("#lgRoot").value = path;
       else setStatus(t("commonNoFolderPicked"));
     } catch (e) {
       setStatus(String(e.message || e), "error");
     }
   };
 
-  document.getElementById("lgGo").onclick = async () => {
-    const root = document.getElementById("lgRoot").value.trim() || "C:\\";
-    const minMb = Number(document.getElementById("lgMin").value) || 50;
+  body.querySelector("#lgGo").onclick = async () => {
+    const root = body.querySelector("#lgRoot").value.trim() || "C:\\";
+    const minMb = Number(body.querySelector("#lgMin").value) || 50;
     setStatus(t("dmScanningLarge"));
     const start = unwrapData(await api.start_scan_large(root, 80, minMb));
     if (!start?.ok) return setStatus(start?.error || t("commonFailed"), "error");
     const prog = await pollDm(() => api.get_large_progress(), setStatus, setProgress);
     if (prog.error) return setStatus(prog.error, "error");
     const files = dmFilesFromProgress(prog);
-    document.getElementById("lgBody").innerHTML = (files || [])
+    body.querySelector("#lgBody").innerHTML = (files || [])
       .map(
         (f) =>
           `<tr><td class="wrap">${esc(f.path || f.Path || f.name || "")}</td><td>${esc(
@@ -862,27 +861,27 @@ async function mountDmEmpty(body, api, setStatus, askConfirm, setProgress) {
       </div>
     </div>`;
 
-  document.getElementById("emPick").onclick = async () => {
+  body.querySelector("#emPick").onclick = async () => {
     try {
       const res = unwrapData(await api.pick_folder());
       if (res?.ok === false) return setStatus(apiErr(res, "pick_folder"), "error");
       const path = res?.path || null;
-      if (path) document.getElementById("emRoot").value = path;
+      if (path) body.querySelector("#emRoot").value = path;
       else setStatus(t("commonNoFolderPicked"));
     } catch (e) {
       setStatus(String(e.message || e), "error");
     }
   };
 
-  document.getElementById("emGo").onclick = async () => {
-    const root = document.getElementById("emRoot").value.trim() || "C:\\";
+  body.querySelector("#emGo").onclick = async () => {
+    const root = body.querySelector("#emRoot").value.trim() || "C:\\";
     setStatus(t("dmSearchingEmpty"));
     const start = unwrapData(await api.start_find_empty(root));
     if (!start?.ok) return setStatus(start?.error || t("commonFailed"), "error");
     const prog = await pollDm(() => api.get_empty_progress(), setStatus, setProgress);
     if (prog.error) return setStatus(prog.error, "error");
     const folders = dmFilesFromProgress(prog);
-    document.getElementById("emBody").innerHTML = (folders || [])
+    body.querySelector("#emBody").innerHTML = (folders || [])
       .map(
         (f) => {
           const p = typeof f === "string" ? f : f.path || f.Path || "";
@@ -925,20 +924,20 @@ async function mountDmDupes(body, api, setStatus, askConfirm, setProgress) {
       </div>
     </div>`;
 
-  document.getElementById("duPick").onclick = async () => {
+  body.querySelector("#duPick").onclick = async () => {
     try {
       const res = unwrapData(await api.pick_folder());
       if (res?.ok === false) return setStatus(apiErr(res, "pick_folder"), "error");
       const path = res?.path || null;
-      if (path) document.getElementById("duRoot").value = path;
+      if (path) body.querySelector("#duRoot").value = path;
       else setStatus(t("commonNoFolderPicked"));
     } catch (e) {
       setStatus(String(e.message || e), "error");
     }
   };
 
-  document.getElementById("duGo").onclick = async () => {
-    const folder = document.getElementById("duRoot").value.trim();
+  body.querySelector("#duGo").onclick = async () => {
+    const folder = body.querySelector("#duRoot").value.trim();
     if (!folder) return setStatus(t("dmFolderRequired"), "error");
     setStatus(t("dmScanningDupes"));
     const start = unwrapData(await api.start_scan_duplicates(folder));
@@ -946,7 +945,7 @@ async function mountDmDupes(body, api, setStatus, askConfirm, setProgress) {
     const prog = await pollDm(() => api.get_dup_progress(), setStatus, setProgress);
     if (prog.error) return setStatus(prog.error, "error");
     const groups = dmFilesFromProgress(prog);
-    document.getElementById("duBody").innerHTML = (groups || [])
+    body.querySelector("#duBody").innerHTML = (groups || [])
       .slice(0, 200)
       .map((g, i) => {
         const paths = g.paths || g.files || [];
@@ -970,13 +969,13 @@ async function mountDmHealth(body, api, setStatus) {
         <pre class="meta" id="dhOut" style="white-space:pre-wrap;margin-top:10px;max-height:420px;overflow:auto"></pre>
       </div>
     </div>`;
-  document.getElementById("dhGo").onclick = async () => {
+  body.querySelector("#dhGo").onclick = async () => {
     setStatus(t("dmReadingDisks"));
     const res = await api.get_disk_info();
-    document.getElementById("dhOut").textContent = JSON.stringify(res, null, 2).slice(0, 10000);
+    body.querySelector("#dhOut").textContent = JSON.stringify(res, null, 2).slice(0, 10000);
     setStatus(res?.ok === false ? res.error || t("commonFailed") : t("dmDisksOk"), res?.ok === false ? "error" : "ok");
   };
-  document.getElementById("dhGo").click();
+  body.querySelector("#dhGo").click();
 }
 
 async function mountDmDiff(body, api, setStatus) {
@@ -990,14 +989,14 @@ async function mountDmDiff(body, api, setStatus) {
         <pre class="meta" id="dfOut" style="white-space:pre-wrap;margin-top:10px;max-height:420px;overflow:auto"></pre>
       </div>
     </div>`;
-  document.getElementById("dfSnap").onclick = async () => {
+  body.querySelector("#dfSnap").onclick = async () => {
     const res = await api.take_snapshot();
-    document.getElementById("dfOut").textContent = JSON.stringify(res, null, 2).slice(0, 8000);
+    body.querySelector("#dfOut").textContent = JSON.stringify(res, null, 2).slice(0, 8000);
     setStatus(res?.ok === false ? res.error || t("commonFailed") : t("dmSnapshotTaken"), res?.ok === false ? "error" : "ok");
   };
-  document.getElementById("dfCmp").onclick = async () => {
+  body.querySelector("#dfCmp").onclick = async () => {
     const res = await api.compare_snapshot();
-    document.getElementById("dfOut").textContent = JSON.stringify(res, null, 2).slice(0, 8000);
+    body.querySelector("#dfOut").textContent = JSON.stringify(res, null, 2).slice(0, 8000);
     setStatus(res?.ok === false ? res.error || t("commonFailed") : t("dmCompareOk"), res?.ok === false ? "error" : "ok");
   };
 }

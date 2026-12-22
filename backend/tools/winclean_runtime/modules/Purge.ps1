@@ -638,7 +638,7 @@ function Remove-WinCleanLeftoverHits {
         }
         catch {
             $failed++
-            Write-WinCleanLog -Message "Échec $($h.Name): $($_.Exception.Message)" -LogPath $LogPath -Level WARN
+            Write-WinCleanLog -Message "Suppression échouée ($($h.Name)): $($_.Exception.Message)" -LogPath $LogPath -Level WARN
         }
     }
 

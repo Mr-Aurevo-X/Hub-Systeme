@@ -223,10 +223,15 @@ export async function mount(root) {
   await ctx.setSegment("wc-health");
 }
 
-async function renderSegment(id, body, ctx) {
+async function renderSegment(id, host, ctx) {
   const { setStatus, askConfirm, setProgress } = ctx;
-  const gen = (body._scGen = (body._scGen || 0) + 1);
-  const alive = makeAlive(body, gen);
+  const gen = (host._scGen = (host._scGen || 0) + 1);
+  const alive = makeAlive(host, gen);
+  // Each sub-tool gets its own container: one left while it was still loading writes there,
+  // not in the sub-tool opened after it.
+  const body = document.createElement("div");
+  body.style.display = "contents";
+  host.replaceChildren(body);
   body.innerHTML = `<div class="empty-state">${t("scLoading")}</div>`;
 
   try {
@@ -249,7 +254,6 @@ async function renderSegment(id, body, ctx) {
   } catch (e) {
     if (!alive()) return;
     const msg = String(e.message || e);
-    if (/Cannot set properties of null/i.test(msg)) return;
     setStatus(msg, "error");
     body.innerHTML = `<div class="empty-state">${esc(msg)}</div>`;
   }
@@ -289,8 +293,8 @@ async function mountHealth(body, api, setStatus, askConfirm) {
     try {
       const res = await runSync(api, "getHealth", {});
       const data = res.data || res;
-      document.getElementById("hcOut").textContent = JSON.stringify(data, null, 2).slice(0, 4000);
-      const cards = document.getElementById("hcCards");
+      body.querySelector("#hcOut").textContent = JSON.stringify(data, null, 2).slice(0, 4000);
+      const cards = body.querySelector("#hcCards");
       const disks = data.disks || data.Disks || [];
       const disk0 = Array.isArray(disks) && disks.length ? disks[0] : data.disk || data.Disk || {};
       let adminLabel = data.admin === true || data.Admin === true ? t("commonYes") : data.admin === false ? t("commonNo") : "—";
@@ -334,7 +338,7 @@ async function mountHealth(body, api, setStatus, askConfirm) {
       }
       const rows = res?.folders || res?.paths || res?.items || res?.data?.folders || res?.data || [];
       const list = Array.isArray(rows) ? rows : [];
-      document.getElementById("hcTempBody").innerHTML = list.length
+      body.querySelector("#hcTempBody").innerHTML = list.length
         ? list
             .map(
               (r) =>
@@ -351,23 +355,23 @@ async function mountHealth(body, api, setStatus, askConfirm) {
     }
   }
 
-  document.getElementById("hcRefresh").onclick = loadHealth;
-  document.getElementById("hcTemp").onclick = loadTemp;
-  document.getElementById("hcRecycle").onclick = async () => {
+  body.querySelector("#hcRefresh").onclick = loadHealth;
+  body.querySelector("#hcTemp").onclick = loadTemp;
+  body.querySelector("#hcRecycle").onclick = async () => {
     if (!(await askConfirm(t("scConfirmEmptyRecycle"), t("confirmTitle")))) return;
     const prep = await api.prepare_empty_recycle_bin();
     if (!prep?.ok) return setStatus(prep?.error || t("commonRefused"), "error");
     const r = await api.empty_recycle_bin(prep.token);
     setStatus(r?.ok ? t("scRecycleEmptied") : apiErr(r), r?.ok ? "ok" : "error");
   };
-  document.getElementById("hcIcons").onclick = async () => {
+  body.querySelector("#hcIcons").onclick = async () => {
     if (!(await askConfirm(t("scConfirmRebuildIcons"), t("confirmTitle")))) return;
     const prep = await api.prepare_rebuild_icon_cache();
     if (!prep?.ok) return setStatus(prep?.error || t("commonRefused"), "error");
     const r = await api.rebuild_icon_cache(prep.token);
     setStatus(r?.ok ? t("scIconsRebuilt") : apiErr(r), r?.ok ? "ok" : "error");
   };
-  document.getElementById("hcRecent").onclick = async () => {
+  body.querySelector("#hcRecent").onclick = async () => {
     if (!(await askConfirm(t("scConfirmClearRecent"), t("confirmTitle")))) return;
     const prep = await api.prepare_clear_recent_files();
     if (!prep?.ok) return setStatus(prep?.error || t("commonRefused"), "error");
@@ -412,7 +416,7 @@ async function mountClean(body, api, setStatus, askConfirm, setProgress) {
       const data = res.data || res;
       const all = data.categories || data.Categories || data.items || [];
       categories = (Array.isArray(all) ? all : []).filter((c) => !c.TracesOnly && !c.tracesOnly);
-      document.getElementById("clList").innerHTML = categories.length
+      body.querySelector("#clList").innerHTML = categories.length
         ? categories
             .map((c) => {
               const id = c.id || c.Id || c.name || c.Name;
@@ -425,19 +429,19 @@ async function mountClean(body, api, setStatus, askConfirm, setProgress) {
             })
             .join("")
         : `<p class="empty-state">${t("scNoCategory")}</p>`;
-      document.getElementById("clMeta").textContent = t("scCategoryCount", { n: categories.length });
+      body.querySelector("#clMeta").textContent = t("scCategoryCount", { n: categories.length });
       setStatus(t("scCategoriesReady"), "ok");
     } catch (e) {
       setStatus(String(e.message || e), "error");
     }
   }
 
-  document.getElementById("clCats").onclick = loadCats;
-  document.getElementById("clScan").onclick = async () => {
+  body.querySelector("#clCats").onclick = loadCats;
+  body.querySelector("#clScan").onclick = async () => {
     const ids = selectedIds();
     if (!ids.length) return setStatus(t("scSelectCategory"), "error");
     setStatus(t("scAnalyzing"));
-    document.getElementById("clProg").style.width = "15%";
+    body.querySelector("#clProg").style.width = "15%";
     if (setProgress) setProgress(15, t("scAnalysisProgress"));
     try {
       const res = await runSync(api, "scanClean", { ids });
@@ -458,9 +462,9 @@ async function mountClean(body, api, setStatus, askConfirm, setProgress) {
             )
             .join("\n");
       }
-      document.getElementById("clOut").textContent =
+      body.querySelector("#clOut").textContent =
         human || JSON.stringify(data, null, 2).slice(0, 6000);
-      document.getElementById("clProg").style.width = "100%";
+      body.querySelector("#clProg").style.width = "100%";
       if (setProgress) setProgress(100, t("scAnalysisDone"));
       setStatus(t("scAnalysisDoneSentence"), "ok");
     } catch (e) {
@@ -469,11 +473,11 @@ async function mountClean(body, api, setStatus, askConfirm, setProgress) {
       if (setProgress) setTimeout(() => setProgress(0, ""), 800);
     }
   };
-  document.getElementById("clRun").onclick = async () => {
+  body.querySelector("#clRun").onclick = async () => {
     const ids = selectedIds();
     if (!ids.length) return setStatus(t("scSelectCategory"), "error");
     setStatus(t("scCleaning"));
-    document.getElementById("clProg").style.width = "10%";
+    body.querySelector("#clProg").style.width = "10%";
     const res = await runJob(
       api,
       "runClean",
@@ -481,15 +485,15 @@ async function mountClean(body, api, setStatus, askConfirm, setProgress) {
       askConfirm,
       t("scConfirmCleanCats", { n: ids.length }),
       (pct, label) => {
-        document.getElementById("clProg").style.width = (pct || 0) + "%";
+        body.querySelector("#clProg").style.width = (pct || 0) + "%";
         if (setProgress) setProgress(pct, label);
       }
     );
-    document.getElementById("clProg").style.width = "100%";
+    body.querySelector("#clProg").style.width = "100%";
     if (!res?.ok) return setStatus(apiErr(res), "error");
     const data = res.data || res;
     const summary = summarizeClean(data);
-    document.getElementById("clOut").textContent =
+    body.querySelector("#clOut").textContent =
       (summary ? summary + "\n\n" : "") + JSON.stringify(data, null, 2).slice(0, 4000);
     setStatus(summary ? summary.split("\n")[0] : t("scCleanDone"), "ok");
     if (setProgress) setTimeout(() => setProgress(0, ""), 800);
@@ -526,10 +530,10 @@ async function mountTraces(body, api, setStatus, askConfirm, setProgress) {
       </div>
     </div>`;
 
-  const catsEl = document.getElementById("trCats");
-  const resultEl = document.getElementById("trResult");
-  const scanBtn = document.getElementById("trScan");
-  const clearBtn = document.getElementById("trClear");
+  const catsEl = body.querySelector("#trCats");
+  const resultEl = body.querySelector("#trResult");
+  const scanBtn = body.querySelector("#trScan");
+  const clearBtn = body.querySelector("#trClear");
 
   function setTraceBusy(busy) {
     if (scanBtn) scanBtn.disabled = !!busy;
@@ -549,7 +553,7 @@ async function mountTraces(body, api, setStatus, askConfirm, setProgress) {
   }
 
   function updateTraceSelCount() {
-    const el = document.getElementById("stTraceSel");
+    const el = body.querySelector("#stTraceSel");
     if (el) el.textContent = String(selectedTraceIds().length);
   }
 
@@ -568,7 +572,7 @@ async function mountTraces(body, api, setStatus, askConfirm, setProgress) {
         }</span>
       </label>`;
     }).join("");
-    document.getElementById("stTraceCats").textContent = String(TRACE_CAT_IDS.length);
+    body.querySelector("#stTraceCats").textContent = String(TRACE_CAT_IDS.length);
     catsEl.onchange = updateTraceSelCount;
     updateTraceSelCount();
   }
@@ -581,8 +585,8 @@ async function mountTraces(body, api, setStatus, askConfirm, setProgress) {
         : Array.isArray(cats)
           ? cats.reduce((s, c) => s + (Number(c.count || c.Count) || 0), 0)
           : 0;
-    document.getElementById("stTraceItems").textContent = String(total);
-    document.getElementById("trMeta").textContent = data.totalText
+    body.querySelector("#stTraceItems").textContent = String(total);
+    body.querySelector("#trMeta").textContent = data.totalText
       ? t("scTraceMetaSized", { n: total, size: data.totalText })
       : t("scTraceMeta", { n: total });
 
@@ -600,7 +604,7 @@ async function mountTraces(body, api, setStatus, askConfirm, setProgress) {
             )}</strong> ${esc(name)}${detail ? ` → ${esc(detail)}` : ""}</li>`;
           })
           .join("")}</ul>`;
-        document.getElementById("stTraceItems").textContent = String(items.length);
+        body.querySelector("#stTraceItems").textContent = String(items.length);
         return;
       }
       resultEl.innerHTML = `<p class="meta">${t("scNoTraceSelection")}</p>`;
@@ -678,9 +682,9 @@ async function mountTraces(body, api, setStatus, askConfirm, setProgress) {
     }
   }
 
-  document.getElementById("trScan").onclick = listTraces;
+  body.querySelector("#trScan").onclick = listTraces;
 
-  document.getElementById("trClear").onclick = async () => {
+  body.querySelector("#trClear").onclick = async () => {
     const ids = selectedTraceIds();
     if (!ids.length) {
       setStatus(t("scSelectTraceCategory"), "error");
@@ -741,7 +745,7 @@ async function mountDebloat(body, api, setStatus, askConfirm, setProgress) {
       </div>
     </div>`;
 
-  document.getElementById("dbScan").onclick = async () => {
+  body.querySelector("#dbScan").onclick = async () => {
     setStatus(t("scBloatScan"));
     if (setProgress) setProgress(20, t("scBloatScan"));
     try {
@@ -750,7 +754,7 @@ async function mountDebloat(body, api, setStatus, askConfirm, setProgress) {
       let apps = data.apps || data.Apps || data.items || data.Items || [];
       if (!Array.isArray(apps) && typeof apps === "object") apps = Object.values(apps);
       if (!Array.isArray(apps)) apps = [];
-      document.getElementById("dbList").innerHTML = apps.length
+      body.querySelector("#dbList").innerHTML = apps.length
         ? apps
             .map((a) => {
               const name = a.Name || a.name || a.PackageName || a.packageName || a.Id || a.id || "";
@@ -763,7 +767,7 @@ async function mountDebloat(body, api, setStatus, askConfirm, setProgress) {
             .filter(Boolean)
             .join("")
         : `<p class="empty-state">${t("scNoBloatApps")}</p>`;
-      document.getElementById("dbMeta").textContent = t("scBloatAppCount", { n: apps.length });
+      body.querySelector("#dbMeta").textContent = t("scBloatAppCount", { n: apps.length });
       setStatus(apps.length ? t("scBloatScanOk") : t("scBloatScanEmpty"), apps.length ? "ok" : "");
     } catch (e) {
       setStatus(String(e.message || e), "error");
@@ -772,7 +776,7 @@ async function mountDebloat(body, api, setStatus, askConfirm, setProgress) {
     }
   };
 
-  document.getElementById("dbRemove").onclick = async () => {
+  body.querySelector("#dbRemove").onclick = async () => {
     const names = [...body.querySelectorAll("#dbList input:checked")].map((el) => el.value).filter(Boolean);
     if (!names.length) return setStatus(t("scNoBloatSelected"), "error");
     const res = await runJob(
@@ -784,7 +788,7 @@ async function mountDebloat(body, api, setStatus, askConfirm, setProgress) {
       setProgress
     );
     setStatus(res?.ok ? t("scDebloatDone") : res?.error || t("commonFailed"), res?.ok ? "ok" : "error");
-    if (res?.ok) document.getElementById("dbScan").click();
+    if (res?.ok) body.querySelector("#dbScan").click();
     if (setProgress) setTimeout(() => setProgress(0, ""), 600);
   };
 }
@@ -810,8 +814,8 @@ async function mountUninstall(body, api, setStatus, askConfirm, setProgress) {
 
   let last = { apps: [], leftovers: [] };
 
-  document.getElementById("unFind").onclick = async () => {
-    const keyword = document.getElementById("unQ").value.trim();
+  body.querySelector("#unFind").onclick = async () => {
+    const keyword = body.querySelector("#unQ").value.trim();
     if (!keyword) return setStatus(t("scKeywordRequired"), "error");
     setStatus(t("commonSearching"));
     try {
@@ -822,7 +826,7 @@ async function mountUninstall(body, api, setStatus, askConfirm, setProgress) {
         ...last.apps.map((a) => ({ kind: "app", name: a.Name || a.name, detail: a.Publisher || a.Version || "" })),
         ...last.leftovers.map((p) => ({ kind: "path", name: typeof p === "string" ? p : p.path || "", detail: t("scLeftover") })),
       ];
-      document.getElementById("unBody").innerHTML = rows.length
+      body.querySelector("#unBody").innerHTML = rows.length
         ? rows
             .map(
               (r, i) =>
@@ -832,15 +836,15 @@ async function mountUninstall(body, api, setStatus, askConfirm, setProgress) {
             )
             .join("")
         : `<tr><td colspan="3" class="empty-state">${t("commonNoResult")}</td></tr>`;
-      document.getElementById("unMeta").textContent = t("scUninstallMeta", { apps: last.apps.length, leftovers: last.leftovers.length });
+      body.querySelector("#unMeta").textContent = t("scUninstallMeta", { apps: last.apps.length, leftovers: last.leftovers.length });
       setStatus(t("commonSearchOk"), "ok");
     } catch (e) {
       setStatus(String(e.message || e), "error");
     }
   };
 
-  document.getElementById("unOff").onclick = async () => {
-    const keyword = document.getElementById("unQ").value.trim();
+  body.querySelector("#unOff").onclick = async () => {
+    const keyword = body.querySelector("#unQ").value.trim();
     if (!keyword) return;
     const res = await runJob(
       api,
@@ -854,8 +858,8 @@ async function mountUninstall(body, api, setStatus, askConfirm, setProgress) {
     if (setProgress) setTimeout(() => setProgress(0, ""), 600);
   };
 
-  document.getElementById("unPurge").onclick = async () => {
-    const keyword = document.getElementById("unQ").value.trim();
+  body.querySelector("#unPurge").onclick = async () => {
+    const keyword = body.querySelector("#unQ").value.trim();
     if (!keyword) return;
     const res = await runJob(
       api,
@@ -897,26 +901,26 @@ async function mountOpt(body, api, setStatus, askConfirm, setProgress) {
 
   function optPayload() {
     return {
-      privacy: !!document.getElementById("opPrivacy")?.checked,
-      tasks: !!document.getElementById("opTasks")?.checked,
-      services: !!document.getElementById("opServices")?.checked,
-      features: !!document.getElementById("opFeatures")?.checked,
-      componentCleanup: !!document.getElementById("opComponent")?.checked,
+      privacy: !!body.querySelector("#opPrivacy")?.checked,
+      tasks: !!body.querySelector("#opTasks")?.checked,
+      services: !!body.querySelector("#opServices")?.checked,
+      features: !!body.querySelector("#opFeatures")?.checked,
+      componentCleanup: !!body.querySelector("#opComponent")?.checked,
     };
   }
 
   async function job(action, msg, detail, payload) {
     setStatus(msg);
-    document.getElementById("opOut").textContent = detail + "\n\n" + t("scStarting");
-    document.getElementById("opProg").style.width = "12%";
+    body.querySelector("#opOut").textContent = detail + "\n\n" + t("scStarting");
+    body.querySelector("#opProg").style.width = "12%";
     const res = await runJob(api, action, payload || {}, askConfirm, `${msg} ${t("commonContinue")}`, (pct, label) => {
-      document.getElementById("opProg").style.width = (pct || 0) + "%";
+      body.querySelector("#opProg").style.width = (pct || 0) + "%";
       if (setProgress) setProgress(pct, label);
     });
-    document.getElementById("opProg").style.width = "100%";
+    body.querySelector("#opProg").style.width = "100%";
     const data = res?.data || res;
     const human = summarizeClean(data);
-    document.getElementById("opOut").textContent =
+    body.querySelector("#opOut").textContent =
       detail +
       "\n\n" +
       (human ? human + "\n\n" : "") +
@@ -925,7 +929,7 @@ async function mountOpt(body, api, setStatus, askConfirm, setProgress) {
     if (setProgress) setTimeout(() => setProgress(0, ""), 800);
   }
 
-  document.getElementById("opRun").onclick = () => {
+  body.querySelector("#opRun").onclick = () => {
     const pl = optPayload();
     if (!pl.privacy && !pl.tasks && !pl.services && !pl.features && !pl.componentCleanup) {
       return setStatus(t("scPickOptimization"), "error");
@@ -937,11 +941,11 @@ async function mountOpt(body, api, setStatus, askConfirm, setProgress) {
       pl
     );
   };
-  document.getElementById("opSfc").onclick = () =>
+  body.querySelector("#opSfc").onclick = () =>
     job("sfcScan", t("scConfirmSfc"), t("scActionSfc"), {});
-  document.getElementById("opDism").onclick = () =>
+  body.querySelector("#opDism").onclick = () =>
     job("dismRestoreHealth", t("scConfirmDism"), t("scActionDism"), {});
-  document.getElementById("opWinsxs").onclick = () =>
+  body.querySelector("#opWinsxs").onclick = () =>
     job("analyzeWinSxS", t("scConfirmWinsxs"), t("scActionWinsxs"), {});
 }
 
@@ -958,26 +962,26 @@ async function mountSessions(body, api, setStatus) {
       </div>
     </div>`;
 
-  document.getElementById("seRefresh").onclick = async () => {
+  body.querySelector("#seRefresh").onclick = async () => {
     setStatus(t("scSessionsLoading"));
     try {
       const res = await runSync(api, "getSessions", {});
-      document.getElementById("seOut").textContent = JSON.stringify(res.data || res, null, 2).slice(0, 8000);
+      body.querySelector("#seOut").textContent = JSON.stringify(res.data || res, null, 2).slice(0, 8000);
       setStatus(t("scSessionsLoaded"), "ok");
     } catch (e) {
       setStatus(String(e.message || e), "error");
     }
   };
-  document.getElementById("seExport").onclick = async () => {
+  body.querySelector("#seExport").onclick = async () => {
     try {
       const res = await runSync(api, "exportReport", {});
-      document.getElementById("seOut").textContent = JSON.stringify(res.data || res, null, 2).slice(0, 8000);
+      body.querySelector("#seOut").textContent = JSON.stringify(res.data || res, null, 2).slice(0, 8000);
       setStatus(t("scReportExported"), "ok");
     } catch (e) {
       setStatus(String(e.message || e), "error");
     }
   };
-  document.getElementById("seRefresh").click();
+  body.querySelector("#seRefresh").click();
 }
 
 async function mountExclusions(body, api, setStatus, askConfirm) {
@@ -994,18 +998,18 @@ async function mountExclusions(body, api, setStatus, askConfirm) {
       </div>
     </div>`;
 
-  document.getElementById("exLoad").onclick = async () => {
+  body.querySelector("#exLoad").onclick = async () => {
     try {
       const res = await runSync(api, "getExclusions", {});
       const data = res.data || res;
       const list = data.exclusions || data.paths || data.items || [];
-      document.getElementById("exArea").value = (Array.isArray(list) ? list : []).join("\n");
+      body.querySelector("#exArea").value = (Array.isArray(list) ? list : []).join("\n");
       setStatus(t("scExclusionsLoaded"), "ok");
     } catch (e) {
       setStatus(String(e.message || e), "error");
     }
   };
-  document.getElementById("exSave").onclick = async () => {
+  body.querySelector("#exSave").onclick = async () => {
     const paths = document
       .getElementById("exArea")
       .value.split(/\r?\n/)
@@ -1020,7 +1024,7 @@ async function mountExclusions(body, api, setStatus, askConfirm) {
     );
     setStatus(res?.ok ? t("scExclusionsSaved") : res?.error || t("commonFailed"), res?.ok ? "ok" : "error");
   };
-  document.getElementById("exLoad").click();
+  body.querySelector("#exLoad").click();
 }
 
 async function mountTools(body, api, setStatus, askConfirm) {
@@ -1036,7 +1040,7 @@ async function mountTools(body, api, setStatus, askConfirm) {
       </div>
     </div>`;
 
-  document.getElementById("tlRestore").onclick = async () => {
+  body.querySelector("#tlRestore").onclick = async () => {
     const res = await runJob(
       api,
       "createRestorePoint",
@@ -1044,22 +1048,22 @@ async function mountTools(body, api, setStatus, askConfirm) {
       askConfirm,
       t("scConfirmCreateRestorePoint")
     );
-    document.getElementById("tlOut").textContent = JSON.stringify(res, null, 2);
+    body.querySelector("#tlOut").textContent = JSON.stringify(res, null, 2);
     setStatus(res?.ok ? t("scRestorePointCreated") : res?.error || t("commonFailed"), res?.ok ? "ok" : "error");
   };
-  document.getElementById("tlStartup").onclick = async () => {
+  body.querySelector("#tlStartup").onclick = async () => {
     try {
       const res = await runSync(api, "getStartup", {});
-      document.getElementById("tlOut").textContent = JSON.stringify(res.data || res, null, 2).slice(0, 8000);
+      body.querySelector("#tlOut").textContent = JSON.stringify(res.data || res, null, 2).slice(0, 8000);
       setStatus(t("scStartupListed"), "ok");
     } catch (e) {
       setStatus(String(e.message || e), "error");
     }
   };
-  document.getElementById("tlHub").onclick = async () => {
+  body.querySelector("#tlHub").onclick = async () => {
     try {
       const res = await api.hub_module_status();
-      document.getElementById("tlOut").textContent = JSON.stringify(res, null, 2);
+      body.querySelector("#tlOut").textContent = JSON.stringify(res, null, 2);
       setStatus(t("scHubStatusOk"), "ok");
     } catch (e) {
       setStatus(String(e.message || e), "error");
