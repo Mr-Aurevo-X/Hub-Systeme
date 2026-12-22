@@ -160,7 +160,7 @@ class _GateMixin:
                 "need_confirm": True,
             }
         if not self._confirm.consume(str(token or ""), action, payload or {}):
-            return {"ok": False, "error": "Jeton de confirmation invalide ou expire"}
+            return {"ok": False, "error": "Jeton de confirmation invalide ou expiré"}
         return None
 
 # ── SysInspect ───────────────────────────────────────────────────────────────
@@ -213,7 +213,7 @@ class UninstXApi(_GateMixin):
         if not key:
             return {"ok": False, "error": "app_id requis", "token": None}
         if key not in self._catalog:
-            return {"ok": False, "error": "app_id inconnu — rafraichir la liste", "token": None}
+            return {"ok": False, "error": "app_id inconnu — rafraîchir la liste", "token": None}
         try:
             return {
                 "ok": True,
@@ -240,10 +240,10 @@ class UninstXApi(_GateMixin):
             return denied
         cmd = self._catalog.get(key)
         if cmd is None:
-            return {"ok": False, "error": "app_id inconnu — rafraichir la liste"}
+            return {"ok": False, "error": "app_id inconnu — rafraîchir la liste"}
         argv, err = parse_uninstall_command(cmd)
         if not argv:
-            return {"ok": False, "error": err or "Commande de desinstallation refusee"}
+            return {"ok": False, "error": err or "Commande de désinstallation refusée"}
         return launch_uninstaller(argv)
 
     def scan_leftovers(self, app_name: str, install_location: str = "") -> dict:
@@ -434,7 +434,7 @@ $used = $total - $free
             p = psutil.Process(pid_i)
             name = p.name()
             if self._is_protected_process(pid_i, name):
-                return {"ok": False, "error": f"Processus protege: {name} (PID {pid_i})"}
+                return {"ok": False, "error": f"Processus protégé : {name} (PID {pid_i})"}
             p.terminate()
             try:
                 p.wait(timeout=2)
@@ -473,7 +473,7 @@ $used = $total - $free
             process = psutil.Process(pid_i)
             name = process.name()
             if self._is_protected_process(pid_i, name):
-                return {"ok": False, "error": f"Processus protege: {name} (PID {pid_i})"}
+                return {"ok": False, "error": f"Processus protégé : {name} (PID {pid_i})"}
             handle = process._proc_handle  # noqa: SLF001
             ok = bool(ctypes.windll.psapi.EmptyWorkingSet(handle))
             if not ok:
@@ -493,7 +493,7 @@ $used = $total - $free
         if mod_svc.is_critical_service(service):
             return {
                 "ok": False,
-                "error": f"Service Windows critique protege: {service}",
+                "error": f"Service Windows critique protégé : {service}",
                 "token": None,
             }
         payload = {"name": service, "action": act}
@@ -508,7 +508,7 @@ $used = $total - $free
         if act not in ("start", "stop", "restart"):
             return {"ok": False, "error": "Action invalide"}
         if mod_svc.is_critical_service(service):
-            return {"ok": False, "error": f"Service Windows critique protege: {service}"}
+            return {"ok": False, "error": f"Service Windows critique protégé : {service}"}
         payload = {"name": service, "action": act}
         denied = self._consume("service_action", payload, token)
         if denied is not None:
@@ -732,7 +732,7 @@ $used = $total - $free
                     winreg.QueryValueEx(key, dst)
                     return {"ok": True, "name": dst, "enabled": enable, "noop": True}
                 except OSError:
-                    return {"ok": False, "error": "Cle introuvable"}
+                    return {"ok": False, "error": "Clé introuvable"}
             if src == dst:
                 return {"ok": True, "name": dst, "enabled": enable, "noop": True}
             try:
@@ -764,7 +764,7 @@ $used = $total - $free
         if safe_resolve_under(dst, [root]) is None:
             return {"ok": False, "error": "Cible hors dossier Startup"}
         if dst.exists():
-            return {"ok": False, "error": f"Cible existe deja: {dst.name}"}
+            return {"ok": False, "error": f"Cible déjà existante : {dst.name}"}
         # The user's Startup folder: renamed without admin rights (user_worker), in the folder
         # Windows gives that process, by file name only.
         from tools.wincleaner import user_worker
@@ -787,10 +787,10 @@ $used = $total - $free
         folder = p if p.is_dir() else p.parent
         safe, err = safe_open_path(folder, deny_exec=True)
         if safe is None:
-            return {"ok": False, "error": err or "Chemin refuse"}
+            return {"ok": False, "error": err or "Chemin refusé"}
         safe = unelevated.existing_dir(safe)
         if safe is None:
-            return {"ok": False, "error": "Chemin refuse"}
+            return {"ok": False, "error": "Chemin refusé"}
         try:
             unelevated.open_with_shell(str(safe))
             return {"ok": True}
@@ -841,7 +841,7 @@ class PowerPlanApi(_GateMixin):
                 creationflags=_CREATE_NO_WINDOW,
             )
             if proc.returncode != 0:
-                return {"ok": False, "error": _decode_cli(proc.stderr or proc.stdout) or "Echec"}
+                return {"ok": False, "error": _decode_cli(proc.stderr or proc.stdout) or "Échec"}
             return {"ok": True, "guid": guid_s}
         except Exception as exc:  # noqa: BLE001
             return {"ok": False, "error": str(exc)}
@@ -947,7 +947,7 @@ foreach ($j in $jobs) {{
             data = _ps_json(script)
             if isinstance(data, dict) and data.get("ok"):
                 return {"ok": True, "removed": int(data.get("removed") or 0), "printer": name}
-            return {"ok": False, "error": "Echec purge — droits admin peut-etre requis"}
+            return {"ok": False, "error": "Échec de la purge — droits administrateur peut-être requis"}
         except Exception as exc:  # noqa: BLE001
             return {"ok": False, "error": str(exc)}
 
@@ -1005,7 +1005,7 @@ Checkpoint-Computer -Description '{safe}' -RestorePointType MODIFY_SETTINGS
             if isinstance(data, dict) and data.get("raw"):
                 return {
                     "ok": False,
-                    "error": str(data.get("raw") or data.get("stderr") or "Echec"),
+                    "error": str(data.get("raw") or data.get("stderr") or "Échec"),
                     "admin": True,
                 }
             return {"ok": True, "description": desc, "admin": True}

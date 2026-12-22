@@ -664,7 +664,7 @@ class DiskMapHostApi:
     def delete_large_file(self, path: str, token: str | None = None) -> dict:
         payload = {"path": str(path or "")}
         if not self._confirm.consume(str(token or ""), "delete_large_file", payload):
-            return {"ok": False, "error": "Jeton de confirmation invalide ou expire"}
+            return {"ok": False, "error": "Jeton de confirmation invalide ou expiré"}
         return mod_bigfiles.delete_file(path)
 
     # ── Hub: Dossiers vides (EmptyFolders) ─────────────────────────────────
@@ -726,7 +726,7 @@ class DiskMapHostApi:
     def delete_empty_folder(self, path: str, token: str | None = None) -> dict:
         payload = {"path": str(path or "")}
         if not self._confirm.consume(str(token or ""), "delete_empty_folder", payload):
-            return {"ok": False, "error": "Jeton de confirmation invalide ou expire"}
+            return {"ok": False, "error": "Jeton de confirmation invalide ou expiré"}
         return mod_empty.delete_folder(path)
 
     # ── Hub: Doublons (DuplicateFinder) ────────────────────────────────────
@@ -779,7 +779,7 @@ class DiskMapHostApi:
         path_list = list(paths) if isinstance(paths, list) else []
         payload = {"paths": path_list}
         if not self._confirm.consume(str(token or ""), "trash_dup_paths", payload):
-            return {"ok": False, "error": "Jeton de confirmation invalide ou expire"}
+            return {"ok": False, "error": "Jeton de confirmation invalide ou expiré"}
         return mod_duplicates.trash_paths(path_list)
 
     # ── Hub: Santé (DiskHealth) ────────────────────────────────────────────

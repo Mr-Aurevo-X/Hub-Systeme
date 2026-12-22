@@ -239,7 +239,7 @@ class Api(WindowChromeMixin):
         if not key:
             return {"ok": False, "error": "app_id requis", "token": None}
         if key not in self._catalog:
-            return {"ok": False, "error": "app_id inconnu — rafraichir la liste", "token": None}
+            return {"ok": False, "error": "app_id inconnu — rafraîchir la liste", "token": None}
         try:
             token = self._confirm.prepare("uninstall_app", self._uninstall_payload(key))
             return {"ok": True, "token": token, "error": None}
@@ -253,7 +253,7 @@ class Api(WindowChromeMixin):
             return {"ok": False, "error": "app_id requis"}
         payload = self._uninstall_payload(key)
         if not self._confirm.consume(str(token or ""), "uninstall_app", payload):
-            return {"ok": False, "error": "Jeton de confirmation invalide ou expire"}
+            return {"ok": False, "error": "Jeton de confirmation invalide ou expiré"}
         cmd = self._catalog.get(key)
         if cmd is None:
             looks_like_cmd = (
@@ -266,12 +266,12 @@ class Api(WindowChromeMixin):
             if looks_like_cmd:
                 return {
                     "ok": False,
-                    "error": "Desinstallation refusee: passer app.id (catalogue), pas UninstallString",
+                    "error": "Désinstallation refusée : passer app.id (catalogue), pas UninstallString",
                 }
-            return {"ok": False, "error": "app_id inconnu — rafraichir la liste"}
+            return {"ok": False, "error": "app_id inconnu — rafraîchir la liste"}
         argv, err = parse_uninstall_command(cmd)
         if not argv:
-            return {"ok": False, "error": err or "Commande de desinstallation refusee"}
+            return {"ok": False, "error": err or "Commande de désinstallation refusée"}
         return launch_uninstaller(argv)
 
     def scan_leftovers(self, app_name: str, install_location: str = "") -> dict:

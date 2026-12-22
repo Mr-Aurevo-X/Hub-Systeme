@@ -8,7 +8,8 @@
  * Legacy cyber Accueil (Throughput / density-map) removed.
  * Accueil perso CPU/RAM/GPU — pas de kicker « · Void Glow ».
  */
-import { locale, t } from "./i18n.js";
+import { locale, t, trBackend } from "./i18n.js";
+import { apiNs } from "./_hub_util.js";
 
 const SHOW_VIEW = () => window.HubSysteme?.showView || window.HubShell?.showView;
 
@@ -58,7 +59,7 @@ function esc(s) {
 }
 
 function api() {
-  return window.pywebview && window.pywebview.api;
+  return apiNs();
 }
 
 function el(id) {
@@ -325,7 +326,7 @@ function apply(data) {
     gpu.name || "GPU",
     gpuAvail
       ? `VRAM ${gpu.memory_used_mb ?? "—"}/${gpu.memory_total_mb ?? "—"} MB`
-      : data.degraded?.gpu_note || "N/A",
+      : trBackend(data.degraded?.gpu_note) || "N/A",
     gpu.temp_c ?? gpu.temperature
   );
 

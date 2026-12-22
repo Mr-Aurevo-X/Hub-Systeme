@@ -647,6 +647,147 @@ const DICT = {
     commonContinue: "Continuer ?",
     uptimeDays: "{d}j {h}h",
     uptimeHours: "{h}h {m}m",
+    // Texts written in the Python backend, translated on display by trBackend() (tests/test_i18n.py).
+    beTokenInvalid: "Jeton de confirmation invalide ou expiré",
+    beConfirmRequired: "Confirmation requise",
+    beConfirmNotNeeded: "Confirmation non requise",
+    beAdminRequired: "Administrateur requis",
+    beActionUnknown: "action inconnue: {1}",
+    beActionInvalid: "Action invalide",
+    beActionNotAllowed: "Action non autorisée : {1}",
+    beActionApiMissing: "API introuvable: {1}",
+    beActionStillRunning: "Action encore en cours",
+    beActionAlreadyRunning: "Une action est déjà en cours",
+    beAppIdRequired: "app_id requis",
+    beAppIdUnknown: "app_id inconnu — rafraîchir la liste",
+    beUninstallRefused: "Commande de désinstallation refusée",
+    beUninstallNeedsId: "Désinstallation refusée : passer app.id (catalogue), pas UninstallString",
+    beUninstallerMissing: "programme de désinstallation introuvable",
+    bePathInvalid: "Chemin invalide",
+    bePathNotFound: "Chemin introuvable",
+    bePathRefused: "Chemin refusé",
+    bePathRequired: "Chemin requis",
+    bePathEmpty: "Chemin vide",
+    bePathSystemProtected: "Chemin système protégé",
+    bePathListInvalid: "Liste de chemins invalide",
+    bePathInvalidLc: "chemin invalide",
+    bePathNotFoundLc: "chemin introuvable",
+    bePathEmptyLc: "chemin vide",
+    bePathOutsideAllowed: "chemin hors des dossiers autorisés",
+    beUrlOrNetworkRefused: "URL ou chemin réseau refusé",
+    beExecExtRefused: "extension exécutable refusée : {1}",
+    beUncRefused: "Chemins réseau UNC refusés",
+    beStartupPathInvalid: "Chemin Startup invalide",
+    beTargetOutsideStartup: "Cible hors dossier Startup",
+    beTargetExists: "Cible déjà existante : {1}",
+    beFolderNotFound: "Dossier introuvable",
+    beFolderNotFoundLc: "dossier parent introuvable",
+    beRootFolderNotFound: "Dossier racine introuvable",
+    beFileNotFound: "Fichier introuvable",
+    beNotFound: "Introuvable: {1}",
+    beFolderNotEmpty: "Le dossier n'est pas vide",
+    beKeyNotFound: "Clé introuvable",
+    beHiveInvalid: "Hive/nom invalide",
+    beGuidInvalid: "GUID invalide",
+    beItemInvalid: "Item invalide",
+    beNameInvalid: "Nom invalide",
+    beNameEmpty: "Nom vide",
+    beServiceNameEmpty: "Nom de service vide",
+    beNameProgramRequired: "Nom et programme requis",
+    bePrinterNameRequired: "Nom d'imprimante requis",
+    beSessionIdInvalid: "ID de session invalide",
+    beIdsRequired: "ids requis",
+    beModeInvalid: "mode invalide",
+    beQuietModeInvalid: "Mode invalide (0=off, 1=priority, 2=alarms)",
+    beTypeReadOnly: "Type non modifiable — utilisez les tâches planifiées",
+    beMemoryDataInvalid: "Données mémoire invalides",
+    beBlackBoxMissing: "BlackBox introuvable : lance-le une fois pour qu'il s'enregistre.",
+    bePidInvalid: "PID invalide",
+    bePidsInvalid: "PIDs invalides",
+    beNoPid: "Aucun PID",
+    beProcessProtected: "Processus protégé : {1}",
+    beProcessProtectedPid: "Processus protégé : {1} (PID {2})",
+    beServiceProtected: "Service Windows critique protégé : {1}",
+    beCannotKillHub: "Impossible de tuer le hub",
+    beCannotEmptyHub: "Impossible de vider le hub",
+    beCannotTrimHub: "Impossible de trim le hub",
+    beBigConsumer: "Gros consommateur probablement voulu — ferme l'app / les onglets plutôt que de tuer",
+    beExtraInstances: "{1} instance(s) en trop du même processus (garde PID {2})",
+    beFailed: "Échec",
+    beActionFailed: "Échec de l'action",
+    bePurgeFailed: "Échec de la purge — droits administrateur peut-être requis",
+    beRegistryWriteFailed: "Échec écriture registre — utilisez Paramètres Windows",
+    beRecycleFailed: "Corbeille : échec",
+    beNoAnswer: "Pas de réponse",
+    beNoResult: "Aucun résultat",
+    beApiEmpty: "Réponse API vide",
+    beJsonInvalid: "JSON invalide: {1}",
+    beTimeout: "Timeout (opération trop longue)",
+    beCancelledByUi: "Annulé par l'UI",
+    beCancelled: "Annulé",
+    beCancelling: "Annulation",
+    beStopRequested: "Arrêt demandé…",
+    beStopping: "Arrêt en cours…",
+    beStarting: "Démarrage...",
+    beStartingDots: "Démarrage…",
+    beAnalysis: "Analyse",
+    beAnalysisStillRunning: "Analyse encore en cours",
+    beAnalysisAlreadyRunning: "Une analyse est déjà en cours (attendez l'arrêt)",
+    beScanAlreadyRunning: "Scan déjà en cours",
+    beSearchAlreadyRunning: "Recherche déjà en cours",
+    beDone: "Terminé",
+    beError: "Erreur",
+    beStateDone: "terminé",
+    beStateError: "erreur",
+    beStateWalk: "parcours",
+    beStateScanning: "analyse en cours",
+    beStateSearch: "recherche",
+    beScannedCount: "{1} analysés",
+    beScanProgress: "{1} · {2} · {3} éléments",
+    beQueryTooLong: "Requête trop longue",
+    beTooManyExtensions: "Trop d'extensions",
+    bePickerUnavailable: "Sélecteur dossier indisponible: {1}",
+    bePickerFailed: "pick_folder a échoué",
+    beIconCacheDeleted: "{1} fichier(s) de cache supprimé(s)",
+    beReportNotGenerated: "Rapport non généré",
+    beUserProcessEmpty: "Processus utilisateur : réponse vide (code {1})",
+    beUserProcessUnreadable: "Processus utilisateur : réponse illisible : {1}",
+    beUserProcessUnexpected: "Processus utilisateur : réponse inattendue",
+    beScriptMissing: "Script introuvable : {1}",
+    beNewVersion: "Nouvelle version {1} (installée : {2})",
+    beHubUnknown: "hub inconnu: {1}",
+    beGpuNone: "Aucune API GPU disponible",
+    beGpuNvml: "En direct via NVIDIA NVML",
+    beGpuGputil: "En direct via GPUtil",
+    beGpuNvmlError: "Erreur NVML : {1}",
+    beGpuGputilError: "Erreur GPUtil : {1}",
+    beGpuWmiName: "Nom via WMI — charge/mémoire indisponibles (installer nvidia-ml-py ou GPUtil pour NVIDIA)",
+    beGpuNoDiscrete: "Pas de métriques GPU dédié (NVML/GPUtil/WMI)",
+    bePsutilMissing: "psutil manquant",
+    bePsutilNotInstalled: "psutil non installé",
+    beUserNoAdmin: "Refusé : ce processus doit tourner sans droits admin.",
+    beRequestTooBig: "Requête trop grande",
+    beRecycleEmptyFailed: "Corbeille : échec du vidage",
+    beLinkRefused: "Refusé (lien ou dossier inattendu): {1}",
+    beWritableFolderRefused: "Refusé (dossier modifiable sans droits admin): {1}",
+    beStartupFolderMissing: "Dossier Démarrage introuvable ou inattendu",
+    beStillPresent: "Toujours présent après envoi à la Corbeille",
+    beOptimizationsApplied: "Optimisations appliquées",
+    beInFileMissing: "InFile introuvable: {1}",
+    beWinsxsDone: "Analyse WinSxS terminée — voir le journal pour le détail.",
+    beWinsxsFailed: "Analyse WinSxS échouée (code {1}).",
+    beDismFailed: "DISM Analyze échec: {1}",
+    beFeatureDone: "{1} terminé (OK).",
+    beFeatureCode: "{1} terminé avec code {2} — voir le journal.",
+    beFeatureFailed: "{1} échec: {2}",
+    beAppProtected: "Protégé - désinstall refusée: {1}",
+    beAppxRemoved: "AppX désinstallé: {1}",
+    beUninstallRefusedFor: "Desinstall refusee: {1}",
+    beUninstallStarted: "Désinstall officiel lancé: {1}",
+    beRestorePoint: "Point de restauration créé: {1}",
+    beRestorePointCim: "Point de restauration créé (CIM): {1}",
+    beRestorePointFailed: "Impossible de créer un point de restauration: {1}. Active la protection système sur C: si besoin.",
+    beUacRefused: "Elevation UAC refusee ou echouee: {1}",
   },
   en: {
     langSwitchAria: "Language",
@@ -1286,6 +1427,147 @@ const DICT = {
     commonContinue: "Continue?",
     uptimeDays: "{d}d {h}h",
     uptimeHours: "{h}h {m}m",
+    // Backend texts: same keys as in fr; {1} {2} are the variable parts.
+    beTokenInvalid: "Confirmation token invalid or expired",
+    beConfirmRequired: "Confirmation required",
+    beConfirmNotNeeded: "Confirmation not required",
+    beAdminRequired: "Administrator required",
+    beActionUnknown: "Unknown action: {1}",
+    beActionInvalid: "Invalid action",
+    beActionNotAllowed: "Action not allowed: {1}",
+    beActionApiMissing: "API not found: {1}",
+    beActionStillRunning: "Action still running",
+    beActionAlreadyRunning: "An action is already running",
+    beAppIdRequired: "app_id required",
+    beAppIdUnknown: "Unknown app_id — refresh the list",
+    beUninstallRefused: "Uninstall command refused",
+    beUninstallNeedsId: "Uninstall refused: pass app.id (catalog), not UninstallString",
+    beUninstallerMissing: "uninstall binary not found",
+    bePathInvalid: "Invalid path",
+    bePathNotFound: "Path not found",
+    bePathRefused: "Path refused",
+    bePathRequired: "Path required",
+    bePathEmpty: "Empty path",
+    bePathSystemProtected: "Protected system path",
+    bePathListInvalid: "Invalid path list",
+    bePathInvalidLc: "invalid path",
+    bePathNotFoundLc: "path not found",
+    bePathEmptyLc: "empty path",
+    bePathOutsideAllowed: "path outside allowed folders",
+    beUrlOrNetworkRefused: "URL or network path refused",
+    beExecExtRefused: "executable extension refused: {1}",
+    beUncRefused: "UNC network paths refused",
+    beStartupPathInvalid: "Invalid Startup path",
+    beTargetOutsideStartup: "Target outside the Startup folder",
+    beTargetExists: "Target already exists: {1}",
+    beFolderNotFound: "Folder not found",
+    beFolderNotFoundLc: "Parent folder not found",
+    beRootFolderNotFound: "Root folder not found",
+    beFileNotFound: "File not found",
+    beNotFound: "Not found: {1}",
+    beFolderNotEmpty: "The folder is not empty",
+    beKeyNotFound: "Key not found",
+    beHiveInvalid: "Invalid hive/name",
+    beGuidInvalid: "Invalid GUID",
+    beItemInvalid: "Invalid item",
+    beNameInvalid: "Invalid name",
+    beNameEmpty: "Empty name",
+    beServiceNameEmpty: "Empty service name",
+    beNameProgramRequired: "Name and program required",
+    bePrinterNameRequired: "Printer name required",
+    beSessionIdInvalid: "Invalid session ID",
+    beIdsRequired: "ids required",
+    beModeInvalid: "Invalid mode",
+    beQuietModeInvalid: "Invalid mode (0=off, 1=priority, 2=alarms)",
+    beTypeReadOnly: "This type cannot be changed — use scheduled tasks",
+    beMemoryDataInvalid: "Invalid memory data",
+    beBlackBoxMissing: "BlackBox not found: run it once so it registers itself.",
+    bePidInvalid: "Invalid PID",
+    bePidsInvalid: "Invalid PIDs",
+    beNoPid: "No PID",
+    beProcessProtected: "Protected process: {1}",
+    beProcessProtectedPid: "Protected process: {1} (PID {2})",
+    beServiceProtected: "Protected critical Windows service: {1}",
+    beCannotKillHub: "Cannot kill the hub",
+    beCannotEmptyHub: "Cannot empty the hub",
+    beCannotTrimHub: "Cannot trim the hub",
+    beBigConsumer: "Heavy use is probably intended — close the app or its tabs rather than killing it",
+    beExtraInstances: "{1} extra instance(s) of the same process (keep PID {2})",
+    beFailed: "Failed",
+    beActionFailed: "Action failed",
+    bePurgeFailed: "Purge failed — administrator rights may be required",
+    beRegistryWriteFailed: "Registry write failed — use Windows Settings",
+    beRecycleFailed: "Recycle Bin: failed",
+    beNoAnswer: "No answer",
+    beNoResult: "No result",
+    beApiEmpty: "Empty API answer",
+    beJsonInvalid: "Invalid JSON: {1}",
+    beTimeout: "Timeout (operation too long)",
+    beCancelledByUi: "Cancelled from the interface",
+    beCancelled: "Cancelled",
+    beCancelling: "Cancelling",
+    beStopRequested: "Stop requested…",
+    beStopping: "Stopping…",
+    beStarting: "Starting...",
+    beStartingDots: "Starting…",
+    beAnalysis: "Analysis",
+    beAnalysisStillRunning: "Analysis still running",
+    beAnalysisAlreadyRunning: "An analysis is already running (wait for it to stop)",
+    beScanAlreadyRunning: "Scan already running",
+    beSearchAlreadyRunning: "Search already running",
+    beDone: "Done",
+    beError: "Error",
+    beStateDone: "done",
+    beStateError: "error",
+    beStateWalk: "walk",
+    beStateScanning: "scanning",
+    beStateSearch: "search",
+    beScannedCount: "{1} analyzed",
+    beScanProgress: "{1} · {2} · {3} items",
+    beQueryTooLong: "Query too long",
+    beTooManyExtensions: "Too many extensions",
+    bePickerUnavailable: "Folder picker unavailable: {1}",
+    bePickerFailed: "pick_folder failed",
+    beIconCacheDeleted: "{1} cache file(s) deleted",
+    beReportNotGenerated: "Report not generated",
+    beUserProcessEmpty: "User process: empty answer (code {1})",
+    beUserProcessUnreadable: "User process: unreadable answer: {1}",
+    beUserProcessUnexpected: "User process: unexpected answer",
+    beScriptMissing: "Script not found: {1}",
+    beNewVersion: "New version {1} (installed: {2})",
+    beHubUnknown: "Unknown hub: {1}",
+    beGpuNone: "No GPU API available",
+    beGpuNvml: "Live via NVIDIA NVML",
+    beGpuGputil: "Live via GPUtil",
+    beGpuNvmlError: "NVML error: {1}",
+    beGpuGputilError: "GPUtil error: {1}",
+    beGpuWmiName: "Name via WMI — load/mem unavailable (install nvidia-ml-py or GPUtil for NVIDIA)",
+    beGpuNoDiscrete: "No discrete GPU metrics (NVML/GPUtil/WMI)",
+    bePsutilMissing: "psutil missing",
+    bePsutilNotInstalled: "psutil not installed",
+    beUserNoAdmin: "Refused: this process must run without admin rights.",
+    beRequestTooBig: "Request too large",
+    beRecycleEmptyFailed: "Recycle Bin: emptying failed",
+    beLinkRefused: "Refused (link or unexpected folder): {1}",
+    beWritableFolderRefused: "Refused (folder writable without admin rights): {1}",
+    beStartupFolderMissing: "Startup folder not found or unexpected",
+    beStillPresent: "Still present after sending to the Recycle Bin",
+    beOptimizationsApplied: "Optimizations applied",
+    beInFileMissing: "InFile not found: {1}",
+    beWinsxsDone: "WinSxS analysis finished — see the log for details.",
+    beWinsxsFailed: "WinSxS analysis failed (code {1}).",
+    beDismFailed: "DISM Analyze failed: {1}",
+    beFeatureDone: "{1} finished (OK).",
+    beFeatureCode: "{1} finished with code {2} — see the log.",
+    beFeatureFailed: "{1} failed: {2}",
+    beAppProtected: "Protected - uninstall refused: {1}",
+    beAppxRemoved: "AppX uninstalled: {1}",
+    beUninstallRefusedFor: "Uninstall refused: {1}",
+    beUninstallStarted: "Official uninstall started: {1}",
+    beRestorePoint: "Restore point created: {1}",
+    beRestorePointCim: "Restore point created (CIM): {1}",
+    beRestorePointFailed: "Cannot create a restore point: {1}. Turn on system protection on C: if needed.",
+    beUacRefused: "UAC elevation refused or failed: {1}",
   },
 };
 
@@ -1309,12 +1591,84 @@ export function t(key, vars) {
   let s = p[key];
   if (s == null) s = DICT.fr[key];
   if (s == null) return key;
+  if (vars && typeof vars.err === "string") vars = { ...vars, err: trBackend(vars.err) };
   if (vars && typeof vars === "object") {
     for (const [k, v] of Object.entries(vars)) {
       s = String(s).split(`{${k}}`).join(String(v));
     }
   }
   return s;
+}
+
+let backendMatchers = null;
+
+function matchersForBackend() {
+  if (backendMatchers) return backendMatchers;
+  backendMatchers = [];
+  for (const key of Object.keys(DICT.fr)) {
+    if (!/^be[A-Z]/.test(key)) continue;
+    for (const text of [DICT.fr[key], DICT.en[key]]) {
+      // "{1} failed: {2}" would also match what Windows itself says ("Update failed: ...").
+      if (text === DICT.en[key] && /^\{\d\}/.test(text)) continue;
+      const body = String(text)
+        .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+        .replace(/\\\{(\d)\\\}/g, "(.+?)");
+      backendMatchers.push([key, new RegExp(`^${body}$`, "s")]);
+    }
+  }
+  return backendMatchers;
+}
+
+/**
+ * The Python backend writes its messages in French (a few technical ones in English): show a
+ * known message in the current language. A text no be... key matches (a Windows message, a file
+ * name) is returned as it is.
+ */
+export function trBackend(message) {
+  // Longer texts are content (event log, file...), not a message of the app.
+  if (typeof message !== "string" || !message || message.length > 600) return message;
+  for (const [key, rx] of matchersForBackend()) {
+    const m = rx.exec(message);
+    if (!m) continue;
+    const vars = {};
+    m.slice(1).forEach((v, i) => {
+      vars[i + 1] = trBackend(v);
+    });
+    return t(key, vars);
+  }
+  return message;
+}
+
+// Fields of a backend answer that hold a text for the user.
+const TEXT_FIELDS = new Set(["error", "message", "reason", "note", "hint", "detail", "phase", "gpu_note", "warning", "model"]);
+const TEXT_LISTS = new Set(["errors", "warnings", "log"]);
+
+/**
+ * Translates, in place, the texts of a backend answer (see trBackend). An `errorKey` the backend
+ * names wins: its text comes from the dictionary, in the UI language.
+ */
+export function trBackendDeep(value, depth = 0) {
+  if (!value || typeof value !== "object" || depth > 4) return value;
+  if (Array.isArray(value)) {
+    for (const item of value) if (item && typeof item === "object") trBackendDeep(item, depth + 1);
+    return value;
+  }
+  for (const key in value) {
+    const v = value[key];
+    if (typeof v === "string") {
+      if (TEXT_FIELDS.has(key)) value[key] = trBackend(v);
+    } else if (v && typeof v === "object") {
+      if (Array.isArray(v) && TEXT_LISTS.has(key)) {
+        for (let i = 0; i < v.length; i++) if (typeof v[i] === "string") v[i] = trBackend(v[i]);
+      } else {
+        trBackendDeep(v, depth + 1);
+      }
+    }
+  }
+  if (typeof value.errorKey === "string" && value.errorKey && DICT.fr[value.errorKey] != null && typeof value.error === "string") {
+    value.error = t(value.errorKey);
+  }
+  return value;
 }
 
 // The window bar comes from the vendored kit (tool-chrome.js), in French only: tag it here

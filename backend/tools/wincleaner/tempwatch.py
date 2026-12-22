@@ -56,7 +56,7 @@ def open_folder(path: str) -> dict[str, Any]:
 
         safe, err = safe_open_path(path, deny_exec=True)
         if safe is None:
-            return {"ok": False, "error": err or "Chemin refuse"}
+            return {"ok": False, "error": err or "Chemin refusé"}
         safe = unelevated.existing_dir(safe)
         if safe is None:
             return {"ok": False, "error": "Dossier introuvable"}

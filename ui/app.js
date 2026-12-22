@@ -15,6 +15,7 @@ import {
   setLang,
   t,
 } from "./i18n.js";
+import { apiNs } from "./_hub_util.js";
 
 const HUB_NAME = "PC Command | System";
 const REPO_URL = "https://github.com/Mr-Aurevo-X/Hub-Systeme";
@@ -38,7 +39,7 @@ let appVersion = "";
 let remountingLang = false;
 
 function apiRoot() {
-  return window.pywebview && window.pywebview.api;
+  return apiNs();
 }
 
 function syncChromeTitle(title) {

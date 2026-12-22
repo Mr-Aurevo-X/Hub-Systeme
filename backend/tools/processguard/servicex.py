@@ -116,7 +116,7 @@ def service_action(name: str, action: str) -> dict[str, Any]:
         if any(c in name for c in ';|&<>`"'):
             return {"ok": False, "error": "Nom invalide"}
         if action in ("stop", "restart") and is_critical_service(name):
-            return {"ok": False, "error": f"Service Windows critique protege: {name}"}
+            return {"ok": False, "error": f"Service Windows critique protégé : {name}"}
         safe = ps_quote_escape(name)
         if action == "start":
             cmd = f"Start-Service -Name '{safe}' -ErrorAction Stop; 'OK'"

@@ -42,7 +42,7 @@ class RamCleanerApi:
 
     def _consume(self, action: str, payload: dict | None, token: str | None) -> dict | None:
         if not self._confirm.consume(str(token or ""), action, payload or {}):
-            return {"ok": False, "error": "Jeton de confirmation invalide ou expire"}
+            return {"ok": False, "error": "Jeton de confirmation invalide ou expiré"}
         return None
 
     @staticmethod
@@ -96,7 +96,7 @@ class RamCleanerApi:
                 p = psutil.Process(pid)
                 name = p.name()
                 if is_protected(pid, name, self._protect):
-                    failed.append({"pid": pid, "error": f"Processus protege: {name}"})
+                    failed.append({"pid": pid, "error": f"Processus protégé : {name}"})
                     continue
                 p.terminate()
                 try:
@@ -140,7 +140,7 @@ class RamCleanerApi:
                 process = psutil.Process(pid)
                 name = process.name()
                 if is_protected(pid, name, self._protect):
-                    failed.append({"pid": pid, "error": f"Processus protege: {name}"})
+                    failed.append({"pid": pid, "error": f"Processus protégé : {name}"})
                     continue
                 handle = getattr(process, "_proc_handle", None)
                 if handle is None:

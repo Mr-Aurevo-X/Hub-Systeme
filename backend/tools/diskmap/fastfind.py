@@ -75,11 +75,11 @@ def parse_search_args(root: str, query: str, opts: dict | None) -> tuple[str, st
         return {"ok": False, "error": "Dossier racine introuvable"}
     root_str = str(root_path)
     if root_str.startswith("\\\\"):
-        return {"ok": False, "error": "Chemins reseau UNC refuses"}
+        return {"ok": False, "error": "Chemins réseau UNC refusés"}
 
     query_lower = (query or "").strip().lower()
     if len(query_lower) > 200:
-        return {"ok": False, "error": "Requete trop longue"}
+        return {"ok": False, "error": "Requête trop longue"}
     ext_raw = str(opts.get("ext") or "").strip().lower().lstrip(".")
     ext_list = [e.strip().lstrip(".") for e in ext_raw.split(",") if e.strip()] if ext_raw else []
     if len(ext_list) > 20:
