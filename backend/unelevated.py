@@ -14,6 +14,7 @@ from __future__ import annotations
 import ctypes
 import subprocess
 from ctypes import wintypes
+from pathlib import Path
 
 _SAFER_SCOPEID_USER = 2
 _SAFER_LEVELID_NORMALUSER = 0x20000
@@ -528,8 +529,6 @@ def existing_dir(path) -> "Path | None":
 
     Used before open_with_shell so the page can never make the shell launch a file.
     """
-    from pathlib import Path
-
     raw = str(path or "").strip().strip('"')
     if not raw:
         return None
@@ -557,8 +556,6 @@ OPENABLE_EXTS = frozenset({
 def open_document(path) -> "str | None":
     """Open an existing local file from the page: a known document type opens with its app,
     any other file is shown selected in its folder. Returns "opened", "shown" or None."""
-    from pathlib import Path
-
     raw = str(path or "").strip().strip('"')
     if not raw or raw.startswith("\\\\") or raw.startswith("//"):
         return None
