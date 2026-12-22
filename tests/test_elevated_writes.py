@@ -150,6 +150,33 @@ class OwnFilesTests(_Base):
         self.assertEqual(list(self.data.iterdir()), [])
         self.assertEqual(spacediff.snapshot_path(), self.local / "Mr-Aurevo-X" / "SpaceDiff" / "snapshot.json")
 
+    def test_not_elevated_never_erases_an_unreadable_shared_file(self) -> None:
+        self.elevated(False)
+        shared = self.local / "Mr-Aurevo-X" / "user-settings.json"
+        shared.write_text("{broken", encoding="utf-8")
+        with self.assertRaises(hub_update.SettingsUnreadable):
+            hub_update.write_user_settings_merge({"language": "en"})
+        self.assertFalse(hub_update.set_github_update_check(False)["ok"])
+        self.assertEqual(shared.read_text(encoding="utf-8"), "{broken")
+        self.assertEqual([p.name for p in shared.parent.iterdir()], ["user-settings.json"])
+
+    def test_elevated_never_erases_an_unreadable_hub_file(self) -> None:
+        self.elevated()
+        own = self.data / "user-settings.json"
+        own.write_text("[1, 2]", encoding="utf-8")
+        with self.assertRaises(hub_update.SettingsUnreadable):
+            hub_update.write_user_settings_merge({"language": "en"})
+        self.assertEqual(own.read_text(encoding="utf-8"), "[1, 2]")
+
+    def test_not_elevated_settings_are_replaced_in_one_step(self) -> None:
+        self.elevated(False)
+        shared = self.local / "Mr-Aurevo-X" / "user-settings.json"
+        before = shared.read_bytes()
+        with mock.patch.object(admin_folders.os, "replace", side_effect=OSError("denied")):
+            self.assertFalse(hub_update.set_github_update_check(False)["ok"])
+        self.assertEqual(shared.read_bytes(), before)
+        self.assertEqual([p.name for p in shared.parent.iterdir()], ["user-settings.json"])
+
     def test_refused_protected_folder_saves_nothing(self) -> None:
         with (
             mock.patch.object(admin_folders, "is_elevated", return_value=True),

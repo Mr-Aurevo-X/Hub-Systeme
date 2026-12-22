@@ -76,6 +76,9 @@ def user_settings_path() -> Path:
 
 SETTINGS_MAX_BYTES = 256 * 1024
 
+class SettingsUnreadable(Exception):
+    """user-settings.json exists but cannot be parsed: writing would erase it."""
+
 def admin_settings_path() -> Path | None:
     """Elevated: the Hub's own settings file in its protected folder, else None.
 
@@ -96,28 +99,36 @@ def _parse_settings(raw: bytes | None) -> dict[str, Any]:
         return {}
     try:
         data = json.loads(raw.decode("utf-8-sig"))
-    except (UnicodeError, json.JSONDecodeError):
-        return {}
-    return data if isinstance(data, dict) else {}
+    except (UnicodeError, json.JSONDecodeError) as exc:
+        raise SettingsUnreadable(str(exc)) from exc
+    if not isinstance(data, dict):
+        raise SettingsUnreadable("user-settings.json is not an object")
+    return data
+
+def _read_shared_raw() -> dict[str, Any]:
+    path = user_settings_path()
+    if admin_folders.is_elevated():
+        raw = admin_folders.read_file_no_link(
+            localappdata_root(), ("Mr-Aurevo-X", "user-settings.json"), SETTINGS_MAX_BYTES)
+    elif path.is_file():
+        raw = path.read_bytes()
+    else:
+        raw = None
+    return _parse_settings(raw)
 
 def _read_shared_settings() -> dict[str, Any]:
-    path = user_settings_path()
     try:
-        if admin_folders.is_elevated():
-            raw = admin_folders.read_file_no_link(
-                localappdata_root(), ("Mr-Aurevo-X", "user-settings.json"), SETTINGS_MAX_BYTES)
-        elif path.is_file():
-            raw = path.read_bytes()
-        else:
-            raw = None
-    except OSError:
+        return _read_shared_raw()
+    except (SettingsUnreadable, OSError):
         return {}
-    return _parse_settings(raw)
+
+def _read_admin_raw(path: Path) -> dict[str, Any]:
+    return _parse_settings(path.read_bytes()) if path.is_file() else {}
 
 def _read_admin_settings(path: Path) -> dict[str, Any]:
     try:
-        return _parse_settings(path.read_bytes()) if path.is_file() else {}
-    except OSError:
+        return _read_admin_raw(path)
+    except (SettingsUnreadable, OSError):
         return {}
 
 def read_user_settings() -> dict[str, Any]:
@@ -135,20 +146,21 @@ def write_user_settings_merge(patch: dict[str, Any]) -> dict[str, Any]:
 
     Not elevated: %LOCALAPPDATA%/Mr-Aurevo-X/user-settings.json. Elevated: the Hub's own
     file in its protected folder (admin_settings_path); the shared file is left as it is.
+    A file that cannot be parsed is left untouched (SettingsUnreadable) instead of being
+    replaced by `patch` alone, and the new content replaces it in one step.
     """
     admin = admin_settings_path()
     if admin is not None:
-        own = _read_admin_settings(admin)
-        own.update(patch or {})
-        admin_folders.write_protected_file(
-            admin, (json.dumps(own, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))
-        return read_user_settings()
-    current = read_user_settings()
+        current = _read_admin_raw(admin)
+        path = admin
+    else:
+        current = _read_shared_raw()
+        path = user_settings_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
     current.update(patch or {})
-    path = user_settings_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(current, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    return current
+    admin_folders.write_protected_file(
+        path, (json.dumps(current, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))
+    return read_user_settings()
 
 def is_github_update_check_enabled() -> bool:
     """Default True — opt-out via user-settings.checkGithubUpdates = false."""
@@ -161,7 +173,7 @@ def set_github_update_check(enabled: bool) -> dict[str, Any]:
     try:
         write_user_settings_merge({"checkGithubUpdates": bool(enabled)})
         path = settings_write_path()
-    except OSError as exc:
+    except (SettingsUnreadable, OSError) as exc:
         return {"ok": False, "error": f"settings not saved ({exc})"}
     return {
         "ok": True,

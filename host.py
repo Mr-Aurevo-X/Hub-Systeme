@@ -225,7 +225,10 @@ def main() -> None:
     if not capture_mode and not is_admin():
         if _relaunch_as_admin():
             raise SystemExit(0)
-        raise SystemExit(f"{HUB_TITLE} nécessite les droits administrateur.")
+        _startup_error(
+            f"{HUB_TITLE} nécessite les droits administrateur.\n{HUB_TITLE} requires administrator rights."
+        )
+        raise SystemExit(1)
     index = ui_dir() / "index.html"
     if not index.is_file():
         raise SystemExit(f"UI introuvable: {index}")

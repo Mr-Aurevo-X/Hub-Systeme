@@ -221,6 +221,7 @@ class WinCleanerHostApi:
         self._job_error_key = ""
         self._job_result: dict[str, Any] | None = None
         self._current_proc: subprocess.Popen[bytes] | None = None
+        self._closing = False
         self._confirm = gate or ConfirmGate(ttl_seconds=90.0)
         self._window: Any = None
         self._maximized = False
@@ -228,6 +229,15 @@ class WinCleanerHostApi:
     def _set_window(self, window: Any) -> None:
         """Bound by hub Api._set_window (folder dialogs / HWND)."""
         self._window = window
+        try:
+            window.events.closed += self._on_window_closed
+        except Exception:
+            pass
+
+    def _on_window_closed(self) -> None:
+        """No screen left to stop a running action: stop it, like Cancel."""
+        self._closing = True
+        self._kill_current_proc()
 
     def runtime_info(self) -> dict:
         """Safe diagnostic (no Path objects exposed to pywebview)."""
@@ -402,8 +412,7 @@ class WinCleanerHostApi:
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 creationflags=creationflags)
-            with self._proc_lock:
-                self._current_proc = proc
+            self._register_proc(proc)
 
             try:
                 stdout_b, stderr_b = proc.communicate(timeout=3600)
@@ -436,6 +445,8 @@ class WinCleanerHostApi:
     def _register_proc(self, proc: Any) -> None:
         with self._proc_lock:
             self._current_proc = proc
+        if self._closing:
+            self._kill_current_proc()
 
     def _call_user(self, action: str, payload: dict) -> dict:
         """One user_worker action; Cancel (cancel_action) stops it like the PowerShell."""

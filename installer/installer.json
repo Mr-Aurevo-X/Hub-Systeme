@@ -14,7 +14,8 @@
     "LICENSE.fr.md",
     "NOTICE",
     "THIRD_PARTY_NOTICES.md",
-    "TRADEMARK.md"
+    "TRADEMARK.md",
+    "version.json"
   ],
   "desktopIconChecked": false,
   "runAfterInstall": true,

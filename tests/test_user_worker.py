@@ -347,6 +347,38 @@ class RoutingTests(unittest.TestCase):
             self.api._dispatch("runClean", {"ids": ["UserTemp"]})
         proc.kill.assert_called_once()
 
+    def _close_window(self) -> None:
+        """Fake window: the handlers given to events.closed run when the test closes it."""
+        handlers: list = []
+
+        class Events:
+            def __getattr__(self, name):
+                return self
+
+            def __iadd__(self, handler):
+                handlers.append(handler)
+                return self
+
+        window = mock.Mock(events=Events())
+        self.api._set_window(window)
+        for h in handlers:
+            h()
+
+    def test_closing_the_window_stops_the_running_process(self) -> None:
+        proc = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+        self.addCleanup(proc.kill)
+        self.api._register_proc(proc)
+        self._close_window()
+        self.assertIsNotNone(proc.poll())
+        self.assertIsNone(self.api._current_proc)
+
+    def test_process_started_after_the_window_closed_is_stopped(self) -> None:
+        self._close_window()
+        proc = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+        self.addCleanup(proc.kill)
+        self.api._register_proc(proc)
+        self.assertIsNotNone(proc.poll())
+
     def test_diskmap_goes_to_the_worker(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             f = Path(d) / "dup.bin"

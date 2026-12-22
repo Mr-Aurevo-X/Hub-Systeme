@@ -327,7 +327,7 @@ class ProcessHubApi(_GateMixin):
         try:
             hub_update.write_user_settings_merge({"language": lang})
             path = hub_update.settings_write_path()
-        except OSError as exc:
+        except (hub_update.SettingsUnreadable, OSError) as exc:
             return {"ok": False, "error": f"settings not saved ({exc})"}
         return {
             "ok": True,
@@ -1380,7 +1380,7 @@ class Api(WindowChromeMixin):
         try:
             hub_update.write_user_settings_merge({"language": lang})
             path = hub_update.settings_write_path()
-        except OSError as exc:
+        except (hub_update.SettingsUnreadable, OSError) as exc:
             return {"ok": False, "error": f"settings not saved ({exc})"}
         return {
             "ok": True,
