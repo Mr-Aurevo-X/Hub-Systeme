@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.1.5
+
+- **English interface: the messages of the tools are now in English.** Errors, refusals, progress and the names and
+  descriptions of the cleaning categories were often in French. The log files and the exported report are still in
+  French, and messages written by Windows itself stay in the language of Windows.
+- French interface: several messages that had lost their accents or were unclear are corrected.
+- SystemClean: closing the window while a cleaning or a repair is running now stops it, like the Cancel button.
+- SystemClean and DiskMap: switching to another tool while one is still loading no longer shows an error.
+- A settings file that cannot be read is no longer replaced when you change the language or an option, which erased
+  the other settings.
+- About, "check for updates" box: when the choice cannot be saved, the box goes back to its previous state and a
+  message says so. It used to look saved, then came back at the next start.
+
+Windows builds are not code-signed; SmartScreen may warn. Each asset is listed with its SHA-256 in `SHA256SUMS.txt`.
+
 ## 2.1.4
 
 Security patch release.
