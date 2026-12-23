@@ -483,9 +483,18 @@ function wireAboutDialog() {
   chk?.addEventListener("change", async () => {
     const a = apiRoot();
     const enabled = !!chk.checked;
+    let saved = true;
     try {
-      if (a?.set_update_check_pref) await a.set_update_check_pref(enabled);
-    } catch (_) {}
+      const r = a?.set_update_check_pref ? await a.set_update_check_pref(enabled) : null;
+      saved = r?.ok !== false;
+    } catch (_) {
+      saved = false;
+    }
+    if (!saved) {
+      chk.checked = !enabled;
+      if (hint) hint.textContent = t("aboutNotSaved");
+      return;
+    }
     if (hint) {
       hint.textContent = enabled ? t("aboutHintOn") : t("aboutHintOff");
     }

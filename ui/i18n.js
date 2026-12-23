@@ -43,6 +43,7 @@ const DICT = {
     aboutToggle: "Vérifier les nouvelles versions sur GitHub",
     aboutHintOn:
       "Quand activé : un appel API GitHub au démarrage (lecture seule, pas de téléchargement).",
+    aboutNotSaved: "Réglage non enregistré : le fichier user-settings.json est illisible ou protégé.",
     aboutHintOff: "Désactivé : aucune requête GitHub. Local-first strict hors actions modules.",
     aboutRepoLabel: "Repo GitHub (releases)",
     aboutCopy: "Copier",
@@ -185,6 +186,7 @@ const DICT = {
     unitKB: "Ko",
     unitMB: "Mo",
     unitGB: "Go",
+    unitTB: "To",
     scTraceRecent: "Fichiers récents",
     scTraceRecentDesc: "Raccourcis Recent (.lnk)",
     scTraceJumpLists: "Listes de raccourcis (Jump lists)",
@@ -747,6 +749,29 @@ const DICT = {
     beWcPrefetchLimited: "Admin recommandé — accès Prefetch limité",
     beWcDeleteFailed: "Suppression échouée ({1}): {2}",
     beWcUndoTasks: "Undo tâches: {1}",
+    beWcCatUserTempDesc: "%TEMP% et Local\\Temp",
+    beWcCleaning: "Nettoyage",
+    beWcFinishing: "Finalisation...",
+    beWcDisks: "Disques...",
+    beWcScanning: "Scan en cours...",
+    beWcReading: "Lecture...",
+    beWcRemovingN: "Suppression {1}...",
+    beWcTweaks: "Optimisations",
+    beWcApplying: "Application...",
+    beWcDismAnalysis: "Analyse DISM...",
+    beWcLeftovers: "Restes...",
+    beWcAppsLeftovers: "{1} apps / {2} restes",
+    beWcBadSelection: "selection invalide",
+    beWcUnknownAction: "Action inconnue: {1}",
+    beWcTargetExists: "Cible existe deja: {1}",
+    beWcMissingModule: "Module manquant: {1}",
+    beWcCriticalProcess: "Processus critique Windows ({1})",
+    beWcAmbiguousProcess: "Processus ambigu",
+    beWcCleaningTitle: "=== Nettoyage: {1} ===",
+    beWcExcluded: "Exclu (user): {1}",
+    beWcServicesTitle: "=== Services non essentiels ===",
+    beWcUndoApps: "Liste undo apps: {1}",
+    beWcLaunching: "Lancement: {1}",
     beTokenInvalid: "Jeton de confirmation invalide ou expiré",
     beConfirmRequired: "Confirmation requise",
     beConfirmNotNeeded: "Confirmation non requise",
@@ -923,6 +948,7 @@ const DICT = {
     aboutToggle: "Check for new versions on GitHub",
     aboutHintOn:
       "When on: one GitHub API call at startup (read-only, no download).",
+    aboutNotSaved: "Setting not saved: the user-settings.json file is unreadable or protected.",
     aboutHintOff: "Off: no GitHub requests. Strict local-first outside module actions.",
     aboutRepoLabel: "GitHub repo (releases)",
     aboutCopy: "Copy",
@@ -1064,6 +1090,7 @@ const DICT = {
     unitKB: "KB",
     unitMB: "MB",
     unitGB: "GB",
+    unitTB: "TB",
     scTraceRecent: "Recent files",
     scTraceRecentDesc: "Recent shortcuts (.lnk)",
     scTraceJumpLists: "Jump lists",
@@ -1626,6 +1653,29 @@ const DICT = {
     beWcPrefetchLimited: "Admin rights recommended — limited access to Prefetch",
     beWcDeleteFailed: "Could not delete ({1}): {2}",
     beWcUndoTasks: "Undo script for the tasks: {1}",
+    beWcCatUserTempDesc: "%TEMP% and Local\\Temp",
+    beWcCleaning: "Cleaning",
+    beWcFinishing: "Finishing...",
+    beWcDisks: "Disks...",
+    beWcScanning: "Scanning...",
+    beWcReading: "Reading...",
+    beWcRemovingN: "Removing {1}...",
+    beWcTweaks: "Tweaks",
+    beWcApplying: "Applying...",
+    beWcDismAnalysis: "DISM analysis...",
+    beWcLeftovers: "Leftovers...",
+    beWcAppsLeftovers: "{1} apps / {2} leftovers",
+    beWcBadSelection: "invalid selection",
+    beWcUnknownAction: "Unknown action: {1}",
+    beWcTargetExists: "The target already exists: {1}",
+    beWcMissingModule: "Missing module: {1}",
+    beWcCriticalProcess: "Critical Windows process ({1})",
+    beWcAmbiguousProcess: "Ambiguous process",
+    beWcCleaningTitle: "=== Cleaning: {1} ===",
+    beWcExcluded: "Excluded (user): {1}",
+    beWcServicesTitle: "=== Non-essential services ===",
+    beWcUndoApps: "Apps undo list: {1}",
+    beWcLaunching: "Starting: {1}",
     beTokenInvalid: "Confirmation token invalid or expired",
     beConfirmRequired: "Confirmation required",
     beConfirmNotNeeded: "Confirmation not required",
@@ -1835,7 +1885,21 @@ export function trBackend(message) {
     });
     return t(key, vars);
   }
-  return message;
+  // "Category: size", the progress lines of the cleaning scripts: only the category has a key.
+  const pair = /^([^:]+): (.+)$/s.exec(message);
+  if (pair) {
+    const label = trBackend(pair[1]);
+    if (label !== pair[1]) return `${label}: ${sizeText(pair[2])}`;
+  }
+  return sizeText(message);
+}
+
+const SIZE_UNITS = { o: "unitBytes", Ko: "unitKB", Mo: "unitMB", Go: "unitGB", To: "unitTB" };
+
+/** "1.2 Go", as the Python backend writes a size, with the unit of the current language. */
+function sizeText(text) {
+  const m = /^(\d[\d.,]*) (o|Ko|Mo|Go|To)$/.exec(text);
+  return m ? `${m[1]} ${t(SIZE_UNITS[m[2]])}` : text;
 }
 
 // Fields of a backend answer that hold a text for the user.
@@ -1857,6 +1921,8 @@ export function trBackendDeep(value, depth = 0) {
     if (typeof v === "string") {
       // The PowerShell scripts write the same names with a capital (Label, Reason).
       if (TEXT_FIELDS.has(key.toLowerCase())) value[key] = trBackend(v);
+      // totalLabel, sizeLabel, sizeText...: a size and nothing else.
+      else if (/(Label|Text)$/.test(key)) value[key] = sizeText(v);
     } else if (v && typeof v === "object") {
       if (Array.isArray(v) && TEXT_LISTS.has(key.toLowerCase())) {
         for (let i = 0; i < v.length; i++) if (typeof v[i] === "string") v[i] = trBackend(v[i]);

@@ -316,7 +316,7 @@ function apply(data) {
   setGauge(
     "ram",
     ramPct,
-    `${ram.used_gb ?? "—"} / ${ram.total_gb ?? "—"} Go`,
+    `${ram.used_gb ?? "—"} / ${ram.total_gb ?? "—"} ${t("unitGB")}`,
     "working set",
     null
   );

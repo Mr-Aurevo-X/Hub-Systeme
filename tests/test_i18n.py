@@ -161,6 +161,15 @@ PS1_NOT_SHOWN = {
     "# Réactiver les tâches WinClean",
     "# Les fichiers/dossiers listés ont été retirés (restauration manuelle si backup).",
 }
+# Phase, detail, label, description or error of a script, the same word in English.
+PS1_SAME_IN_ENGLISH = {
+    "Stats...", "Traces", "Debloat", "Scan AppX...", "{0} apps", "Features...", "WinSxS", "DISM", "SFC", "Purge",
+    "RestoreHealth (long)...", "scannow (long)...", "SoftwareDistribution\\Download", "Delivery Optimization",
+    "thumbcache + IconCache", "Prefetch", "C:\\Windows\\Prefetch", "C:\\Windows\\Minidump, LiveKernelReports",
+    "DXCache / shader caches", "Jump lists", "AutomaticDestinations / CustomDestinations", "Documents", "LocalAppData",
+    "RecentDocs, TypedPaths, WordWheel, RunMRU", "RecentDocs", "TypedPaths", "WordWheelQuery", "RunMRU", "start",
+    "WinClean $(Get-Date -Format 'yyyy-MM-dd HH:mm')",
+}
 # Text of the errorKey the page shows by key (UNAVAILABLE_ERROR): pack key -> text equal to it.
 KEYED = {"scUserWorkerUnavailable"}
 FRENCH = re.compile(
@@ -301,14 +310,17 @@ class BackendMessages(unittest.TestCase):
         self.assertGreater(len(scripts), 10)
         literal = re.compile(r"'((?:[^'\n]|'')*)'|\"((?:[^\"`\n]|`.)*)\"")
         accent = re.compile(r"[àâçéèêëîïôûùü]", re.IGNORECASE)
+        # What the page certainly shows is checked even without an accent ('Nettoyage', 'Restes...').
+        shown = re.compile(r"(?:-Phase|-Detail|\bFail|\bthrow|\bLabel\s*=|\bDescription\s*=)\s*\(?\s*(?:'((?:[^'\n]|'')*)'|\"((?:[^\"`\n]|`.)*)\")")
         seen, missing = 0, []
         for path in scripts:
             for number, line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), 1):
                 if line.lstrip().startswith("#"):
                     continue
+                certain = {a.replace("''", "'") or b for a, b in shown.findall(line)} - PS1_SAME_IN_ENGLISH
                 for single, double in literal.findall(line):
                     text = single.replace("''", "'") if single else double
-                    if not accent.search(text) or text.startswith("(?i)") or text in PS1_NOT_SHOWN or path.name in PS1_OWN_OUTPUT:
+                    if not (accent.search(text) or (text in certain and re.search(r"[A-Za-z]{3}", text))) or text.startswith("(?i)") or text in PS1_NOT_SHOWN or path.name in PS1_OWN_OUTPUT:
                         continue
                     seen += 1
                     # $(...), $name and {0} are the parts known only when the script runs.

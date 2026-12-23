@@ -169,7 +169,7 @@ export async function mount(root) {
     const total = ov.totalMb;
     const pct = ov.percent;
     const loc = locale();
-    ramLabel.textContent = `${Number(used).toLocaleString(loc)} / ${Number(total).toLocaleString(loc)} Mo`;
+    ramLabel.textContent = `${Number(used).toLocaleString(loc)} / ${Number(total).toLocaleString(loc)} ${t("unitMB")}`;
     ramPct.textContent = `${Number(pct).toFixed(1)} %`;
     ramFill.style.width = `${Math.min(100, Number(pct) || 0)}%`;
     ramDetail.textContent = t("rcAvailable", { n: Number(ov.availableMb).toLocaleString(loc) });
@@ -177,7 +177,7 @@ export async function mount(root) {
     (ov.topFamilies || []).slice(0, 12).forEach((f) => {
       const row = document.createElement("div");
       row.className = "rc-fam-row";
-      row.innerHTML = `<span>${esc(f.name)} ×${esc(f.count)}</span><span>${Number(f.wsMb).toLocaleString(loc)} Mo</span>`;
+      row.innerHTML = `<span>${esc(f.name)} ×${esc(f.count)}</span><span>${Number(f.wsMb).toLocaleString(loc)} ${t("unitMB")}</span>`;
       famList.appendChild(row);
     });
   }
@@ -196,7 +196,7 @@ export async function mount(root) {
         <p class="rc-title">${esc(rec.title || "")}</p>
         <p class="rc-reason">${esc(rec.reason || "")} · PID ${esc(pids)}</p>
       </div>
-      <div class="rc-meta">~${Number(rec.estFreedMb || 0).toLocaleString(loc)} Mo</div>
+      <div class="rc-meta">~${Number(rec.estFreedMb || 0).toLocaleString(loc)} ${t("unitMB")}</div>
     `;
     card.querySelector("input").addEventListener("change", updateActions);
     return card;
