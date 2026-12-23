@@ -34,6 +34,7 @@ from suite_launch import resolve_suite_accent, resolve_suite_language  # noqa: E
 from window_chrome import WindowChromeMixin  # noqa: E402
 import hub_update  # noqa: E402
 import blackbox_card  # noqa: E402
+import test_build  # noqa: E402
 
 from tools.sysinspect import driver_view as mod_drivers  # noqa: E402
 from tools.sysinspect import event_peek as mod_events  # noqa: E402
@@ -1197,7 +1198,7 @@ class SystemCleanApi(_GateMixin):
             return denied
         return mod_duplicates.trash_paths(path_list)
 
-HUB_TITLE = "PC Command | System"
+HUB_TITLE = test_build.label("PC Command | System")
 HUB_ID = "systeme"
 _HUB_ROOT = _BACKEND.parent
 
@@ -1400,7 +1401,7 @@ class Api(WindowChromeMixin):
         return {"ok": True, "host": self._metrics_host, "port": self._metrics_port}
 
     def set_window_title(self, title: str = "") -> dict:
-        title = (title or "").strip() or HUB_TITLE
+        title = test_build.label((title or "").strip() or HUB_TITLE)
         try:
             if self._window is not None:
                 self._window.set_title(title)

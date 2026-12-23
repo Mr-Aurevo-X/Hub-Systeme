@@ -1,7 +1,8 @@
 {
-  "_comment": "App-local Inno Setup settings (DevTreeTemplates/installer). appId is permanent: never change it. source = dist copy made by Build.cmd (scripts/build.ps1) (exe name kept: backend/hub_update.py looks for Launch-Hub-Systeme.exe). onedir, not onefile: the Hub runs as admin and must load nothing from %TEMP%; hub-systeme.iss keeps it in Program Files.",
+  "_comment": "App-local Inno Setup settings (DevTreeTemplates/installer). appId and testAppId (\"(Test)\" variant, see the kit's -TestBuild) are permanent: never change them. source = dist copy made by Build.cmd (scripts/build.ps1) (exe name kept: backend/hub_update.py looks for Launch-Hub-Systeme.exe). onedir, not onefile: the Hub runs as admin and must load nothing from %TEMP%; hub-systeme.iss keeps it in Program Files.",
   "appName": "Hub-Systeme",
   "appId": "A2C20156-8D0E-4EBC-82F6-57401F125BEA",
+  "testAppId": "688A3327-2D86-4B49-823D-EA07A511117E",
   "exeName": "Launch-Hub-Systeme.exe",
   "layout": "onedir",
   "source": "dist/Launch-Hub-Systeme",
