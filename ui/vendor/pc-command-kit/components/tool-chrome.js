@@ -38,6 +38,24 @@
     return (parts[0] || raw).trim();
   }
 
+  const LABELS = {
+    fr: { group: "Fenêtre", min: "Réduire", max: "Agrandir", close: "Fermer", closeText: "fermer" },
+    en: { group: "Window", min: "Minimize", max: "Maximize", close: "Close", closeText: "close" },
+  };
+
+  /** Labels of the window buttons, in the language of the page (<html lang>). */
+  function labelControls(bar) {
+    const lang = String(document.documentElement.lang || "fr").toLowerCase();
+    const l = lang.startsWith("en") ? LABELS.en : LABELS.fr;
+    bar.querySelector(".win-controls").setAttribute("aria-label", l.group);
+    for (const [id, label] of [["toolWinMin", l.min], ["toolWinMax", l.max], ["toolWinClose", l.close]]) {
+      const btn = bar.querySelector("#" + id);
+      btn.title = label;
+      btn.setAttribute("aria-label", label);
+    }
+    bar.querySelector("#toolWinClose").textContent = l.closeText;
+  }
+
   function ensureChrome() {
     if (isEmbed()) return null;
     document.body.classList.add("frameless");
@@ -49,12 +67,18 @@
       bar.id = "toolTitlebar";
       bar.innerHTML =
         '<div class="tool-title pywebview-drag-region" id="toolTitleText"></div>' +
-        '<div class="win-controls text" role="group" aria-label="Fenêtre">' +
-        '<button type="button" class="win-btn" id="toolWinMin" title="Réduire" aria-label="Réduire">min</button>' +
-        '<button type="button" class="win-btn" id="toolWinMax" title="Agrandir" aria-label="Agrandir">max</button>' +
-        '<button type="button" class="win-btn win-close" id="toolWinClose" title="Fermer" aria-label="Fermer">close</button>' +
+        '<div class="win-controls text" role="group">' +
+        '<button type="button" class="win-btn" id="toolWinMin">min</button>' +
+        '<button type="button" class="win-btn" id="toolWinMax">max</button>' +
+        '<button type="button" class="win-btn win-close" id="toolWinClose"></button>' +
         "</div>";
       document.body.insertBefore(bar, document.body.firstChild);
+      labelControls(bar);
+      // Apps set <html lang> when the language changes: the buttons follow it.
+      new MutationObserver(() => labelControls(bar)).observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["lang"],
+      });
     }
 
     const titleEl = document.getElementById("toolTitleText");

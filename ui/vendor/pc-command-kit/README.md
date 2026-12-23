@@ -61,6 +61,7 @@ The kit only draws the custom title bar. Removing the Windows caption is the app
 | api | app `js_api` class | `class Api(WindowChromeMixin)` — provides `window_minimize`, `window_toggle_maximize`, `window_close`, `window_start_drag`, resize |
 | bar | app HTML | load `vendor/pc-command-kit/components/tool-chrome.css` and `tool-chrome.js` (or write the bar in the page: `.win-controls` + `pywebview-drag-region`, hub-chrome style) |
 
+The labels of its window buttons follow `<html lang>` (`fr` or `en`), also when the app changes it.
 `tool-chrome.js` skips itself in embed mode (`?embed=1` / `pcd-embed`): inside a hub, no bar is expected.
 
 **Tauri (React)** — `tool-chrome.js` is pywebview-only. Use `variants/void-glow-airy/`:

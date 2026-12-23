@@ -51,10 +51,21 @@ _hw_lock = threading.Lock()
 _nvml_ok = False
 
 
+def _powershell_exe() -> str:
+    """Full System32 path, so a powershell.exe in the current folder or on PATH is never run."""
+    buf = ctypes.create_unicode_buffer(260)
+    try:
+        n = ctypes.windll.kernel32.GetSystemDirectoryW(buf, 260)
+    except (AttributeError, OSError):
+        n = 0
+    system32 = buf.value if 0 < n < 260 else r"C:\Windows\System32"
+    return os.path.join(system32, "WindowsPowerShell", "v1.0", "powershell.exe")
+
+
 def _run_ps(cmd: str, timeout: float = 4.0) -> str:
     try:
         r = subprocess.run(
-            ["powershell", "-NoProfile", "-NonInteractive", "-Command", cmd],
+            [_powershell_exe(), "-NoProfile", "-NonInteractive", "-Command", cmd],
             capture_output=True,
             timeout=timeout,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
