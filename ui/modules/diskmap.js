@@ -7,8 +7,8 @@
  * DiskMap — native in-hub (treemap, search, large/empty/dupes, disks).
  * Bridge: pywebview.api.systemclean.diskmap.*
  */
-import { mountModuleShell, waitNs, esc, pollUntil, unwrapData } from "./_in_hub.js";
-import { t } from "../i18n.js";
+import { mountModuleShell, waitNs, esc, pollUntil, unwrapData, dataTable } from "./_in_hub.js";
+import { t, locale } from "../i18n.js";
 
 async function dmApi() {
   return waitNs("systemclean.diskmap", "list_drives");
@@ -267,8 +267,8 @@ async function mountDiskMap(body, api, setStatus, setProgress) {
     let i = 0;
 
     while (i < queue.length && cw > 0.5 && ch > 0.5) {
-      const horizontal = cw >= ch;
-      const side = horizontal ? ch : cw;
+      const wide = cw >= ch;
+      const side = wide ? ch : cw;
       const row = [];
       const rowAreas = [];
 
@@ -282,16 +282,17 @@ async function mountDiskMap(body, api, setStatus, setProgress) {
       }
 
       const rowArea = rowAreas.reduce((a, b) => a + b, 0);
-      if (horizontal) {
-        const rowH = Math.min(ch, rowArea / cw);
-        layoutRow(row, cx, cy, cw, rowH, true, out);
-        cy += rowH;
-        ch -= rowH;
-      } else {
+      if (wide) {
+        // Wide area: a column on the left, its blocks piled along the short side (`side`).
         const rowW = Math.min(cw, rowArea / ch);
         layoutRow(row, cx, cy, rowW, ch, false, out);
         cx += rowW;
         cw -= rowW;
+      } else {
+        const rowH = Math.min(ch, rowArea / cw);
+        layoutRow(row, cx, cy, cw, rowH, true, out);
+        cy += rowH;
+        ch -= rowH;
       }
     }
   }
@@ -340,6 +341,8 @@ async function mountDiskMap(body, api, setStatus, setProgress) {
     ctx.fillRect(0, 0, cssW, cssH);
 
     if (empty) {
+      // Nothing analysed yet: the hint placed over the map already says so.
+      if (!emptyNode) return;
       ctx.fillStyle = "rgba(255,255,255,0.55)";
       ctx.font = "500 14px Outfit, system-ui, sans-serif";
       ctx.textAlign = "center";
@@ -958,6 +961,42 @@ async function mountDmDupes(body, api, setStatus, askConfirm, setProgress) {
   };
 }
 
+/** State of a drive as Windows gives it (Win32_DiskDrive.Status). */
+function driveState(status) {
+  if (status === "Pred Fail") return t("dmStatePredFail");
+  if (status === "Degraded") return t("dmStateDegraded");
+  return status || "—";
+}
+
+function diskInfoHtml(res) {
+  const drives = (res.drives || []).map((d) => [
+    d.Model, d.InterfaceType, String(d.SerialNumber || "").trim(), fmtBytes(d.Size), driveState(d.Status),
+  ]);
+  const volumes = (res.logical || []).map((v) => {
+    const known = Number(v.Size) > 0;
+    return [
+      v.DeviceID, v.VolumeName, v.FileSystem,
+      known ? fmtBytes(v.Size - v.FreeSpace) : "", known ? fmtBytes(v.FreeSpace) : "", known ? fmtBytes(v.Size) : "",
+    ];
+  });
+  return `<div class="table-wrap">${dataTable(
+    [t("dmColModel"), t("dmColInterface"), t("dmColSerial"), t("commonSize"), t("scHealthState")], drives)}</div>
+    <h4 style="margin:14px 0 6px">${t("dmVolumes")}</h4>
+    <div class="table-wrap">${dataTable(
+      [t("dmColDrive"), t("commonName"), t("dmColFormat"), t("dmUsed"), t("dmFree"), t("commonSize")], volumes)}</div>`;
+}
+
+function fmtDelta(n) {
+  const b = Number(n) || 0;
+  return b === 0 ? "=" : `${b > 0 ? "+" : "−"}${fmtBytes(Math.abs(b))}`;
+}
+
+/** Date of an ISO text, in the language of the UI. */
+function fmtWhen(iso) {
+  const d = new Date(iso || "");
+  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleString(locale());
+}
+
 async function mountDmHealth(body, api, setStatus) {
   body.innerHTML = `
     <div class="hub-inhub-scroll">
@@ -966,14 +1005,20 @@ async function mountDmHealth(body, api, setStatus) {
           <strong>${t("dmDiskHealthTitle")}</strong>
           <button type="button" class="btn accent" id="dhGo" style="margin-left:auto">${t("commonRefresh")}</button>
         </div>
-        <pre class="meta" id="dhOut" style="white-space:pre-wrap;margin-top:10px;max-height:420px;overflow:auto"></pre>
+        <div id="dhOut" style="margin-top:10px"></div>
       </div>
     </div>`;
   body.querySelector("#dhGo").onclick = async () => {
     setStatus(t("dmReadingDisks"));
     const res = await api.get_disk_info();
-    body.querySelector("#dhOut").textContent = JSON.stringify(res, null, 2).slice(0, 10000);
-    setStatus(res?.ok === false ? res.error || t("commonFailed") : t("dmDisksOk"), res?.ok === false ? "error" : "ok");
+    if (!res || res.ok === false) {
+      body.querySelector("#dhOut").innerHTML = "";
+      return setStatus(res?.error || t("commonFailed"), "error");
+    }
+    body.querySelector("#dhOut").innerHTML = diskInfoHtml(res);
+    const bad = (res.drives || []).filter((d) => d.Status && d.Status !== "OK");
+    if (bad.length) setStatus(t("dmDisksWarn", { n: bad.length }), "error");
+    else setStatus(t("dmDisksOk"), "ok");
   };
   body.querySelector("#dhGo").click();
 }
@@ -986,17 +1031,39 @@ async function mountDmDiff(body, api, setStatus) {
           <button type="button" class="btn accent" id="dfSnap">${t("dmTakeSnapshot")}</button>
           <button type="button" class="btn" id="dfCmp">${t("dmCompare")}</button>
         </div>
-        <pre class="meta" id="dfOut" style="white-space:pre-wrap;margin-top:10px;max-height:420px;overflow:auto"></pre>
+        <p class="meta" id="dfWhen" style="margin-top:10px"></p>
+        <div class="table-wrap" id="dfOut"></div>
       </div>
     </div>`;
+  const volumeRows = (list) =>
+    (list || []).map((v) => [v.root, fmtBytes(v.usedBytes), fmtBytes(v.freeBytes), fmtBytes(v.totalBytes)]);
+  const show = (capturedAt, html) => {
+    body.querySelector("#dfWhen").textContent = capturedAt ? t("dmSnapshotOf", { date: fmtWhen(capturedAt) }) : "";
+    body.querySelector("#dfOut").innerHTML = html;
+  };
   body.querySelector("#dfSnap").onclick = async () => {
     const res = await api.take_snapshot();
-    body.querySelector("#dfOut").textContent = JSON.stringify(res, null, 2).slice(0, 8000);
-    setStatus(res?.ok === false ? res.error || t("commonFailed") : t("dmSnapshotTaken"), res?.ok === false ? "error" : "ok");
+    if (!res || res.ok === false) return setStatus(res?.error || t("commonFailed"), "error");
+    show(res.capturedAt, dataTable([t("dmColDrive"), t("dmUsed"), t("dmFree"), t("commonSize")], volumeRows(res.drives)));
+    setStatus(t("dmSnapshotTaken"), "ok");
   };
   body.querySelector("#dfCmp").onclick = async () => {
     const res = await api.compare_snapshot();
-    body.querySelector("#dfOut").textContent = JSON.stringify(res, null, 2).slice(0, 8000);
-    setStatus(res?.ok === false ? res.error || t("commonFailed") : t("dmCompareOk"), res?.ok === false ? "error" : "ok");
+    if (!res || res.ok === false) return setStatus(res?.error || t("commonFailed"), "error");
+    if (!res.hasSnapshot) {
+      show(null, dataTable([t("dmColDrive"), t("dmUsed"), t("dmFree"), t("commonSize")], volumeRows(res.current)));
+      return setStatus(t("dmNoSnapshot"), "error");
+    }
+    show(res.capturedAt, dataTable(
+      [t("dmColDrive"), t("dmColUsedBefore"), t("dmColUsedNow"), t("dmColChange"), t("dmFree")],
+      (res.deltas || []).map((x) => {
+        const known = x.prevUsedBytes != null; // a drive absent from the snapshot has no "before"
+        return [
+          x.root, known ? fmtBytes(x.prevUsedBytes) : "", fmtBytes(x.usedBytes),
+          known ? fmtDelta(x.deltaUsedBytes) : "", fmtBytes(x.freeBytes),
+        ];
+      })
+    ));
+    setStatus(t("dmCompareOk"), "ok");
   };
 }

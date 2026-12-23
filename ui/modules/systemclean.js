@@ -8,8 +8,8 @@
  * Bridge: pywebview.api.systemclean.wincleaner.*
  * DiskMap is a separate sidebar module (modules/diskmap.js).
  */
-import { mountModuleShell, waitNs, esc, pollUntil } from "./_in_hub.js";
-import { t } from "../i18n.js";
+import { mountModuleShell, waitNs, esc, pollUntil, dataTable } from "./_in_hub.js";
+import { t, locale } from "../i18n.js";
 
 /** Trace categories. Screenshots are off by default and need a stronger confirmation. */
 const TRACE_CAT_IDS = [
@@ -190,6 +190,63 @@ function fmtBytes(n) {
 }
 
 
+/** Date of an ISO text or of a "dd/MM/yyyy HH:mm" one (PowerShell), in the language of the UI. */
+function fmtWhen(text) {
+  const m = /^(\d\d)\/(\d\d)\/(\d{4}) (\d\d):(\d\d)$/.exec(text || "");
+  const d = m ? new Date(+m[3], m[2] - 1, +m[1], +m[4], +m[5]) : new Date(text || "");
+  if (Number.isNaN(d.getTime())) return text || "—";
+  return d.toLocaleString(locale(), { dateStyle: "short", timeStyle: "short" });
+}
+
+function undoKind(kind) {
+  if (kind === "tâches") return t("scUndoTasks");
+  if (kind === "démarrage") return t("scUndoStartup");
+  if (kind === "apps") return t("scUndoApps");
+  return t("scUndoOther");
+}
+
+/** A titled table, for a result made of several lists. */
+const section = (title, table) =>
+  `<h4 style="margin:12px 0 6px">${esc(title)}</h4><div class="table-wrap">${table}</div>`;
+
+function statsHtml(stats) {
+  const st = stats || {};
+  return section(t("scStatsTitle"), dataTable(
+    [t("scLastSession"), t("scLastFreed"), t("scTotalFreed"), t("scLastScan")],
+    [[
+      st.LastSessionAt ? fmtWhen(st.LastSessionAt) : t("scNever"),
+      fmtBytes(st.LastFreedBytes), fmtBytes(st.TotalFreedBytes), fmtBytes(st.LastScanBytes),
+    ]]
+  ));
+}
+
+function healthHtml(data) {
+  const disks = (data.disks || []).map((d) => [d.Root || d.Name, fmtBytes(d.Used), fmtBytes(d.Free), fmtBytes(d.Total), `${d.PctUsed} %`]);
+  const folders = (data.folders || []).map((f) => [f.Label || f.Id, f.Path, f.Exists ? (f.Partial ? "≥ " : "") + fmtBytes(f.Bytes) : ""]);
+  return (
+    section(t("scDisks"), dataTable([t("scColDisk"), t("dmUsed"), t("dmFree"), t("commonSize"), t("scColPct")], disks)) +
+    section(t("scFolders"), dataTable([t("commonName"), t("commonPath"), t("commonSize")], folders)) +
+    statsHtml(data.stats)
+  );
+}
+
+function sessionsHtml(data) {
+  const logs = (data.logs || []).map((l) => [l.Name, fmtWhen(l.Modified), l.Freed, l.SizeText]);
+  const undo = (data.undo || []).map((u) => [u.Name, undoKind(u.Kind), fmtWhen(u.Modified), u.SizeText]);
+  return (
+    statsHtml(data.stats) +
+    section(t("scLogs"), dataTable([t("commonName"), t("scColDate"), t("scColFreed"), t("commonSize")], logs, t("scNothingYet"))) +
+    section(t("scUndoFiles"), dataTable([t("commonName"), t("scColKind"), t("scColDate"), t("commonSize")], undo, t("scNothingYet")))
+  );
+}
+
+function startupHtml(data) {
+  const items = (data.items || []).map((i) => [
+    i.Name, i.Command || i.FilePath, i.Source, i.Enabled === false ? t("commonNo") : t("commonYes"),
+  ]);
+  return dataTable([t("commonName"), t("scColCommand"), t("scColSource"), t("scColEnabled")], items);
+}
+
 /** True while this segment mount is still the active panel. */
 function makeAlive(body, gen) {
   return () => body.isConnected && body._scGen === gen;
@@ -272,7 +329,7 @@ async function mountHealth(body, api, setStatus, askConfirm) {
           <strong>${t("scSystemHealth")}</strong>
           <button type="button" class="btn accent" id="hcRefresh" style="margin-left:auto">${t("commonRefresh")}</button>
         </div>
-        <pre class="meta" id="hcOut" style="white-space:pre-wrap;margin-top:10px;max-height:280px;overflow:auto"></pre>
+        <div id="hcOut"></div>
       </div>
       <div class="panel">
         <div class="toolbar-row">
@@ -293,7 +350,7 @@ async function mountHealth(body, api, setStatus, askConfirm) {
     try {
       const res = await runSync(api, "getHealth", {});
       const data = res.data || res;
-      body.querySelector("#hcOut").textContent = JSON.stringify(data, null, 2).slice(0, 4000);
+      body.querySelector("#hcOut").innerHTML = healthHtml(data);
       const cards = body.querySelector("#hcCards");
       const disks = data.disks || data.Disks || [];
       const disk0 = Array.isArray(disks) && disks.length ? disks[0] : data.disk || data.Disk || {};
@@ -463,7 +520,7 @@ async function mountClean(body, api, setStatus, askConfirm, setProgress) {
             .join("\n");
       }
       body.querySelector("#clOut").textContent =
-        human || JSON.stringify(data, null, 2).slice(0, 6000);
+        human || t("commonNoResult");
       body.querySelector("#clProg").style.width = "100%";
       if (setProgress) setProgress(100, t("scAnalysisDone"));
       setStatus(t("scAnalysisDoneSentence"), "ok");
@@ -494,7 +551,7 @@ async function mountClean(body, api, setStatus, askConfirm, setProgress) {
     const data = res.data || res;
     const summary = summarizeClean(data);
     body.querySelector("#clOut").textContent =
-      (summary ? summary + "\n\n" : "") + JSON.stringify(data, null, 2).slice(0, 4000);
+      summary || t("scCleanDone");
     setStatus(summary ? summary.split("\n")[0] : t("scCleanDone"), "ok");
     if (setProgress) setTimeout(() => setProgress(0, ""), 800);
   };
@@ -919,13 +976,14 @@ async function mountOpt(body, api, setStatus, askConfirm, setProgress) {
     });
     body.querySelector("#opProg").style.width = "100%";
     const data = res?.data || res;
-    const human = summarizeClean(data);
-    body.querySelector("#opOut").textContent =
-      detail +
-      "\n\n" +
-      (human ? human + "\n\n" : "") +
-      (res?.ok === false ? t("commonError", { err: res.error || "?" }) : JSON.stringify(data, null, 2).slice(0, 6000));
-    setStatus(res?.ok ? t("commonDone") : res?.error || t("commonFailed"), res?.ok ? "ok" : "error");
+    // The tool ran (res.ok) but Windows can still answer that it failed (Success).
+    const done = !!res?.ok && data?.Success !== false;
+    const message = data?.Message || data?.message || "";
+    const parts = [detail, summarizeClean(data)];
+    if (res?.ok) parts.push(message || t("commonDone"), String(data?.RawOutput || "").trim().slice(0, 6000));
+    else parts.push(t("commonError", { err: res?.error || "?" }));
+    body.querySelector("#opOut").textContent = parts.filter(Boolean).join("\n\n");
+    setStatus(done ? t("commonDone") : res?.error || message || t("commonFailed"), done ? "ok" : "error");
     if (setProgress) setTimeout(() => setProgress(0, ""), 800);
   }
 
@@ -937,7 +995,12 @@ async function mountOpt(body, api, setStatus, askConfirm, setProgress) {
     job(
       "runOptimizations",
       t("scConfirmRunOptim"),
-      t("scActionRunOptim", { payload: JSON.stringify(pl) }),
+      t("scActionRunOptim", {
+        payload: [...body.querySelectorAll("#opFlags label")]
+          .filter((l) => l.querySelector("input").checked)
+          .map((l) => l.textContent.trim())
+          .join(", "),
+      }),
       pl
     );
   };
@@ -958,7 +1021,8 @@ async function mountSessions(body, api, setStatus) {
           <button type="button" class="btn accent" id="seRefresh" style="margin-left:auto">${t("commonRefresh")}</button>
           <button type="button" class="btn" id="seExport">${t("scExportReport")}</button>
         </div>
-        <pre class="meta" id="seOut" style="white-space:pre-wrap;margin-top:10px;max-height:400px;overflow:auto"></pre>
+        <p class="meta" id="seReport" style="margin-top:10px;overflow-wrap:anywhere"></p>
+        <div id="seOut"></div>
       </div>
     </div>`;
 
@@ -966,7 +1030,7 @@ async function mountSessions(body, api, setStatus) {
     setStatus(t("scSessionsLoading"));
     try {
       const res = await runSync(api, "getSessions", {});
-      body.querySelector("#seOut").textContent = JSON.stringify(res.data || res, null, 2).slice(0, 8000);
+      body.querySelector("#seOut").innerHTML = sessionsHtml(res.data || res);
       setStatus(t("scSessionsLoaded"), "ok");
     } catch (e) {
       setStatus(String(e.message || e), "error");
@@ -975,7 +1039,7 @@ async function mountSessions(body, api, setStatus) {
   body.querySelector("#seExport").onclick = async () => {
     try {
       const res = await runSync(api, "exportReport", {});
-      body.querySelector("#seOut").textContent = JSON.stringify(res.data || res, null, 2).slice(0, 8000);
+      body.querySelector("#seReport").textContent = t("scReportPath", { path: (res.data || res).path || "—" });
       setStatus(t("scReportExported"), "ok");
     } catch (e) {
       setStatus(String(e.message || e), "error");
@@ -1036,7 +1100,7 @@ async function mountTools(body, api, setStatus, askConfirm) {
           <button type="button" class="btn" id="tlStartup">${t("scListStartup")}</button>
           <button type="button" class="btn" id="tlHub">${t("scHubStatus")}</button>
         </div>
-        <pre class="meta" id="tlOut" style="white-space:pre-wrap;margin-top:12px;max-height:360px;overflow:auto"></pre>
+        <div class="table-wrap" id="tlOut" style="margin-top:12px"></div>
       </div>
     </div>`;
 
@@ -1048,13 +1112,17 @@ async function mountTools(body, api, setStatus, askConfirm) {
       askConfirm,
       t("scConfirmCreateRestorePoint")
     );
-    body.querySelector("#tlOut").textContent = JSON.stringify(res, null, 2);
-    setStatus(res?.ok ? t("scRestorePointCreated") : res?.error || t("commonFailed"), res?.ok ? "ok" : "error");
+    const data = res?.data || res;
+    // The tool ran (res.ok) but Windows can still have refused the restore point (Success).
+    const done = !!res?.ok && data?.Success !== false;
+    const message = data?.Message || res?.error || "";
+    body.querySelector("#tlOut").innerHTML = message ? `<p class="meta">${esc(message)}</p>` : "";
+    setStatus(done ? t("scRestorePointCreated") : message || t("commonFailed"), done ? "ok" : "error");
   };
   body.querySelector("#tlStartup").onclick = async () => {
     try {
       const res = await runSync(api, "getStartup", {});
-      body.querySelector("#tlOut").textContent = JSON.stringify(res.data || res, null, 2).slice(0, 8000);
+      body.querySelector("#tlOut").innerHTML = startupHtml(res.data || res);
       setStatus(t("scStartupListed"), "ok");
     } catch (e) {
       setStatus(String(e.message || e), "error");
@@ -1063,7 +1131,10 @@ async function mountTools(body, api, setStatus, askConfirm) {
   body.querySelector("#tlHub").onclick = async () => {
     try {
       const res = await api.hub_module_status();
-      body.querySelector("#tlOut").textContent = JSON.stringify(res, null, 2);
+      body.querySelector("#tlOut").innerHTML = dataTable(
+        [t("scColModule"), t("scColAvailable")],
+        Object.entries(res?.modules || {}).map(([name, ok]) => [name, ok ? t("commonYes") : t("commonNo")])
+      );
       setStatus(t("scHubStatusOk"), "ok");
     } catch (e) {
       setStatus(String(e.message || e), "error");

@@ -31,6 +31,16 @@ export async function waitNs(ns, method, timeoutMs = 10000) {
   return apiNs(ns);
 }
 
+/** Table of a tool's result. `cols`: titles; `rows`: arrays of plain texts (escaped here). */
+export function dataTable(cols, rows, emptyText) {
+  const head = cols.map((c) => `<th>${esc(c)}</th>`).join("");
+  const cells = (row) => row.map((v) => `<td class="wrap">${esc(v == null || v === "" ? "—" : String(v))}</td>`).join("");
+  const lines = rows.length
+    ? rows.map((row) => `<tr>${cells(row)}</tr>`).join("")
+    : `<tr><td colspan="${cols.length}" class="empty-state">${esc(emptyText || t("commonNoResult"))}</td></tr>`;
+  return `<table class="data"><thead><tr>${head}</tr></thead><tbody>${lines}</tbody></table>`;
+}
+
 /** Unwrap pywebview envelopes `{ ok, data: {...} }` into a flat progress/result object. */
 export function unwrapData(res) {
   if (!res || typeof res !== "object") return res;
