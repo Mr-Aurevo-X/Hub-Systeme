@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.1.6
+
+- New app icon.
+- DiskMap: the map tiles display correctly.
+- SystemClean and DiskMap: results shown as tables instead of raw data.
+- The close button follows the language.
+
+Windows builds are not code-signed; SmartScreen may warn. Each asset is listed with its SHA-256 in `SHA256SUMS.txt`.
+
 ## 2.1.5
 
 - **English interface: the messages of the tools are now in English.** Errors, refusals, progress and the names and
