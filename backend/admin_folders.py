@@ -30,7 +30,7 @@ that into an admin write elsewhere. So, elevated:
   can change, set at creation. A link, or a folder owned by anyone else, is
   refused. A plain folder the same user created first (any program can create
   folders in %ProgramData%) is taken over: new owner and rights on that folder
-  only, opened without following a link.
+  only, opened without following a link, then set aside (<name>.old-...) and made anew.
 - Only the last folder lets the user (for WebView2) write inside it; the user
   cannot delete, rename or re-permission it. The Hub itself never writes or
   deletes inside it (host.use_webview_storage turns off pywebview's cleanup).
@@ -373,7 +373,18 @@ def _protected_dir(
         return
     if user_sid is None:
         raise FolderError(f"folder not owned by administrators: {path}")
+    # Taken over, nobody else can swap it any more. What it holds was chosen by the user's
+    # programs: never used, kept next to it under another name, and a new folder is made.
     take_over_dir(path, sddl, user_sid, new_owner)
+    aside = path.with_name(f"{path.name}.old-{secrets.token_hex(4)}")
+    try:
+        os.rename(path, aside)
+    except OSError as exc:
+        raise FolderError(f"folder not owned by administrators: {path} ({exc.strerror})") from None
+    _create_dir(path, f"O:{new_owner}{sddl}")
+    attrs = k.GetFileAttributesW(str(path))
+    if attrs == _INVALID_ATTRIBUTES or not attrs & _DIRECTORY or attrs & _REPARSE_POINT:
+        raise FolderError(f"not a plain folder: {path}")
     if owner_sid(path) not in trusted:
         raise FolderError(f"folder not owned by administrators: {path}")
 
