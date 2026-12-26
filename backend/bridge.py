@@ -180,17 +180,18 @@ class UninstXApi(_GateMixin):
 
     def __init__(self, gate: ConfirmGate) -> None:
         super().__init__(gate)
-        self._catalog: dict[str, str] = {}
+        # app id -> (command, read in HKLM: only an administrator writes there)
+        self._catalog: dict[str, tuple[str, bool]] = {}
 
     def list_apps(self, query: str = "") -> dict:
         try:
             apps = mod_uninst._collect_apps()
-            catalog: dict[str, str] = {}
+            catalog: dict[str, tuple[str, bool]] = {}
             for a in apps:
                 aid = str(a.get("id") or "")
                 uninstall = str(a.get("uninstall") or "")
                 if aid and uninstall:
-                    catalog[aid] = uninstall
+                    catalog[aid] = (uninstall, a.get("hive") == "HKLM")
             self._catalog = catalog
             q = (query or "").strip().lower()
             if q:
@@ -239,13 +240,14 @@ class UninstXApi(_GateMixin):
         denied = self._consume("uninstall_app", payload, token)
         if denied is not None:
             return denied
-        cmd = self._catalog.get(key)
-        if cmd is None:
+        entry = self._catalog.get(key)
+        if entry is None:
             return {"ok": False, "error": "app_id inconnu — rafraîchir la liste"}
+        cmd, machine_entry = entry
         argv, err = parse_uninstall_command(cmd)
         if not argv:
             return {"ok": False, "error": err or "Commande de désinstallation refusée"}
-        return launch_uninstaller(argv)
+        return launch_uninstaller(argv, machine_entry=machine_entry)
 
     def scan_leftovers(self, app_name: str, install_location: str = "") -> dict:
         name = (app_name or "").strip()

@@ -59,7 +59,6 @@ class WebViewStorage(unittest.TestCase):
     def main_with(self, *, admin: bool, storage: dict) -> tuple[mock.Mock, mock.Mock]:
         with (
             mock.patch.object(sys, "argv", ["host.py"]),
-            mock.patch.object(host, "harden_child_env"),
             mock.patch.object(host, "redirect_powershell_cache") as ps_cache,
             mock.patch.object(host, "Api"),
             mock.patch.object(host, "_start_hub_metrics"),

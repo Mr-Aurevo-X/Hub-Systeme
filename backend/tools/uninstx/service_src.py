@@ -32,8 +32,9 @@ from security import (  # noqa: E402
 import unelevated  # noqa: E402
 
 
-def _app_catalog_id(display_name: str, uninstall_string: str) -> str:
-    raw = f"{display_name}|{uninstall_string}".encode("utf-8", errors="replace")
+def _app_catalog_id(hive: str, display_name: str, uninstall_string: str) -> str:
+    # With the hive: an entry of the user must not pass for the machine entry it copies.
+    raw = f"{hive}|{display_name}|{uninstall_string}".encode("utf-8", errors="replace")
     return hashlib.sha256(raw).hexdigest()[:16]
 
 DEFAULT_ACCENT = "#e03545"
@@ -134,7 +135,7 @@ def _collect_apps() -> list[dict[str, Any]]:
                         entries.append({
                             # Unique across HKLM / HKCU (and WoW) — UI lookups use this
                             "key": uid,
-                            "id": _app_catalog_id(display_name, uninstall),
+                            "id": _app_catalog_id(hive_name, display_name, uninstall),
                             "reg_key": sub_name,
                             "name": display_name,
                             "version": _reg_str(sub, "DisplayVersion"),
@@ -192,7 +193,7 @@ class Api(WindowChromeMixin):
     def __init__(self) -> None:
         self._window: Any = None
         self._maximized = False
-        self._catalog: dict[str, str] = {}
+        self._catalog: dict[str, tuple[str, bool]] = {}
         self._confirm = ConfirmGate(ttl_seconds=90.0)
 
     def _set_window(self, window: Any) -> None:
@@ -210,12 +211,12 @@ class Api(WindowChromeMixin):
     def list_apps(self, query: str = "") -> dict:
         try:
             apps = _collect_apps()
-            catalog: dict[str, str] = {}
+            catalog: dict[str, tuple[str, bool]] = {}
             for a in apps:
                 aid = str(a.get("id") or "")
                 uninstall = str(a.get("uninstall") or "")
                 if aid and uninstall:
-                    catalog[aid] = uninstall
+                    catalog[aid] = (uninstall, a.get("hive") == "HKLM")
             self._catalog = catalog
             q = (query or "").strip().lower()
             if q:
@@ -254,8 +255,8 @@ class Api(WindowChromeMixin):
         payload = self._uninstall_payload(key)
         if not self._confirm.consume(str(token or ""), "uninstall_app", payload):
             return {"ok": False, "error": "Jeton de confirmation invalide ou expiré"}
-        cmd = self._catalog.get(key)
-        if cmd is None:
+        entry = self._catalog.get(key)
+        if entry is None:
             looks_like_cmd = (
                 len(key) > 24
                 or "\\" in key
@@ -269,10 +270,11 @@ class Api(WindowChromeMixin):
                     "error": "Désinstallation refusée : passer app.id (catalogue), pas UninstallString",
                 }
             return {"ok": False, "error": "app_id inconnu — rafraîchir la liste"}
+        cmd, machine_entry = entry
         argv, err = parse_uninstall_command(cmd)
         if not argv:
             return {"ok": False, "error": err or "Commande de désinstallation refusée"}
-        return launch_uninstaller(argv)
+        return launch_uninstaller(argv, machine_entry=machine_entry)
 
     def scan_leftovers(self, app_name: str, install_location: str = "") -> dict:
         name = (app_name or "").strip()

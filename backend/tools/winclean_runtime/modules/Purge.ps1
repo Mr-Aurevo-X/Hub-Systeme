@@ -267,6 +267,7 @@ function Find-WinCleanInstalledApps {
                     Publisher       = [string]$p.Publisher
                     Path            = $loc
                     UninstallString = $uninst
+                    MachineEntry    = $root.StartsWith('HKLM:')
                     Bytes           = $bytes
                     SizeText        = (Format-WinCleanSize $bytes)
                     PackageFullName = $null
@@ -460,9 +461,11 @@ function Test-WinCleanAdminOnlyPath {
 function Get-WinCleanUninstallRefusal {
     # UninstallString comes from the registry, and HKCU entries can be written by any program the
     # user runs. This runtime runs as admin, so only an uninstaller nobody but an admin can swap is
-    # started here: exe and every path in its arguments in Program Files / System32. Returns $null
+    # started here: "msiexec /x {product code}", or an exe in Program Files with every path in its
+    # arguments there too. Other Windows programs (schtasks, net...) are refused. Returns $null
     # when allowed, else the reason. UninstX starts the others with the user's normal rights.
-    param([string]$Exe, [string]$ArgText, [string[]]$Roots = (Get-WinCleanAdminOnlyRoots))
+    param([string]$Exe, [string]$ArgText, [bool]$MachineEntry = $false, [string[]]$Roots = (Get-WinCleanAdminOnlyRoots))
+    if (-not $MachineEntry) { return 'entree du compte utilisateur : utilise UninstX, qui la lance sans droits admin' }
     $name = [IO.Path]::GetFileName($Exe.Trim().Trim('"')).ToLowerInvariant()
     if (-not $name.EndsWith('.exe')) { $name += '.exe' }
     $blocked = @('cmd.exe', 'powershell.exe', 'pwsh.exe', 'wscript.exe', 'cscript.exe', 'mshta.exe',
@@ -480,11 +483,22 @@ function Get-WinCleanUninstallRefusal {
     if (-not (Test-WinCleanAdminOnlyPath -Path $path -Roots $Roots)) {
         return 'hors Program Files / System32 : utilise UninstX, qui le lance sans droits admin'
     }
+    $sysDir = [Environment]::SystemDirectory
+    $isMsi = $name -eq 'msiexec.exe'
+    if ($isMsi -and $path -ne "$sysDir\msiexec.exe") { return "programme refuse: $path" }
+    if (-not $isMsi -and [IO.Path]::GetFullPath($path) -match '(?i)\\Windows\\(System32|SysWOW64)\\') {
+        return "programme refuse: $name"
+    }
     if ($ArgText -match '%') { return 'variable d''environnement dans la commande' }
-    foreach ($m in [regex]::Matches([string]$ArgText, '(?:[A-Za-z]:\\|\\\\)[^"*?<>|]*')) {
+    foreach ($m in [regex]::Matches([string]$ArgText, '(?:[A-Za-z]:[\\/]|[\\/]{2})[^"*?<>|]*')) {
         if (-not (Test-WinCleanAdminOnlyPath -Path $m.Value -Roots $Roots)) {
             return "fichier hors Program Files / System32 : $($m.Value.Trim())"
         }
+    }
+    if ($isMsi) {
+        $guid = '\{[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}\}'
+        $rule = '^(?i)\s*[/-](x|uninstall)\s*' + $guid + '(\s+[/-](q[nbrf]?[+!-]{0,2}|quiet|passive|norestart|promptrestart))*\s*$'
+        if ($ArgText -notmatch $rule) { return 'msiexec : seul /x {code produit} est accepte' }
     }
     return $null
 }
@@ -530,7 +544,7 @@ function Invoke-WinCleanOfficialUninstall {
                 $exe = $parts[0]
                 $argText = if ($parts.Count -gt 1) { $parts[1] } else { '' }
             }
-            $refusal = Get-WinCleanUninstallRefusal -Exe $exe -ArgText $argText
+            $refusal = Get-WinCleanUninstallRefusal -Exe $exe -ArgText $argText -MachineEntry ([bool]$App.MachineEntry)
             if ($refusal) {
                 Write-WinCleanLog -Message "Desinstall refusee ($($App.Name)): $refusal" -LogPath $LogPath -Level WARN
                 return @{ Success = $false; Message = "Desinstall refusee: $refusal" }

@@ -23,6 +23,14 @@ from typing import Any
 # Uninstall binaries we refuse to launch via UninstX
 _BLOCKED_BASENAMES = {
     "cmd.exe",
+    "conhost.exe",
+    "net.exe",
+    "net1.exe",
+    "netsh.exe",
+    "regsvr32.exe",
+    "runas.exe",
+    "sc.exe",
+    "schtasks.exe",
     "powershell.exe",
     "pwsh.exe",
     "wscript.exe",
@@ -134,8 +142,9 @@ def explorer_exe() -> str:
 
 # PowerShell 5.1 always puts the user's Documents module folder first in
 # PSModulePath; an elevated script must not auto-load a module from there.
+# No command in this line: Join-Path itself would be auto-loaded from the folder it removes.
 PS_PRELUDE = (
-    "$env:PSModulePath = Join-Path $PSHOME 'Modules'\n"
+    "$env:PSModulePath = $PSHOME + '\\Modules'\n"
     # Windows PowerShell writes redirected output in the console code page otherwise.
     "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8\n"
 )
@@ -143,7 +152,7 @@ PS_PRELUDE = (
 
 # PowerShell 5.1 always puts the user's Documents module folder first in
 # PSModulePath; an elevated script must not auto-load a module from there.
-PS_TRUSTED_MODULES = "$env:PSModulePath = Join-Path $PSHOME 'Modules'\n"
+PS_TRUSTED_MODULES = "$env:PSModulePath = $PSHOME + '\\Modules'\n"
 
 
 # PowerShell closes a single-quoted string on any of these characters, not only on the ASCII
@@ -359,8 +368,9 @@ def parse_uninstall_command(cmd: str) -> tuple[list[str] | None, str]:
     if not parts:
         return None, "empty argv"
     exe = parts[0].strip('"')
-    base = Path(exe).name.lower()
-    if base in _BLOCKED_BASENAMES:
+    # Windows drops trailing dots and spaces, and finds "cmd" as cmd.exe.
+    base = Path(exe).name.lower().rstrip(". ")
+    if base in _BLOCKED_BASENAMES or f"{base}.exe" in _BLOCKED_BASENAMES:
         return None, f"blocked executable: {base}"
     # msiexec is allowed only for uninstall operations. Registry-supplied
     # install/repair/advertise commands must never be launched by UninstX.
@@ -390,7 +400,16 @@ def parse_uninstall_command(cmd: str) -> tuple[list[str] | None, str]:
     return parts, ""
 
 
-_WIN_PATH_IN_ARG = re.compile(r"(?:[A-Za-z]:\\|\\\\)[^\"*?<>|]*")
+# Windows takes / as well as \ in a path.
+_WIN_PATH_IN_ARG = re.compile(r"(?:[A-Za-z]:[\\/]|[\\/]{2})[^\"*?<>|]*")
+
+_GUID = r"\{[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}\}"
+# The only msiexec command that may keep the admin rights: remove one product by its code, with
+# display and restart switches. No package path, transform, log file or property.
+_MSI_REMOVE = re.compile(
+    rf"[/-](?:x|uninstall)\s*{_GUID}(?:\s+[/-](?:q[nbrf]?[+!-]{{0,2}}|quiet|passive|norestart|promptrestart))*",
+    re.IGNORECASE,
+)
 
 
 def uninstaller_exe(argv: list[str]) -> Path | None:
@@ -414,28 +433,42 @@ def uninstaller_exe(argv: list[str]) -> Path | None:
 
 
 def uninstaller_may_run_as_admin(argv: list[str], roots: list[Path] | None = None) -> bool:
-    """True only if the exe and every path named in its arguments are in admin-only folders.
+    """True only for "msiexec /x {product code}" or an uninstaller installed in Program Files.
 
-    UninstallString comes from the registry, and HKCU entries can be written by any program
-    the user runs: an uninstaller outside Program Files / System32, or one handed a file
-    from such a place (msiexec /x C:\\Users\\...\\x.msi), must not get the Hub's admin rights.
+    ``roots``: the Program Files folders (tests give their own). Every path named in the
+    arguments must be there too. A Windows program other than msiexec is never an uninstaller
+    to trust: its arguments decide what it does (schtasks, net, conhost...).
     """
-    roots = roots if roots is not None else protected_roots()
     exe = uninstaller_exe(argv)
-    if exe is None or not is_in_protected_folder(exe, roots):
+    if exe is None:
         return False
-    for arg in argv[1:]:
-        a = str(arg).strip().strip('"')
-        if "%" in a:
+    args = [str(a).strip().strip('"') for a in argv[1:]]
+    if exe.name.lower() == "msiexec.exe":
+        if os.path.normcase(exe) != os.path.normcase(Path(system_exe("msiexec.exe")).resolve()):
+            return False
+        return _MSI_REMOVE.fullmatch(" ".join(args)) is not None
+    roots = roots if roots is not None else program_files_roots()
+    if not is_in_protected_folder(exe, roots):
+        return False
+    for a in args:
+        if "%" in a or "://" in a:
             return False
         for m in _WIN_PATH_IN_ARG.finditer(a):
-            if not is_in_protected_folder(m.group(0).strip().rstrip("\\"), roots):
+            if not is_in_protected_folder(m.group(0).strip().rstrip("\\/"), roots):
                 return False
     return True
 
 
-def launch_uninstaller(argv: list[str]) -> dict[str, Any]:
-    """Start a parsed uninstall command: with admin rights only if it cannot be swapped by the user."""
+_ERROR_ELEVATION_REQUIRED = 740
+
+
+def launch_uninstaller(argv: list[str], *, machine_entry: bool = False) -> dict[str, Any]:
+    """Start a parsed uninstall command, with the Hub's admin rights only when both hold:
+
+    - ``machine_entry``: the command was read in HKLM, where only an administrator writes. Any
+      program the user runs can write an entry in HKCU, so those never get admin rights;
+    - uninstaller_may_run_as_admin() accepts the command itself.
+    """
     import subprocess
 
     import unelevated
@@ -443,9 +476,13 @@ def launch_uninstaller(argv: list[str]) -> dict[str, Any]:
     exe = uninstaller_exe(argv)
     if exe is None:
         return {"ok": False, "error": _tr("programme de désinstallation introuvable", "uninstall binary not found")}
+    # The name found on disk, not only the one written in the registry.
+    if exe.name.lower() in _BLOCKED_BASENAMES:
+        name = exe.name.lower()
+        return {"ok": False, "error": _tr(f"programme refusé : {name}", f"program refused: {name}")}
     full = [str(exe), *[str(a) for a in argv[1:]]]
     try:
-        if uninstaller_may_run_as_admin(full):
+        if machine_entry and uninstaller_may_run_as_admin(full):
             subprocess.Popen(
                 full, shell=False,
                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
@@ -453,6 +490,16 @@ def launch_uninstaller(argv: list[str]) -> dict[str, Any]:
             return {"ok": True, "started": True, "elevated": unelevated.is_elevated()}
         unelevated.spawn(full)
         return {"ok": True, "started": True, "elevated": False}
+    except OSError as exc:
+        if _ERROR_ELEVATION_REQUIRED in (exc.errno, getattr(exc, "winerror", None)):
+            return {
+                "ok": False,
+                "error": _tr(
+                    "ce désinstalleur demande les droits administrateur : lance-le depuis les Paramètres de Windows",
+                    "this uninstaller asks for administrator rights: start it from Windows Settings",
+                ),
+            }
+        return {"ok": False, "error": str(exc)}
     except Exception as exc:  # noqa: BLE001
         return {"ok": False, "error": str(exc)}
 

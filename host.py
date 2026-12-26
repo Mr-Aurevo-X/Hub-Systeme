@@ -14,13 +14,19 @@ import os
 import sys
 from pathlib import Path
 
-import webview
-
 _HUB_ROOT = Path(__file__).resolve().parent
 _BACKEND = _HUB_ROOT / "backend"
 for _p in (_HUB_ROOT, _BACKEND):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
+
+import trusted_env  # noqa: E402
+
+# Before webview (.NET, OpenSSL): variables any program of the session can set must not choose
+# what this administrator process loads.
+trusted_env.apply()
+
+import webview  # noqa: E402
 
 from backend.bridge import HUB_TITLE, Api  # noqa: E402
 import admin_folders  # noqa: E402
@@ -51,24 +57,6 @@ def ui_dir() -> Path:
         nested = base / "ui"
         return nested if nested.is_dir() else base
     return app_dir() / "ui"
-
-
-def harden_child_env() -> None:
-    """Make the tools the admin Hub starts come from Windows, not from folders the user can write.
-
-    Windows PowerShell 5.1 loads modules from the user's Documents folder first; with
-    PSModulePath set for the process it keeps only $PSHOME and Program Files. Windows folders
-    go first on PATH, so a bare "powershell" or "powercfg" is the system one.
-    """
-    import unelevated
-
-    windir = unelevated.windows_dir()  # asked from Windows: SystemRoot / WINDIR can be set by the user
-    os.environ["SystemRoot"] = os.environ["windir"] = windir
-    sys32 = os.path.join(windir, "System32")
-    os.environ["PSModulePath"] = os.path.join(sys32, "WindowsPowerShell", "v1.0", "Modules")
-    first = [sys32, windir, os.path.join(sys32, "Wbem"), os.path.join(sys32, "WindowsPowerShell", "v1.0")]
-    rest = [p for p in os.environ.get("PATH", "").split(os.pathsep) if p and p not in first]
-    os.environ["PATH"] = os.pathsep.join(first + rest)
 
 
 def redirect_powershell_cache() -> None:
@@ -220,7 +208,6 @@ def _parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = _parse_args()
-    harden_child_env()
     capture_mode = os.environ.get("HUB_CAPTURE", "").strip() == "1"
     if not capture_mode and not is_admin():
         if _relaunch_as_admin():

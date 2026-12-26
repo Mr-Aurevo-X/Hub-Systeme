@@ -106,11 +106,44 @@ class Launch(unittest.TestCase):
 
     def test_system_exe_starts_directly(self):
         with mock.patch("subprocess.Popen") as popen, mock.patch.object(unelevated, "spawn") as spawn:
-            res = security.launch_uninstaller(["msiexec.exe", "/x", "{11111111-2222-3333-4444-555555555555}"])
+            res = security.launch_uninstaller(["msiexec.exe", "/x", "{11111111-2222-3333-4444-555555555555}"],
+                                              machine_entry=True)
         self.assertTrue(res["ok"])
         spawn.assert_not_called()
         popen.assert_called_once()
         self.assertTrue(popen.call_args[0][0][0].lower().endswith("\\system32\\msiexec.exe"))
+
+    def test_the_list_remembers_where_each_command_was_read(self):
+        """Same command in HKLM and HKCU: only the HKLM one may keep the Hub's admin rights."""
+        from tools.uninstx import service_src
+
+        from backend import bridge
+        import winreg
+
+        cmd = "msiexec.exe /x {11111111-2222-3333-4444-555555555555}"
+
+        def reg_str(_key, name):
+            return {"DisplayName": "App", "UninstallString": cmd}.get(name, "")
+
+        def enum(_key, index):
+            if index:
+                raise OSError
+            return "App"
+
+        for make in (lambda: bridge.UninstXApi(security.ConfirmGate()), service_src.Api):
+            with mock.patch.object(winreg, "OpenKey", return_value=mock.MagicMock()), mock.patch.object(
+                winreg, "EnumKey", side_effect=enum
+            ), mock.patch.object(service_src, "_reg_str", side_effect=reg_str), mock.patch.object(
+                service_src, "_reg_int", return_value=0
+            ):
+                api = make()
+                apps = {a["hive"]: a["id"] for a in api.list_apps()["apps"]}
+            self.assertNotEqual(apps["HKLM"], apps["HKCU"])
+            for hive, admin in (("HKLM", True), ("HKCU", False)):
+                target = "backend.bridge" if isinstance(api, bridge.UninstXApi) else "tools.uninstx.service_src"
+                with mock.patch(f"{target}.launch_uninstaller", return_value={"ok": True}) as launch:
+                    self.assertTrue(api.uninstall_app(apps[hive], api.prepare_uninstall_app(apps[hive])["token"])["ok"])
+                self.assertEqual(launch.call_args.kwargs, {"machine_entry": admin})
 
     def test_normal_user_token_really_starts_a_program(self):
         """The non-admin path itself, forced even though the tests are not elevated."""
@@ -146,12 +179,13 @@ class PowerShellRuntime(unittest.TestCase):
 
     PURGE = Path(__file__).resolve().parent.parent / "backend" / "tools" / "winclean_runtime" / "modules" / "Purge.ps1"
 
-    def refusal(self, exe: str, args: str) -> str:
+    def refusal(self, exe: str, args: str, machine: bool = True) -> str:
         import subprocess
 
         script = (
             f". '{self.PURGE}'; "
-            "$r = Get-WinCleanUninstallRefusal -Exe $env:T_EXE -ArgText $env:T_ARGS; "
+            "$r = Get-WinCleanUninstallRefusal -Exe $env:T_EXE -ArgText $env:T_ARGS "
+            f"-MachineEntry ${str(machine).lower()}; "
             "if ($r) { $r } else { 'ALLOWED' }"
         )
         sys32 = next(r for r in security.protected_roots() if str(r).lower().endswith("system32"))
@@ -172,6 +206,12 @@ class PowerShellRuntime(unittest.TestCase):
             self.assertIn("fichier hors", self.refusal("msiexec.exe", f"/x {msi}"))
             self.assertIn("variable", self.refusal("msiexec.exe", "/x %TEMP%\\a.msi"))
             self.assertIn("cmd.exe", self.refusal("cmd.exe", "/c whoami"))
+            product = "/x {11111111-2222-3333-4444-555555555555}"
+            self.assertIn("compte utilisateur", self.refusal("msiexec.exe", product, machine=False))
+            self.assertIn("fichier hors", self.refusal("msiexec.exe", "/x " + msi.replace("\\", "/")))
+            self.assertIn("code produit", self.refusal("msiexec.exe", "/x evil.msi"))
+            self.assertIn("code produit", self.refusal("msiexec.exe", product + " TRANSFORMS=evil.mst"))
+            self.assertIn("schtasks.exe", self.refusal("schtasks.exe", "/create /tr calc /rl highest"))
 
     def test_requests_stay_next_to_the_runtime(self):
         """The JSON that drives the admin PowerShell is never written to %TEMP%."""
