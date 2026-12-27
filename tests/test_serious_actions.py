@@ -74,6 +74,15 @@ class SeriousActions(unittest.TestCase):
             self.assertTrue(ph.service_action("Spooler", "start", token)["ok"])
         self.assertEqual(self.texts, [])
 
+    def test_start_at_logon_shows_the_real_program(self):
+        ph = self.api.processhub
+        asked = "C:\\Windows\\Temp\\..\\System32\\ping.exe"
+        payload = {"task_name": "My task", "program": asked, "arguments": "-n 1"}
+        self.check(self.api._confirm, "create_at_logon", payload,
+                   lambda t: ph.create_at_logon("My task", asked, "-n 1", t),
+                   (bridge.mod_cron, "create_at_logon"),
+                   ["every time you sign in", str(Path(asked).resolve()), "-n 1", "My task"])
+
     def test_uninstall_shows_the_command_that_runs(self):
         ux = self.api.uninstx
         ux._catalog, ux._names = {"a": ("C:\\x\\unins.exe /S", True)}, {"a": "My App"}

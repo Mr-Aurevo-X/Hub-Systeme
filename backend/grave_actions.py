@@ -8,6 +8,7 @@ Only the actions of ``DESCRIBERS`` show the box; the others keep the page's ques
 from __future__ import annotations
 
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 import psutil
@@ -164,6 +165,23 @@ def _optimize(payload: Any) -> Request | None:
     ))
 
 
+def _start_at_logon(payload: Any) -> Request:
+    program = str(Path(payload["program"].strip('"')).resolve())  # what the task will really start
+    items = [program]
+    if payload["arguments"]:
+        items.append(_say("Options : ", "Options: ") + payload["arguments"])
+    items.append(_say("Nom de la tâche (remplacée si elle existe) : ", "Task name (replaced if it exists): ")
+                 + payload["task_name"])
+    return Request(
+        _say(
+            "Lancer ce programme à chaque ouverture de session ?",
+            "Start this program every time you sign in?",
+        ),
+        tuple(items),
+        program,
+    )
+
+
 DESCRIBERS = {
     "kill_process": _kill,
     "kill_selected": _kill_many,
@@ -179,6 +197,7 @@ DESCRIBERS = {
         "Supprimer définitivement les restes de ce programme ?", "Permanently delete what this program left?"
     ),
     "runOptimizations": _optimize,
+    "create_at_logon": _start_at_logon,
 }
 
 
