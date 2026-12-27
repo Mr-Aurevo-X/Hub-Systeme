@@ -2,7 +2,7 @@
 
 One admin window for keeping a Windows PC clean: cleanup, disk usage, memory, processes, uninstall and system tools, with a live read-only Home page.
 
-[![Latest release](https://img.shields.io/github/v/release/Mr-Aurevo-X/Hub-Systeme?style=flat-square&label=&color=e53935)](https://github.com/Mr-Aurevo-X/Hub-Systeme/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/MrAurevo/Hub-Systeme?style=flat-square&label=&color=e53935)](https://github.com/MrAurevo/Hub-Systeme/releases/latest)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue?style=flat-square)](LICENSE)
 ![Platform: Windows 10/11](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-informational?style=flat-square)
 
@@ -31,7 +31,7 @@ The Hub runs as administrator: Windows asks for permission when it starts.
 
 ## Download
 
-Get the latest version from [Releases](https://github.com/Mr-Aurevo-X/Hub-Systeme/releases/latest):
+Get the latest version from [Releases](https://github.com/MrAurevo/Hub-Systeme/releases/latest):
 
 - **`Hub-Systeme-Setup-<version>.exe`** (**use this one**): the installer. It installs into `C:\Program Files\Hub-Systeme\` (administrator rights), a folder only administrators can change, and adds a Start menu shortcut. Uninstall it from Windows Settings › Apps. To update, run the newer installer. An older copy installed in another folder is not reused: the installer tells you where it is, and your settings are kept.
 Only the installer is published. Releases up to v2.0.6 also carried a portable `Launch-Hub-Systeme.zip`; you can still build one from source (below).
@@ -84,7 +84,7 @@ Build:
 
 ## Support the project
 
-If the Hub saves you time, you can support the author: https://github.com/Mr-Aurevo-X#user-content-support. Donations are voluntary, not a license fee, and buy no support, update or right; see [TERMS.md](TERMS.md).
+If the Hub saves you time, you can support the author: https://mraurevo.com/#support. Donations are voluntary, not a license fee, and buy no support, update or right; see [TERMS.md](TERMS.md).
 
 ## Security
 
@@ -104,4 +104,4 @@ PC Command | System is provided as is, without warranty of any kind.
 
 ---
 
-https://mr-aurevo-x.github.io
+https://mraurevo.com
