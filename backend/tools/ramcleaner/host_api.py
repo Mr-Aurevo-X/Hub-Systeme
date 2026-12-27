@@ -42,7 +42,7 @@ class RamCleanerApi:
 
     def _consume(self, action: str, payload: dict | None, token: str | None) -> dict | None:
         if not self._confirm.consume(str(token or ""), action, payload or {}):
-            return {"ok": False, "error": "Jeton de confirmation invalide ou expiré"}
+            return {"ok": False, "error": self._confirm.refusal() or "Jeton de confirmation invalide ou expiré"}
         return None
 
     @staticmethod

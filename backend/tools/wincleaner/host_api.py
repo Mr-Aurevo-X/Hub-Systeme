@@ -277,7 +277,7 @@ class WinCleanerHostApi:
             # Read-only / scan actions: allow without token when called via run().
             return None
         if not self._confirm.consume(str(token or ""), action, payload):
-            return {"ok": False, "error": "Jeton de confirmation invalide ou expiré", "data": None}
+            return {"ok": False, "error": self._confirm.refusal() or "Jeton de confirmation invalide ou expiré", "data": None}
         return None
 
     def get_suite_accent(self) -> dict:
@@ -310,7 +310,7 @@ class WinCleanerHostApi:
 
     def empty_recycle_bin(self, token: str | None = None) -> dict:
         if not self._confirm.consume(str(token or ""), "empty_recycle_bin", {}):
-            return {"ok": False, "error": "Jeton de confirmation invalide ou expiré"}
+            return {"ok": False, "error": self._confirm.refusal() or "Jeton de confirmation invalide ou expiré"}
         return mod_recycle.empty_recycle_bin()
 
     def prepare_rebuild_icon_cache(self) -> dict:
@@ -321,7 +321,7 @@ class WinCleanerHostApi:
 
     def rebuild_icon_cache(self, token: str | None = None) -> dict:
         if not self._confirm.consume(str(token or ""), "rebuild_icon_cache", {}):
-            return {"ok": False, "error": "Jeton de confirmation invalide ou expiré"}
+            return {"ok": False, "error": self._confirm.refusal() or "Jeton de confirmation invalide ou expiré"}
         return mod_iconcache.rebuild_icon_cache()
 
     def list_recent_files(self) -> dict:
@@ -338,7 +338,7 @@ class WinCleanerHostApi:
 
     def clear_recent_files(self, token: str | None = None) -> dict:
         if not self._confirm.consume(str(token or ""), "clear_recent_files", {}):
-            return {"ok": False, "error": "Jeton de confirmation invalide ou expiré"}
+            return {"ok": False, "error": self._confirm.refusal() or "Jeton de confirmation invalide ou expiré"}
         return mod_recent.clear_recent()
 
     def hub_module_status(self) -> dict:
@@ -669,7 +669,7 @@ class WinCleanerHostApi:
             return {"ok": False, "error": f"Action non autorisée : {act}", "data": None}
         # Async jobs always require a fresh confirm token (UI prepare_action).
         if not self._confirm.consume(str(token or ""), act, pl):
-            return {"ok": False, "error": "Jeton de confirmation invalide ou expiré", "data": None}
+            return {"ok": False, "error": self._confirm.refusal() or "Jeton de confirmation invalide ou expiré", "data": None}
         with self._job_lock:
             if self._job_running:
                 # Recover stale flag if worker thread died without clearing.

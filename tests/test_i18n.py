@@ -146,6 +146,8 @@ TECHNICAL = {
 # Texts the page translates by another route, or that never reach it.
 OTHER_ROUTE = {
     "backend/hub_update.py:about_local_paths": "About paths: pathLabelFor / pathHintFor translate them by their id",
+    "backend/grave_actions.py": "Windows box, written in both languages with _say(fr, en); never sent to the page",
+    "backend/native_confirm.py:box_text": "Windows box, written in both languages; never sent to the page",
     "host.py": "start-up dialogs written in both languages, and console messages before the page exists",
     "backend/tools/uninstx/service_src.py:UI introuvable": "console message before the page exists",
     "backend/bridge.py:module_catalog": "tile texts: the dashboard uses its own catalogue (moduleCatalog)",

@@ -34,6 +34,7 @@ from suite_launch import resolve_suite_accent, resolve_suite_language  # noqa: E
 from window_chrome import WindowChromeMixin  # noqa: E402
 import hub_update  # noqa: E402
 import blackbox_card  # noqa: E402
+import grave_actions  # noqa: E402
 import test_build  # noqa: E402
 
 from tools.sysinspect import driver_view as mod_drivers  # noqa: E402
@@ -161,7 +162,7 @@ class _GateMixin:
                 "need_confirm": True,
             }
         if not self._confirm.consume(str(token or ""), action, payload or {}):
-            return {"ok": False, "error": "Jeton de confirmation invalide ou expiré"}
+            return {"ok": False, "error": self._confirm.refusal() or "Jeton de confirmation invalide ou expiré"}
         return None
 
 # ── SysInspect ───────────────────────────────────────────────────────────────
@@ -182,6 +183,7 @@ class UninstXApi(_GateMixin):
         super().__init__(gate)
         # app id -> (command, read in HKLM: only an administrator writes there)
         self._catalog: dict[str, tuple[str, bool]] = {}
+        self._names: dict[str, str] = {}  # app id -> name, for the Windows box
 
     def list_apps(self, query: str = "") -> dict:
         try:
@@ -192,6 +194,7 @@ class UninstXApi(_GateMixin):
                 uninstall = str(a.get("uninstall") or "")
                 if aid and uninstall:
                     catalog[aid] = (uninstall, a.get("hive") == "HKLM")
+            self._names = {str(a.get("id") or ""): str(a.get("name") or "") for a in apps}
             self._catalog = catalog
             q = (query or "").strip().lower()
             if q:
@@ -1290,7 +1293,7 @@ class Api(WindowChromeMixin):
     def __init__(self) -> None:
         self._window: Any = None
         self._maximized = False
-        self._confirm = ConfirmGate(ttl_seconds=90.0)
+        self._confirm = grave_actions.gate(self)
         self._metrics_host = "127.0.0.1"
         self._metrics_port = 0
         self.dashboard = DashboardApi(self)

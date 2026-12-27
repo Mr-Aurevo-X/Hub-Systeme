@@ -745,6 +745,10 @@ class ConfirmGate:
         self._pending[token] = (action_key, digest, time.monotonic() + self._ttl)
         return token
 
+    def refusal(self) -> str | None:
+        """Text for the page when the user refused (native_confirm.py); None here."""
+        return None
+
     def consume(self, token: str, action: str, payload: Any = None) -> bool:
         tok = str(token or "").strip()
         entry = self._pending.pop(tok, None)
