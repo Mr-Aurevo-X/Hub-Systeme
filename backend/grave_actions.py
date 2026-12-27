@@ -144,14 +144,10 @@ def _remove_apps(payload: Any) -> Request:
 def _by_keyword(fr: str, en: str) -> Callable[[Any], Request | None]:
     def describe(payload: Any) -> Request | None:
         fields = _fields(payload)
-        picks = _texts(fields.get("picks"))
-        if not picks:  # refused by the PowerShell: nothing to confirm
+        names = _texts(fields.get("names"))
+        if not names:  # refused by the PowerShell: nothing to confirm
             return None
-        return Request(
-            _say(fr, en),
-            (_say(f"Recherche : {fields.get('keyword')}", f"Search: {fields.get('keyword')}"),
-             _say(f"Éléments choisis : {len(picks)}", f"Selected items: {len(picks)}")),
-        )
+        return Request(_say(fr, en), names)  # the PowerShell acts only on what has this name
 
     return describe
 

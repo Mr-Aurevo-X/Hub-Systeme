@@ -113,7 +113,8 @@ def service_action(name: str, action: str) -> dict[str, Any]:
             return {"ok": False, "error": "Nom de service vide"}
         if action not in ("start", "stop", "restart"):
             return {"ok": False, "error": "Action invalide"}
-        if any(c in name for c in ';|&<>`"'):
+        # * ? [ are wildcards for the PowerShell cmdlets: "WinDef*" would pass the critical list.
+        if any(c in name for c in ';|&<>`"*?['):
             return {"ok": False, "error": "Nom invalide"}
         if action in ("stop", "restart") and is_critical_service(name):
             return {"ok": False, "error": f"Service Windows critique protégé : {name}"}

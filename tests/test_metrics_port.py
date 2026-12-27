@@ -10,6 +10,7 @@ Run: .venv\\Scripts\\python -m unittest discover -s tests
 
 from __future__ import annotations
 
+import http.client
 import socket
 import sys
 import unittest
@@ -46,6 +47,21 @@ class MetricsPort(unittest.TestCase):
         _, port = metrics_server.start_metrics_server("127.0.0.1", free_port())
         with self.assertRaises(OSError):
             ThreadingHTTPServer(("127.0.0.1", port), BaseHTTPRequestHandler).server_close()
+
+    def test_metrics_need_the_key_even_from_a_null_origin(self) -> None:
+        _, port = metrics_server.start_metrics_server("127.0.0.1", free_port())
+
+        def get(query: str) -> tuple[int, str | None]:
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=20)
+            self.addCleanup(conn.close)
+            conn.request("GET", f"/api/metrics{query}", headers={"Origin": "null"})
+            res = conn.getresponse()
+            res.read()
+            return res.status, res.getheader("Access-Control-Allow-Origin")
+
+        self.assertEqual(get(""), (403, None))
+        self.assertEqual(get("?k=wrong"), (403, None))
+        self.assertEqual(get(f"?k={metrics_server.ACCESS_KEY}"), (200, "null"))
 
     def test_hub_falls_back_to_a_free_port(self) -> None:
         api = mock.Mock()

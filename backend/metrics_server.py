@@ -8,15 +8,17 @@
 from __future__ import annotations
 
 import ctypes
+import hmac
 import json
 import os
 import platform
+import secrets
 import socket
 import subprocess
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 
 def _powershell_exe() -> str:
@@ -462,6 +464,10 @@ def collect_metrics() -> dict:
     }
 
 
+# Needed to read the metrics: given to the Hub page only (DashboardApi.get_metrics_url).
+ACCESS_KEY = secrets.token_urlsafe(24)
+
+
 class MetricsHandler(BaseHTTPRequestHandler):
     def log_message(self, fmt: str, *args) -> None:
         # Silent when embedded in pythonw / PCCommand.exe — never print to a console.
@@ -480,11 +486,15 @@ class MetricsHandler(BaseHTTPRequestHandler):
         name = host.rsplit(":", 1)[0] if not host.startswith("[") else host.split("]", 1)[0] + "]"
         return name in ("127.0.0.1", "localhost", "[::1]")
 
+    def _key_ok(self) -> bool:
+        given = parse_qs(urlparse(self.path).query).get("k", [""])[0]
+        return hmac.compare_digest(given.encode("utf-8"), ACCESS_KEY.encode("utf-8"))
+
     def _allow_origin(self) -> None:
         # The Hub page is a file:// document: WebView2 sends Origin "file://" (Chromium may send
-        # "null"). Web sites get no CORS grant.
+        # "null", which a web page can send too: hence the key). Web sites get no CORS grant.
         origin = (self.headers.get("Origin") or "").strip()
-        if origin in ("file://", "null"):
+        if origin in ("file://", "null") and self._key_ok():
             self.send_header("Access-Control-Allow-Origin", origin)
 
     def do_OPTIONS(self) -> None:  # noqa: N802
@@ -506,6 +516,11 @@ class MetricsHandler(BaseHTTPRequestHandler):
                 return
             path = urlparse(self.path).path
             if path in ("/api/metrics", "/api/metrics/", "/api/health"):
+                if path != "/api/health" and not self._key_ok():
+                    self.send_response(403)
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
                 if path.endswith("health") or path == "/api/health":
                     payload = json.dumps({"ok": True, "service": "pc-command-metrics"}).encode("utf-8")
                 else:

@@ -109,8 +109,8 @@ class SeriousActions(unittest.TestCase):
         cases = {
             "runClean": ({"IDS": ["Prefetch", "Other"]}, ["Prefetch", "Other"]),
             "removeBloat": ({"names": ["Some.App"]}, ["Some.App"]),
-            "officialUninstall": ({"keyword": "abc", "picks": [0]}, ["abc", "Selected items: 1"]),
-            "purgeLeftovers": ({"keyword": "abc", "picks": [1, 2]}, ["abc", "Selected items: 2"]),
+            "officialUninstall": ({"keyword": "abc", "picks": [0], "names": ["Abc 1"]}, ["Abc 1"]),
+            "purgeLeftovers": ({"keyword": "abc", "picks": [1, 2], "names": ["C:\\\\a", "C:\\\\b"]}, ["C:\\\\a", "C:\\\\b"]),
             "runOptimizations": ({"privacy": True}, ["services"]),
         }
         for action, (payload, shown) in cases.items():

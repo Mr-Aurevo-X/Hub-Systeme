@@ -310,11 +310,15 @@ try {
             # registry / AppX for the keyword, and the caller only picks entries by index.
             $kw = [string]$p.keyword
             $picks = @($p.picks | Where-Object { $_ -ne $null } | ForEach-Object { [int]$_ })
-            if ([string]::IsNullOrWhiteSpace($kw) -or -not $picks) { Fail 'keyword et selection requis'; break }
+            $names = @($p.names | ForEach-Object { [string]$_ })
+            # Count, not -not: @(0), the first line alone, is false in PowerShell.
+            if ([string]::IsNullOrWhiteSpace($kw) -or $picks.Count -eq 0 -or $names.Count -ne $picks.Count) { Fail 'keyword et selection requis'; break }
             $found = @(Find-WinCleanInstalledApps -Keyword $kw -BaseDir $Global:WinCleanRoot)
             $results = @()
-            foreach ($i in ($picks | Select-Object -Unique)) {
-                if ($i -lt 0 -or $i -ge $found.Count) { continue }
+            for ($n = 0; $n -lt $picks.Count; $n++) {
+                $i = $picks[$n]
+                # The list may have changed since the search: the name the user confirmed must match.
+                if ($i -lt 0 -or $i -ge $found.Count -or [string]$found[$i].Name -cne $names[$n]) { continue }
                 $results += (Invoke-WinCleanOfficialUninstall -App $found[$i] -LogPath $Global:WinCleanCurrentLog -BaseDir $Global:WinCleanRoot)
             }
             if (-not $results) { Fail 'selection invalide'; break }
@@ -325,14 +329,19 @@ try {
             # Same rule for paths: only leftovers found again for this keyword can be deleted.
             $kw = [string]$p.keyword
             $picks = @($p.picks | Where-Object { $_ -ne $null } | ForEach-Object { [int]$_ })
-            if ([string]::IsNullOrWhiteSpace($kw) -or -not $picks) { Fail 'keyword et selection requis'; break }
+            $names = @($p.names | ForEach-Object { [string]$_ })
+            # Count, not -not: @(0), the first line alone, is false in PowerShell.
+            if ([string]::IsNullOrWhiteSpace($kw) -or $picks.Count -eq 0 -or $names.Count -ne $picks.Count) { Fail 'keyword et selection requis'; break }
             $apps = @(Find-WinCleanInstalledApps -Keyword $kw -BaseDir $Global:WinCleanRoot)
             $locs = @($apps | Where-Object { $_.Path } | ForEach-Object { $_.Path } | Select-Object -Unique)
             $found = @(Find-WinCleanLeftovers -Keyword $kw -InstallLocations $locs -BaseDir $Global:WinCleanRoot)
             $hits = @()
-            foreach ($i in ($picks | Select-Object -Unique)) {
+            for ($n = 0; $n -lt $picks.Count; $n++) {
+                $i = $picks[$n]
                 if ($i -lt 0 -or $i -ge $found.Count) { continue }
                 $h = $found[$i]
+                $shown = if ($h.Path) { [string]$h.Path } else { [string]$h.Name }
+                if ($shown -cne $names[$n]) { continue }
                 $hits += [PSCustomObject]@{
                     Selected = $true
                     Verdict  = [string]$h.Verdict

@@ -1219,7 +1219,9 @@ class DashboardApi:
         port = int(getattr(self._hub, "_metrics_port", 0) or 0)
         if port <= 0:
             return {"ok": False, "url": "", "error": "metrics offline"}
-        return {"ok": True, "url": f"http://{host}:{port}/api/metrics"}
+        from backend.metrics_server import ACCESS_KEY  # same module as host.py, hence same key
+
+        return {"ok": True, "url": f"http://{host}:{port}/api/metrics?k={ACCESS_KEY}"}
 
     def get_kpis(self) -> dict:
         disk_free_gb = None

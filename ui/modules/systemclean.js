@@ -869,7 +869,18 @@ async function mountUninstall(body, api, setStatus, askConfirm, setProgress) {
       </div>
     </div>`;
 
-  let last = { apps: [], leftovers: [] };
+  let last = { keyword: "", apps: [], leftovers: [] };
+
+  // The chosen line, if it is of this kind ("app" or "path"). The backend searches again and
+  // acts only when the line at this index still has this name.
+  const picked = (kind) => {
+    const radio = body.querySelector('#unBody input[name="unPick"]:checked');
+    const i = radio ? Number(radio.value) : -1;
+    const n = kind === "app" ? i : i - last.apps.length;
+    const item = (kind === "app" ? last.apps : last.leftovers)[n];
+    if (i < 0 || !item) return null;
+    return { keyword: last.keyword, picks: [n], names: [kind === "app" ? item.Name : item.Path || item.Name] };
+  };
 
   body.querySelector("#unFind").onclick = async () => {
     const keyword = body.querySelector("#unQ").value.trim();
@@ -878,10 +889,10 @@ async function mountUninstall(body, api, setStatus, askConfirm, setProgress) {
     try {
       const res = await runSync(api, "findPurge", { keyword });
       const data = res.data || res;
-      last = { apps: data.apps || [], leftovers: data.leftovers || [] };
+      last = { keyword, apps: [].concat(data.apps || []), leftovers: [].concat(data.leftovers || []) };
       const rows = [
         ...last.apps.map((a) => ({ kind: "app", name: a.Name || a.name, detail: a.Publisher || a.Version || "" })),
-        ...last.leftovers.map((p) => ({ kind: "path", name: typeof p === "string" ? p : p.path || "", detail: t("scLeftover") })),
+        ...last.leftovers.map((p) => ({ kind: "path", name: p.Path || p.Name || "", detail: t("scLeftover") })),
       ];
       body.querySelector("#unBody").innerHTML = rows.length
         ? rows
@@ -901,29 +912,31 @@ async function mountUninstall(body, api, setStatus, askConfirm, setProgress) {
   };
 
   body.querySelector("#unOff").onclick = async () => {
-    const keyword = body.querySelector("#unQ").value.trim();
-    if (!keyword) return;
+    const payload = picked("app");
+    if (!payload) return setStatus(t("scPickApp"), "error");
     const res = await runJob(
       api,
       "officialUninstall",
-      { keyword },
+      payload,
       askConfirm,
-      t("scConfirmOfficialUninstall", { keyword }),
+      t("scConfirmOfficialUninstall", { keyword: payload.names[0] }),
       setProgress
     );
-    setStatus(res?.ok ? t("scUninstallStarted") : res?.error || t("commonFailed"), res?.ok ? "ok" : "error");
+    const refused = [].concat(res?.data?.results || []).find((r) => !r.Success);
+    const ok = res?.ok && !refused;
+    setStatus(ok ? t("scUninstallStarted") : res?.error || refused?.Message || t("commonFailed"), ok ? "ok" : "error");
     if (setProgress) setTimeout(() => setProgress(0, ""), 600);
   };
 
   body.querySelector("#unPurge").onclick = async () => {
-    const keyword = body.querySelector("#unQ").value.trim();
-    if (!keyword) return;
+    const payload = picked("path");
+    if (!payload) return setStatus(t("scPickLeftover"), "error");
     const res = await runJob(
       api,
       "purgeLeftovers",
-      { keyword },
+      payload,
       askConfirm,
-      t("scConfirmPurgeLeftovers", { keyword }),
+      t("scConfirmPurgeLeftovers", { keyword: payload.names[0] }),
       setProgress
     );
     setStatus(res?.ok ? t("scPurgeDone") : res?.error || t("commonFailed"), res?.ok ? "ok" : "error");
