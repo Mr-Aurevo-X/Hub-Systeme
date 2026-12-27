@@ -122,7 +122,9 @@ $ErrorActionPreference = 'Stop'
 try {{
   $action = New-ScheduledTaskAction -Execute '{safe_prog}' -Argument '{safe_args}'
   $trigger = New-ScheduledTaskTrigger -AtLogOn
-  $principal = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive
+  # PC\\name: the name alone is refused when the PC has the same name as the account.
+  $user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+  $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive
   Register-ScheduledTask -TaskName '{safe_tn}' -Action $action -Trigger $trigger -Principal $principal -Force | Out-Null
   'OK'
 }} catch {{ $_.Exception.Message }}
