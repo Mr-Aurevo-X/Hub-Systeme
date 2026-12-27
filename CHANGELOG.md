@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.1.7
+
+- Security: serious actions now also ask for a Yes in a Windows message box: stopping programs or services, deleting files, cleaning, uninstalling, applying optimizations, starting a program at sign-in.
+- Security: the app, which runs as administrator, is better separated from the other programs of your session, and its window runs only the app's own scripts.
+- Security: live figures can be read only by the app, and critical Windows services are better protected.
+- Security: fewer uninstallers are started with administrator rights. When one needs them, a message asks you to start it from Windows Settings.
+- SystemClean: "Official uninstall" and "Purge leftovers" work again. They act only on the line you chose and confirmed.
+- Starting a program at sign-in works again when the PC and the account have the same name.
+- The title bar shows the app name and version.
+- The author's name is now shown as Mr-Aurevo.
+- Updates: release pages are also accepted from the project's new GitHub home, MrAurevo. Install this version so that the
+  button of an update notice keeps opening the release page after the move; earlier versions refuse the new address.
+
+Windows builds are not code-signed; SmartScreen may warn. Each asset is listed with its SHA-256 in `SHA256SUMS.txt`.
+
 ## 2.1.6
 
 - New app icon.
