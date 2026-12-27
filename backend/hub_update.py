@@ -66,7 +66,9 @@ _HUB_ALIASES = {
 
 _ALLOWED_API_HOSTS = frozenset({"api.github.com"})
 _ALLOWED_RELEASE_HOSTS = frozenset({"github.com", "www.github.com"})
-_ALLOWED_RELEASE_ORGS = frozenset({"mr-aurevo-x"})
+# The repositories are moving from Mr-Aurevo-X to MrAurevo. GitHub redirects the old address, and
+# html_url then names the new owner. Exact names only, compared in lower case.
+_ALLOWED_RELEASE_ORGS = frozenset({"mr-aurevo-x", "mraurevo"})
 
 def localappdata_root() -> Path:
     return Path(os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local"))
