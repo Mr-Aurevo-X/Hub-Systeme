@@ -37,7 +37,7 @@
       id: "settings",
       label: "Préférences (accent, langue, vérif. maj)",
       path: "%LOCALAPPDATA%\\Mr-Aurevo-X\\user-settings.json",
-      hint: "Fichier partagé Mr-Aurevo-X — à garder si d’autres apps l’utilisent.",
+      hint: "Fichier partagé Mr-Aurevo — à garder si d’autres apps l’utilisent.",
     },
   ];
 
@@ -114,7 +114,7 @@
     </div>
     <div class="about-paths" id="aboutPaths" aria-label="Chemins locaux">
       <p class="about-repo-label">Chemins locaux (désinstall / ménage)</p>
-      <p class="about-note">Identifie clairement quoi supprimer. Les préférences Mr-Aurevo-X sont partagées entre apps.</p>
+      <p class="about-note">Identifie clairement quoi supprimer. Les préférences Mr-Aurevo sont partagées entre apps.</p>
       <div class="about-paths-list" id="aboutPathsList"></div>
       <p class="about-note" id="aboutPathCopyHint" hidden>Chemin copié.</p>
     </div>
@@ -122,7 +122,7 @@
       ${legalBtns}
     </div>
     <pre class="about-legal-body" id="aboutLegalBody" hidden></pre>
-    <p class="copyright">Copyright (C) 2026 Mr-Aurevo-X — logiciel libre, licence GNU GPL v3 ou ultérieure (GPL-3.0-or-later)</p>
+    <p class="copyright">Copyright (C) 2026 Mr-Aurevo — logiciel libre, licence GNU GPL v3 ou ultérieure (GPL-3.0-or-later)</p>
     <p class="about-note">Fourni « tel quel », sans aucune garantie.</p>
     <button type="submit" class="btn accent">Fermer</button>
   </form>

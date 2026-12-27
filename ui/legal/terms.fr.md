@@ -1,6 +1,6 @@
 # Conditions d'utilisation — PC Command | System
 
-Éditeur : Mr-Aurevo-X · Produit : PC Command | System (dépôt Hub-Systeme)
+Éditeur : Mr-Aurevo · Produit : PC Command | System (dépôt Hub-Systeme)
 
 Ces conditions décrivent comment PC Command | System est fourni. Elles ne restreignent pas les
 droits que vous donne la licence. En cas de doute, la version anglaise (`TERMS.md`) fait foi.
@@ -16,7 +16,7 @@ Code source : <https://github.com/Mr-Aurevo-X/Hub-Systeme>.
 Builds officiels : les Releases GitHub de ce dépôt. Les versions publiées avant la 2.1.0 restent
 sous leur licence d'origine (PolyForm Noncommercial 1.0.0).
 
-Les noms « Mr-Aurevo-X », « PC Command » et « Hub-Systeme » et les icônes de l'app relèvent de
+Les noms « Mr-Aurevo », « PC Command » et « Hub-Systeme » et les icônes de l'app relèvent de
 `TRADEMARK.md`.
 
 ## 2. Sans garantie
@@ -45,7 +45,7 @@ créez un point de restauration** (SystemClean peut en créer un). C'est vous qu
 est retiré ; l'éditeur n'est pas responsable d'une perte de données, d'un programme qui ne marche
 plus ou d'une installation de Windows à réparer.
 
-Mr-Aurevo-X n'est pas responsable des versions modifiées distribuées par d'autres.
+Mr-Aurevo n'est pas responsable des versions modifiées distribuées par d'autres.
 
 ## 3. Aucune mise à jour garantie
 

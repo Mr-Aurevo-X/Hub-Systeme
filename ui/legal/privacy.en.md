@@ -1,9 +1,9 @@
 # Privacy — PC Command | System
 
-Publisher: Mr-Aurevo-X · Product: PC Command | System (repository Hub-Systeme)
+Publisher: Mr-Aurevo · Product: PC Command | System (repository Hub-Systeme)
 
 PC Command | System runs on your PC. It has no account, no analytics, no telemetry and no crash
-reporting. The publisher (Mr-Aurevo-X) runs no server and receives no data from the app.
+reporting. The publisher (Mr-Aurevo) runs no server and receives no data from the app.
 
 ## 1. Network connections made by the Hub
 
@@ -34,7 +34,7 @@ The crypto tips window only copies an address to your clipboard. Nothing is sent
 ## 3. Things the Hub does not control
 
 - **Programs it starts.** Uninstallers, Windows tools (PowerShell, SFC, DISM, Task Scheduler) and
-  other Mr-Aurevo-X apps opened from the Hub run as their own programs.
+  other Mr-Aurevo apps opened from the Hub run as their own programs.
 - **Installer.** It downloads nothing. The Microsoft Edge WebView2 Runtime it needs is part of
   Windows 10/11; on a PC without it, install it from Microsoft yourself.
 - **WebView2.** The interface is rendered by Microsoft Edge WebView2, a Windows component governed
@@ -44,7 +44,7 @@ The crypto tips window only copies an address to your clipboard. Nothing is sent
 
 | Path | Content |
 |---|---|
-| `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` | Accent color, language and update-check choice, shared with other Mr-Aurevo-X apps. The Hub running as administrator only reads it |
+| `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` | Accent color, language and update-check choice, shared with other Mr-Aurevo apps. The Hub running as administrator only reads it |
 | `%ProgramData%\Mr-Aurevo-X\Hub-Systeme\Data\<your Windows account ID>\` | What the Hub running as administrator (the installed Hub always does) saves: settings you change in it (`user-settings.json`, which wins over the shared file), the SpaceDiff snapshot (`spacediff-snapshot.json`) and the last battery report (`battery-report.html`). Only administrators can change these folders; your account can read the last one. Nothing is written in `%LOCALAPPDATA%` or `%TEMP%` then |
 | `%LOCALAPPDATA%\Mr-Aurevo-X\SpaceDiff\snapshot.json` | Only if you take a SpaceDiff snapshot without admin rights: the size and free space of your fixed drives, with the time |
 | `%TEMP%\battery-report-<time>.html` | Only if you create a battery report (Windows `powercfg`) without admin rights |
@@ -63,7 +63,7 @@ About → "Local paths" lists these folders.
 
 1. Uninstall the Hub from Windows Settings → Apps (or delete the portable folder).
 2. Delete `%LOCALAPPDATA%\Mr-Aurevo-X\SpaceDiff\`.
-3. Delete `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` if no other Mr-Aurevo-X app uses it.
+3. Delete `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` if no other Mr-Aurevo app uses it.
 4. Delete `%LOCALAPPDATA%\Mr-Aurevo-X\Hub-Systeme\` if it is still there (the Hub was stopped before it could clean up).
 5. Delete `%ProgramData%\Mr-Aurevo-X\Hub-Systeme\` (WebView2 data and the admin Hub's own files; administrator rights needed).
 

@@ -1,7 +1,7 @@
 Mentions légales — PC Command | System
 Produit : PC Command | System (dépôt Hub-Systeme)
-Éditeur : Mr-Aurevo-X
-Copyright (C) 2026 Mr-Aurevo-X
+Éditeur : Mr-Aurevo
+Copyright (C) 2026 Mr-Aurevo
 
 PC Command | System est un logiciel libre sous licence publique générale GNU, version 3 ou toute
 version ultérieure (GPL-3.0-or-later). Vous pouvez l'utiliser, l'étudier, le modifier et le
@@ -21,4 +21,4 @@ Soutien facultatif : Discord (ouvert dans le navigateur) · dons crypto (adresse
 Les dons sont volontaires, ne sont pas un prix de licence et n'achètent ni support, ni mise à
 jour, ni droit.
 
-Les noms « Mr-Aurevo-X », « PC Command » et « Hub-Systeme » et les icônes : voir TRADEMARK.md.
+Les noms « Mr-Aurevo », « PC Command » et « Hub-Systeme » et les icônes : voir TRADEMARK.md.

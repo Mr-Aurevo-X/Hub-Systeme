@@ -1121,7 +1121,7 @@ async function mountTools(body, api, setStatus, askConfirm) {
     const res = await runJob(
       api,
       "createRestorePoint",
-      { description: "Mr-Aurevo-X SystemClean" },
+      { description: "Mr-Aurevo SystemClean" },
       askConfirm,
       t("scConfirmCreateRestorePoint")
     );

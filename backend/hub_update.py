@@ -308,7 +308,7 @@ def about_local_paths(app_dir: Path, *, hub_id: str | None = None) -> dict[str, 
             "id": "settings",
             "label": "Préférences (accent, langue, vérif. maj)",
             "path": str(user_settings_path()),
-            "hint": "Fichier partagé Mr-Aurevo-X — à garder si d’autres apps l’utilisent.",
+            "hint": "Fichier partagé Mr-Aurevo — à garder si d’autres apps l’utilisent.",
         }
     )
     if admin_folders.is_elevated():
@@ -756,7 +756,7 @@ def copy_crypto_address(asset_id: str) -> dict[str, Any]:
 def title_with_version(base_title: str, version: str | None, *, module: str | None = None) -> str:
     """Build HWND / tool-chrome title.
 
-    Accueil: ``PC Command | System [v1.4.1]``
+    Accueil: ``PC Command | System 1.4.1``
     Module:  ``PC Command | System [WinCleaner]`` (module wins over version)
     """
     base = (base_title or "").strip() or "PC Command"
@@ -765,5 +765,5 @@ def title_with_version(base_title: str, version: str | None, *, module: str | No
     if mod:
         return f"{base} [{mod}]"
     if ver:
-        return f"{base} [{ver}]"
+        return f"{base} {ver.lstrip('vV')}"
     return base

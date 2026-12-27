@@ -995,7 +995,7 @@ $rows | ConvertTo-Json -Compress -Depth 3
     def create_restore_point(self, description: str = "", token: str | None = None) -> dict:
         if not _is_admin():
             return {"ok": False, "error": "Administrateur requis", "admin": False}
-        desc = (description or "").strip() or "Mr-Aurevo-X RestorePoint"
+        desc = (description or "").strip() or "Mr-Aurevo RestorePoint"
         payload = {"description": desc}
         denied = self._consume("create_restore_point", payload, token)
         if denied is not None:

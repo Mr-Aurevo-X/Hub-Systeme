@@ -1,6 +1,6 @@
 # Terms of use — PC Command | System
 
-Publisher: Mr-Aurevo-X · Product: PC Command | System (repository Hub-Systeme)
+Publisher: Mr-Aurevo · Product: PC Command | System (repository Hub-Systeme)
 
 These terms describe how PC Command | System is provided. They do not restrict the rights the
 license gives you.
@@ -16,7 +16,7 @@ Source code: <https://github.com/Mr-Aurevo-X/Hub-Systeme>.
 Official builds: the GitHub Releases of that repository. Releases published before version
 2.1.0 remain under their original license (PolyForm Noncommercial 1.0.0).
 
-The names "Mr-Aurevo-X", "PC Command" and "Hub-Systeme" and the app icons are covered by
+The names "Mr-Aurevo", "PC Command" and "Hub-Systeme" and the app icons are covered by
 `TRADEMARK.md`.
 
 ## 2. No warranty
@@ -42,7 +42,7 @@ you clean, purge or uninstall, **back up what matters and create a restore point
 can create one). You decide what to remove; the publisher is not liable for data loss, a program
 that stops working, or a Windows installation that needs repairing.
 
-Mr-Aurevo-X is not responsible for modified versions distributed by others.
+Mr-Aurevo is not responsible for modified versions distributed by others.
 
 ## 3. No updates guaranteed
 

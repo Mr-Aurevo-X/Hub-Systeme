@@ -46,12 +46,27 @@ function syncChromeTitle(title) {
   try {
     document.body && document.body.setAttribute("data-tool-title", title);
     document.body && document.body.setAttribute("data-tool-subtitle", "");
-    const el = document.getElementById("toolTitleText");
+    let el = document.getElementById("toolTitleText");
+    if (!el) {
+      window.PcToolChrome?.refresh(); // the title can be set before the kit has built the bar
+      el = document.getElementById("toolTitleText");
+    }
     if (el) {
       el.dataset.locked = "1";
-      el.textContent = title;
+      renderToolTitle(el, title);
     }
   } catch (_) {}
+}
+
+/** "name version" in the bar, the version quieter than the name (a test build adds its mark). */
+function renderToolTitle(el, title) {
+  const [name, ...rest] = appVersion ? title.split(` ${appVersion}`) : [title];
+  el.textContent = name;
+  if (!rest.length) return;
+  const version = document.createElement("span");
+  version.className = "hub-tool-version";
+  version.textContent = appVersion;
+  el.append(version, rest.join(""));
 }
 
 async function waitApi(timeoutMs = 8000) {
@@ -78,7 +93,7 @@ async function applyTitle(title) {
 }
 
 function homeTitle() {
-  return appVersion ? `${HUB_NAME} [${appVersion}]` : HUB_NAME;
+  return appVersion ? `${HUB_NAME} ${appVersion}` : HUB_NAME;
 }
 
 async function setTitle(viewId, segmentLabel) {
@@ -87,9 +102,9 @@ async function setTitle(viewId, segmentLabel) {
   if (viewId === "dashboard" || !viewId) {
     title = homeTitle();
   } else if (segmentLabel) {
-    title = `${HUB_NAME} [${segmentLabel}]`;
+    title = `${homeTitle()} [${segmentLabel}]`;
   } else {
-    title = TITLES[viewId] || homeTitle();
+    title = (TITLES[viewId] || HUB_NAME).replace(HUB_NAME, homeTitle());
   }
   await applyTitle(title);
 }
@@ -209,7 +224,10 @@ async function loadAppVersion() {
   try {
     if (typeof a.get_app_version === "function") {
       const v = await a.get_app_version();
-      if (v?.version) appVersion = String(v.version);
+      if (v?.version) {
+        appVersion = String(v.version).replace(/^v/i, "");
+        await setTitle(currentView, currentSegment); // the version can arrive after the first view
+      }
     }
   } catch (_) {}
   try {

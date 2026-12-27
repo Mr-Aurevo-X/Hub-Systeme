@@ -11,8 +11,8 @@
   const DEFAULT_ACCENT = "#e03545";
   const DEFAULT_THEME = "dark";
   const PRIVACY = {
-    fr: "Aucune collecte de données par Mr-Aurevo-X. Tout reste sur cet ordinateur.",
-    en: "Mr-Aurevo-X does not collect your data. Everything stays on this PC.",
+    fr: "Aucune collecte de données par Mr-Aurevo. Tout reste sur cet ordinateur.",
+    en: "Mr-Aurevo does not collect your data. Everything stays on this PC.",
   };
 
   function normalizeAccent(value) {

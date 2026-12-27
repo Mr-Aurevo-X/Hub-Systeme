@@ -1,9 +1,9 @@
 # Confidentialité — PC Command | System
 
-Éditeur : Mr-Aurevo-X · Produit : PC Command | System (dépôt Hub-Systeme)
+Éditeur : Mr-Aurevo · Produit : PC Command | System (dépôt Hub-Systeme)
 
 PC Command | System tourne sur votre PC. Pas de compte, pas d'analytique, pas de télémétrie, pas
-de rapport de plantage. L'éditeur (Mr-Aurevo-X) n'a aucun serveur et ne reçoit aucune donnée de
+de rapport de plantage. L'éditeur (Mr-Aurevo) n'a aucun serveur et ne reçoit aucune donnée de
 l'app. En cas de doute, la version anglaise (`PRIVACY.md`) fait foi.
 
 ## 1. Connexions réseau faites par le Hub
@@ -36,7 +36,7 @@ La fenêtre des dons crypto copie seulement une adresse dans le presse-papiers. 
 ## 3. Ce que le Hub ne contrôle pas
 
 - **Les programmes qu'il lance.** Désinstalleurs, outils Windows (PowerShell, SFC, DISM,
-  Planificateur de tâches) et autres apps Mr-Aurevo-X ouvertes depuis le Hub tournent comme des
+  Planificateur de tâches) et autres apps Mr-Aurevo ouvertes depuis le Hub tournent comme des
   programmes à part.
 - **L'installeur.** Il ne télécharge rien. Le runtime Microsoft Edge WebView2 dont le Hub a
   besoin fait partie de Windows 10/11 ; s'il manque, installez-le vous-même depuis Microsoft.
@@ -47,7 +47,7 @@ La fenêtre des dons crypto copie seulement une adresse dans le presse-papiers. 
 
 | Chemin | Contenu |
 |---|---|
-| `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` | Couleur d'accent, langue et choix de vérification des versions, partagés avec les autres apps Mr-Aurevo-X. Le Hub en administrateur le lit seulement |
+| `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` | Couleur d'accent, langue et choix de vérification des versions, partagés avec les autres apps Mr-Aurevo. Le Hub en administrateur le lit seulement |
 | `%ProgramData%\Mr-Aurevo-X\Hub-Systeme\Data\<identifiant de votre compte Windows>\` | Ce que le Hub en administrateur (toujours le cas du Hub installé) enregistre : les réglages que vous y changez (`user-settings.json`, prioritaire sur le fichier partagé), l'instantané SpaceDiff (`spacediff-snapshot.json`) et le dernier rapport de batterie (`battery-report.html`). Seuls les administrateurs peuvent modifier ces dossiers ; votre compte peut lire le dernier. Rien n'est alors écrit dans `%LOCALAPPDATA%` ni `%TEMP%` |
 | `%LOCALAPPDATA%\Mr-Aurevo-X\SpaceDiff\snapshot.json` | Seulement si vous prenez un instantané SpaceDiff sans droits admin : taille et espace libre de vos disques fixes, avec l'heure |
 | `%TEMP%\battery-report-<heure>.html` | Seulement si vous créez un rapport de batterie (`powercfg` de Windows) sans droits admin |
@@ -67,7 +67,7 @@ version en a laissé un, et, pour la carte BlackBox de l'accueil,
 
 1. Désinstallez le Hub depuis Paramètres Windows → Applications (ou supprimez le dossier portable).
 2. Supprimez `%LOCALAPPDATA%\Mr-Aurevo-X\SpaceDiff\`.
-3. Supprimez `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` si aucune autre app Mr-Aurevo-X ne
+3. Supprimez `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` si aucune autre app Mr-Aurevo ne
    l'utilise.
 4. Supprimez `%LOCALAPPDATA%\Mr-Aurevo-X\Hub-Systeme\` s'il est encore là (Hub arrêté avant d'avoir pu nettoyer).
 5. Supprimez `%ProgramData%\Mr-Aurevo-X\Hub-Systeme\` (données WebView2 et fichiers du Hub en administrateur ; droits administrateur nécessaires).
