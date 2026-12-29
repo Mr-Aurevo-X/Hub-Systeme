@@ -783,6 +783,16 @@ async function mountDmSearch(body, api, setStatus, setProgress) {
   });
 }
 
+/** After a successful delete: takes the line out of the list, or says the list is empty. */
+function dropRow(button, emptyText) {
+  const row = button.closest("tr");
+  const list = row?.parentElement;
+  if (!list) return; // a new scan already replaced the list
+  const cols = row.children.length;
+  row.remove();
+  if (!list.children.length) list.innerHTML = `<tr><td colspan="${cols}" class="empty-state">${emptyText}</td></tr>`;
+}
+
 async function mountDmLarge(body, api, setStatus, askConfirm, setProgress) {
   body.innerHTML = `
     <div class="hub-inhub-scroll">
@@ -845,6 +855,7 @@ async function mountDmLarge(body, api, setStatus, askConfirm, setProgress) {
     const prep = await api.prepare_delete_large_file(path);
     if (!prep?.ok) return setStatus(prep?.error || t("commonRefused"), "error");
     const r = await api.delete_large_file(path, prep.token);
+    if (r?.ok) dropRow(del, t("commonNoResult"));
     setStatus(r?.ok ? t("dmDeleted") : r?.error || t("commonFailed"), r?.ok ? "ok" : "error");
   });
 }
@@ -908,6 +919,7 @@ async function mountDmEmpty(body, api, setStatus, askConfirm, setProgress) {
     const prep = await api.prepare_delete_empty_folder(path);
     if (!prep?.ok) return setStatus(prep?.error || t("commonRefused"), "error");
     const r = await api.delete_empty_folder(path, prep.token);
+    if (r?.ok) dropRow(del, t("dmNoEmptyFolder"));
     setStatus(r?.ok ? t("dmDeleted") : r?.error || t("commonFailed"), r?.ok ? "ok" : "error");
   });
 }

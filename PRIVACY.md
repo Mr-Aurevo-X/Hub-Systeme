@@ -11,7 +11,7 @@ The Hub makes one kind of outbound connection:
 
 | When | Host | What is sent |
 |---|---|---|
-| When the window opens, **only if** "Check for new versions on GitHub" is on in About (it is on by default) | `api.github.com` | One HTTPS `GET /repos/Mr-Aurevo-X/Hub-Systeme/releases/latest`. GitHub sees your IP address, a `User-Agent` header naming the Hub and its version, and standard HTTPS headers. Nothing about your PC, files or settings is sent. [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement) applies. |
+| When the window opens, **only if** "Check for new versions on GitHub" is on in About (it is on by default) | `api.github.com` | One HTTPS `GET /repos/MrAurevo/Hub-Systeme/releases/latest`. GitHub sees your IP address, a `User-Agent` header naming the Hub and its version, and standard HTTPS headers. Nothing about your PC, files or settings is sent. [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement) applies. |
 
 Turn the check off in About and the Hub makes no outbound connection at all. The cleaning,
 disk, memory, process, uninstall and admin tools never use the network.
@@ -72,5 +72,5 @@ publisher's side.
 
 ## 6. Contact
 
-Questions: open an issue on <https://github.com/Mr-Aurevo-X/Hub-Systeme/issues>.
+Questions: open an issue on <https://github.com/MrAurevo/Hub-Systeme/issues>.
 Security problems: see [`SECURITY.md`](SECURITY.md) (private reporting).

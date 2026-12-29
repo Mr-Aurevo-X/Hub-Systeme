@@ -40,10 +40,10 @@ HUB_PACK_IDS: dict[str, str] = {
 }
 
 HUB_GITHUB_REPOS: dict[str, str] = {
-    "systeme": "Mr-Aurevo-X/Hub-Systeme",
-    "reseau": "Mr-Aurevo-X/Hub-Reseau",
-    "securite": "Mr-Aurevo-X/Hub-Securite",
-    "utilitaires": "Mr-Aurevo-X/Hub-Utilitaires",
+    "systeme": "MrAurevo/Hub-Systeme",
+    "reseau": "MrAurevo/Hub-Reseau",
+    "securite": "MrAurevo/Hub-Securite",
+    "utilitaires": "MrAurevo/Hub-Utilitaires",
 }
 
 HUB_ZIP_ASSETS: dict[str, str] = {

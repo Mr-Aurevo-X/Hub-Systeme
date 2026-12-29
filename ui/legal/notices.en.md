@@ -1,7 +1,7 @@
 Licenses / notices — PC Command | System
 
 PC Command | System: GPL-3.0-or-later (file LICENSE, full GNU GPL v3 text).
-Source code: https://github.com/Mr-Aurevo-X/Hub-Systeme
+Source code: https://github.com/MrAurevo/Hub-Systeme
 Marks: TRADEMARK.md.
 
 Provided as is, without warranty of any kind, to the extent permitted by law (GPL sections 15

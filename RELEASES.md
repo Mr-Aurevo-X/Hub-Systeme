@@ -2,7 +2,7 @@
 
 PC Command | System ships through the GitHub Releases of this repository:
 
-**https://github.com/Mr-Aurevo-X/Hub-Systeme/releases**
+**https://github.com/MrAurevo/Hub-Systeme/releases**
 
 Each release carries:
 

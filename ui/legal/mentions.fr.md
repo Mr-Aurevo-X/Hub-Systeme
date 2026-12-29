@@ -7,7 +7,7 @@ PC Command | System est un logiciel libre sous licence publique générale GNU, 
 version ultérieure (GPL-3.0-or-later). Vous pouvez l'utiliser, l'étudier, le modifier et le
 partager selon cette licence.
 
-Code source : https://github.com/Mr-Aurevo-X/Hub-Systeme
+Code source : https://github.com/MrAurevo/Hub-Systeme
 Builds officiels : les Releases GitHub de ce dépôt (hébergées par GitHub, Microsoft).
 Les versions publiées avant la 2.1.0 restent sous leur licence d'origine (PolyForm
 Noncommercial 1.0.0).

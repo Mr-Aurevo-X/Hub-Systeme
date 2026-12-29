@@ -18,7 +18,7 @@ import {
 import { apiNs } from "./_hub_util.js";
 
 const HUB_NAME = "PC Command | System";
-const REPO_URL = "https://github.com/Mr-Aurevo-X/Hub-Systeme";
+const REPO_URL = "https://github.com/MrAurevo/Hub-Systeme";
 
 const TITLES = {
   dashboard: HUB_NAME,

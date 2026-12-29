@@ -10,7 +10,7 @@
  */
 import { esc } from "../_hub_util.js";
 import { ensureInHubCss, waitNs } from "./_in_hub.js";
-import { locale, t } from "../i18n.js";
+import { locale, t, trBackend } from "../i18n.js";
 
 function ensureCss() {
   const id = "hub-ramcleaner-css";
@@ -193,7 +193,7 @@ export async function mount(root) {
     card.innerHTML = `
       <input type="checkbox" ${checked} />
       <div>
-        <p class="rc-title">${esc(rec.title || "")}</p>
+        <p class="rc-title">${esc(trBackend(rec.title || ""))}</p>
         <p class="rc-reason">${esc(rec.reason || "")} · PID ${esc(pids)}</p>
       </div>
       <div class="rc-meta">~${Number(rec.estFreedMb || 0).toLocaleString(loc)} ${t("unitMB")}</div>

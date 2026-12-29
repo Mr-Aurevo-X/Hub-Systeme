@@ -12,7 +12,7 @@ votre choix) toute version ultérieure (`GPL-3.0-or-later`, fichier `LICENSE`). 
 l'utiliser pour tout usage, l'étudier, le modifier et le partager, modifié ou non, aux conditions
 de cette licence. Rien dans ces conditions ne limite ces droits.
 
-Code source : <https://github.com/Mr-Aurevo-X/Hub-Systeme>.
+Code source : <https://github.com/MrAurevo/Hub-Systeme>.
 Builds officiels : les Releases GitHub de ce dépôt. Les versions publiées avant la 2.1.0 restent
 sous leur licence d'origine (PolyForm Noncommercial 1.0.0).
 

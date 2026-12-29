@@ -9,7 +9,7 @@
   "source": "dist/Launch-Hub-Systeme",
   "icon": "brand-icon.ico",
   "privileges": "admin",
-  "url": "https://github.com/Mr-Aurevo-X/Hub-Systeme",
+  "url": "https://github.com/MrAurevo/Hub-Systeme",
   "licenseFile": "LICENSE",
   "extraFiles": [
     "LICENSE",

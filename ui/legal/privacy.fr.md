@@ -12,7 +12,7 @@ Le Hub fait un seul type de connexion sortante :
 
 | Quand | Hôte | Ce qui est envoyé |
 |---|---|---|
-| À l'ouverture de la fenêtre, **seulement si** « Vérifier les nouvelles versions sur GitHub » est activé dans À propos (activé par défaut) | `api.github.com` | Une requête HTTPS `GET /repos/Mr-Aurevo-X/Hub-Systeme/releases/latest`. GitHub voit votre adresse IP, un en-tête `User-Agent` avec le nom et la version du Hub, et les en-têtes HTTPS habituels. Rien sur votre PC, vos fichiers ou vos réglages n'est envoyé. La [déclaration de confidentialité de GitHub](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement) s'applique. |
+| À l'ouverture de la fenêtre, **seulement si** « Vérifier les nouvelles versions sur GitHub » est activé dans À propos (activé par défaut) | `api.github.com` | Une requête HTTPS `GET /repos/MrAurevo/Hub-Systeme/releases/latest`. GitHub voit votre adresse IP, un en-tête `User-Agent` avec le nom et la version du Hub, et les en-têtes HTTPS habituels. Rien sur votre PC, vos fichiers ou vos réglages n'est envoyé. La [déclaration de confidentialité de GitHub](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement) s'applique. |
 
 Désactivez la vérification dans À propos et le Hub ne fait plus aucune connexion sortante. Les
 outils de nettoyage, disque, mémoire, processus, désinstallation et administration n'utilisent
@@ -77,5 +77,5 @@ côté.
 
 ## 6. Contact
 
-Questions : ouvrez une issue sur <https://github.com/Mr-Aurevo-X/Hub-Systeme/issues>.
+Questions : ouvrez une issue sur <https://github.com/MrAurevo/Hub-Systeme/issues>.
 Problèmes de sécurité : voir `SECURITY.md` (signalement privé).

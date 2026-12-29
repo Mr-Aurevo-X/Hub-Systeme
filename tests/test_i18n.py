@@ -305,6 +305,20 @@ class BackendMessages(unittest.TestCase):
                 missing.append(f"{where}: {text!r}")
         self.assertEqual(missing, [], "backend text without an English translation (add a be... key)")
 
+    def test_ramcleaner_titles_and_targets_are_translated(self):
+        """RamCleaner cards: titles built in analyzer.py, and the texts of soft-targets.json."""
+        ram = ROOT / "backend" / "tools" / "ramcleaner"
+        targets = json.loads((ram / "lists" / "soft-targets.json").read_text(encoding="utf-8"))
+        texts = [r["reason"] for r in targets] + [r["title"] for r in targets if FRENCH.search(r["title"])]
+        self.assertGreater(len(texts), len(targets), "no French title found: the scan is broken")
+        titles = re.findall(r'"?title"?\s*[:=]\s*f"([^"]*)"', (ram / "analyzer.py").read_text(encoding="utf-8"))
+        self.assertGreaterEqual(len(titles), 3, "the scan found almost nothing: the scan is broken")
+        texts += [re.sub(r"\{[^{}]*\}", "x", title) for title in titles]
+        matchers = _matchers(self.fr, self.en)
+        self.assertEqual([x for x in texts if not any(rx.match(x) for _, rx in matchers)], [])
+        card = (UI / "modules" / "ramcleaner.js").read_text(encoding="utf-8")
+        self.assertIn("trBackend(rec.title", card)
+
     def test_every_text_of_the_cleaning_scripts_is_translated(self):
         """Same rule for the PowerShell scripts: their labels, reasons and log lines reach the page."""
         matchers = _matchers(self.fr, self.en)

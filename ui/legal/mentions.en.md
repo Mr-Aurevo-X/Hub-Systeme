@@ -6,7 +6,7 @@ Copyright (C) 2026 Mr-Aurevo
 PC Command | System is free software under the GNU General Public License, version 3 or any later
 version (GPL-3.0-or-later). You may use, study, change and share it under that license.
 
-Source code: https://github.com/Mr-Aurevo-X/Hub-Systeme
+Source code: https://github.com/MrAurevo/Hub-Systeme
 Official builds: the GitHub Releases of that repository (hosted by GitHub, Microsoft).
 Releases published before version 2.1.0 remain under their original license (PolyForm
 Noncommercial 1.0.0).
