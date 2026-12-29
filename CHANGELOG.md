@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.1.8
+
+- DiskMap: a deleted file or folder now leaves the lists right away.
+- RamCleaner: everything is in English when the app is in English.
+- About shows the current name, "PC Command | System", and the project's new address, github.com/MrAurevo/Hub-Systeme.
+- About: the Copy, legal text and Close buttons have their normal look again.
+
+Windows builds are not code-signed; SmartScreen may warn. Each asset is listed with its SHA-256 in `SHA256SUMS.txt`.
+
 ## 2.1.7
 
 - Security: serious actions now also ask for a Yes in a Windows message box: stopping programs or services, deleting files, cleaning, uninstalling, applying optimizations, starting a program at sign-in.
