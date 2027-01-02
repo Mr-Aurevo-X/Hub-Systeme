@@ -17,6 +17,7 @@ Run: .venv\\Scripts\\python -m unittest discover -s tests
 
 from __future__ import annotations
 
+import ctypes
 import json
 import os
 import shutil
@@ -36,7 +37,11 @@ from tools.diskmap import bigfiles, duplicates  # noqa: E402
 from tools.wincleaner import host_api, user_worker  # noqa: E402
 
 # Worker actions these tests may run for real: they read, or touch only paths given to them.
-SAFE_REAL_ACTIONS = {"ping", "scan", "clean", "purge", "recycle", "startupToggle"}
+SAFE_REAL_ACTIONS = {"ping", "scan", "clean", "purge", "recycle", "startupToggle", "listTraces"}
+
+
+TOO_BIG = "Trop gros pour la corbeille : rien n'a été supprimé"
+NO_BIN = "Pas de corbeille pour ce disque : rien n'a été supprimé"
 
 
 def ps_quote(value: object) -> str:
@@ -63,6 +68,48 @@ def run_ps(body: str) -> object:
 
 def junction(link: Path, target: Path) -> bool:
     return subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(target)], capture_output=True).returncode == 0
+
+
+def make_huge_sparse(path: Path, size: int = 2 << 40) -> None:
+    """A file of `size` logical bytes that takes no room on disk: too big for any Recycle Bin."""
+    import msvcrt
+    from ctypes import wintypes
+
+    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    k32.DeviceIoControl.argtypes = [wintypes.HANDLE, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD,
+                                    ctypes.c_void_p, wintypes.DWORD, ctypes.c_void_p, ctypes.c_void_p]
+    k32.SetFilePointerEx.argtypes = [wintypes.HANDLE, ctypes.c_longlong, ctypes.c_void_p, wintypes.DWORD]
+    k32.SetEndOfFile.argtypes = [wintypes.HANDLE]
+    with open(path, "wb") as f:
+        handle = msvcrt.get_osfhandle(f.fileno())
+        done = wintypes.DWORD()
+        sparse = 0x000900C4  # FSCTL_SET_SPARSE
+        if not (k32.DeviceIoControl(handle, sparse, None, 0, None, 0, ctypes.byref(done), None)
+                and k32.SetFilePointerEx(handle, size, None, 0) and k32.SetEndOfFile(handle)):
+            raise ctypes.WinError(ctypes.get_last_error())
+
+
+def bin_entries(original: Path) -> list[tuple[Path, Path]]:
+    """The ($I, $R) pairs of the Recycle Bin that came from `original`, a path the test made."""
+    found = []
+    for info in Path(original.anchor, "$Recycle.Bin").glob("*/$I*"):
+        try:
+            raw = info.read_bytes()
+        except OSError:
+            continue
+        # $I, version 2: 8 bytes version, size, date, then the length and the UTF-16 path.
+        if raw[:8] == b"\x02\0\0\0\0\0\0\0" and raw[28:].decode("utf-16-le", "replace").rstrip("\0").lower() == str(original).lower():
+            found.append((info, info.with_name("$R" + info.name[2:])))
+    return found
+
+
+def drop_from_bin(original: Path) -> None:
+    for info, data in bin_entries(original):
+        if data.is_dir():
+            shutil.rmtree(data, True)
+        else:
+            data.unlink(missing_ok=True)
+        info.unlink(missing_ok=True)
 
 
 class _TempBase(unittest.TestCase):
@@ -192,6 +239,13 @@ class RealWorkerTests(_TempBase):
         self.assertTrue(got["ok"], got)
         self.assertFalse(got["data"]["admin"])
 
+    def test_traces_are_listed_without_admin_rights(self) -> None:
+        got = self.call("listTraces", {"ids": ["ClipboardHistory", "Prefetch", "Nope"]})
+        self.assertTrue(got["ok"], got.get("error"))
+        self.assertEqual([c["id"] for c in got["data"]["categories"]], ["ClipboardHistory"])
+        got = self.call("listTraces", {"ids": ["Prefetch"]})
+        self.assertEqual(got["data"]["categories"], [])
+
     def test_admin_categories_are_refused(self) -> None:
         got = self.call("scan", {"ids": ["UserTemp", "Prefetch", "WindowsUpdate", "Nope"]})
         self.assertTrue(got["ok"], got)
@@ -226,6 +280,43 @@ class RealWorkerTests(_TempBase):
         got = self.call("recycle", {"paths": [str(missing), "relative.txt"]})
         self.assertTrue(got["ok"], got)
         self.assertEqual([r["ok"] for r in got["data"]["results"]], [False, False])
+
+    def test_recycle_never_deletes_what_the_bin_cannot_take(self) -> None:
+        huge = self.base / "huge.bin"
+        make_huge_sparse(huge)
+        folder = self.base / "holder"
+        folder.mkdir()
+        (folder / "note.txt").write_bytes(b"note")
+        make_huge_sparse(folder / "huge.bin")
+        small = self.base / "small.txt"
+        small.write_bytes(b"small")
+        self.addCleanup(drop_from_bin, small)
+        # The refused ones first: they must not stop the ones after them.
+        got = self.call("recycle", {"paths": [str(huge), str(folder), str(small)]})
+        self.assertTrue(got["ok"], got)
+        self.assertTrue(huge.exists(), "the huge file was permanently deleted")
+        self.assertTrue((folder / "huge.bin").exists(), "the huge file of the folder was permanently deleted")
+        self.assertTrue((folder / "note.txt").exists())
+        rows = got["data"]["results"]
+        self.assertEqual([r["ok"] for r in rows], [False, False, True], rows)
+        self.assertEqual([r["error"] for r in rows[:2]], [TOO_BIG] * 2)
+        self.assertFalse(small.exists())
+        self.assertEqual(len(bin_entries(small)), 1, "the small file is not in the Recycle Bin")
+
+    def test_recycle_bin_turned_off_or_too_small(self) -> None:
+        """The user's bin settings are only read: here they are replaced, never written."""
+        f = self.base / "two_megabytes.bin"
+        f.write_bytes(b"x" * (2 << 20))
+        recycle = ". ([scriptblock]::Create([IO.File]::ReadAllText(" + ps_quote(MODULES / "Recycle.ps1") + ", [Text.Encoding]::UTF8)))"
+        for settings, why in (("@{ Off = $true; MaxMB = 100000 }", NO_BIN), ("@{ Off = $false; MaxMB = 1 }", TOO_BIG)):
+            got = run_ps("\n".join([
+                "[Console]::OutputEncoding = [Text.Encoding]::UTF8",
+                recycle,
+                "function Get-WinCleanBinSettings { param($Volume) " + settings + " }",
+                "ConvertTo-Json (Move-WinCleanToRecycleBin -Path " + ps_quote(f) + ")",
+            ]))
+            self.assertEqual(got, why, settings)
+            self.assertTrue(f.exists(), settings)
 
     def test_startup_toggle_takes_a_bare_name(self) -> None:
         for bad in ("..\\x.lnk", "C:\\x.lnk", "a/b.lnk", "..", ""):
@@ -262,6 +353,28 @@ class RoutingTests(unittest.TestCase):
         ):
             p.start()
             self.addCleanup(p.stop)
+
+    def test_traces_are_listed_by_who_deletes_them(self) -> None:
+        self.user_answer = {"ok": True, "data": {"categories": [{"id": "Recent", "count": 2, "bytes": 10},
+                                                               {"id": "ClipboardHistory", "count": 1, "bytes": 5}]}}
+        self.ps_answer = {"ok": True, "data": {"categories": [{"id": "Prefetch", "count": 4, "bytes": 100}]}}
+        data = self.api._dispatch("listTraces", {})["data"]
+        self.assertNotIn("Prefetch", self.user[0][1]["ids"])
+        self.assertEqual(self.ps, [("listTraces", {"ids": ["Prefetch"]})])
+        self.assertEqual([c["id"] for c in data["categories"]], ["Recent", "Prefetch", "ClipboardHistory"])
+        self.assertEqual((data["totalCount"], data["totalBytes"]), (7, 115))
+        # Without the worker, no half list.
+        self.ps.clear()
+        self.user_answer = user_worker.unavailable("no-shell")
+        got = self.api._dispatch("listTraces", {"ids": ["Recent"]})
+        self.assertEqual((got["ok"], got["errorKey"], self.ps), (False, user_worker.UNAVAILABLE_KEY, []))
+
+    def test_trace_ids_match_the_powershell(self) -> None:
+        got = run_ps(
+            ". ([scriptblock]::Create([IO.File]::ReadAllText(" + ps_quote(MODULES / "Traces.ps1") + ", [Text.Encoding]::UTF8)))\n"
+            "ConvertTo-Json -Compress @(Get-WinCleanTraceCategoryIds)"
+        )
+        self.assertEqual(tuple(got), host_api.TRACE_CATEGORY_IDS)
 
     def test_scope_lists_match_the_powershell(self) -> None:
         got = run_ps(
@@ -529,6 +642,55 @@ class AdminOnlyFolderTests(_TempBase):
             " } | ConvertTo-Json -Compress"
         )
         self.assertEqual(got, {"mine": False, "file": False, "logs": True})
+
+
+@unittest.skipUnless(sys.platform == "win32", "Windows PowerShell")
+class TraceListTests(_TempBase):
+    """The traces list shows what the cleanup deletes: the same files, counted and sized."""
+
+    def list_then_clean(self, folder: Path, patterns: str) -> dict:
+        return run_ps("\n".join([
+            "[Console]::OutputEncoding = [Text.Encoding]::UTF8",
+            ". ([scriptblock]::Create([IO.File]::ReadAllText(" + ps_quote(MODULES / "Traces.ps1") + ", [Text.Encoding]::UTF8)))",
+            # The temporary folder of the test stands for the user's profile.
+            "function Get-WinCleanTrustedBases { @([Environment]::SystemDirectory, " + ps_quote(self.base) + ") }",
+            "$cat = @{ Id = 'X'; Label = 'X'; Scope = 'User'; Paths = @(" + ps_quote(folder) + ")" + patterns + " }",
+            "$list = Get-WinCleanTraceFileList -Cat $cat",
+            "Invoke-WinCleanCleanup -CategoryIds 'X' -Categories @{ X = $cat } -LogPath $null | Out-Null",
+            "ConvertTo-Json -Compress @{ count = $list.Count; bytes = $list.Bytes; "
+            "paths = @($list.Items | ForEach-Object { $_.path }) }",
+        ]))
+
+    def fill(self, folder: Path, files: dict[str, int]) -> list[Path]:
+        made = []
+        for name, size in files.items():
+            f = folder / name
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_bytes(b"x" * size)
+            made.append(f)
+        return made
+
+    def check(self, got: dict, deleted: list[Path], sizes: int) -> None:
+        self.assertEqual([p for p in deleted if p.exists()], [], "the cleanup left a file")
+        self.assertEqual(sorted(got["paths"]), sorted(str(p) for p in deleted))
+        self.assertEqual((got["count"], got["bytes"]), (len(deleted), sizes))
+
+    def test_a_whole_folder_lists_its_subfolders(self) -> None:
+        clip = self.base / "Clipboard"
+        deleted = self.fill(clip, {"root.bin": 3, "Pinned\\a\\data.bin": 5, "HistoryData\\b.txt": 7})
+        outside = self.base / "outside"
+        self.fill(outside, {"keep.txt": 4})
+        if not junction(clip / "link", outside):
+            self.skipTest("junction not available")
+        self.check(self.list_then_clean(clip, ""), deleted, 15)
+        self.assertTrue((outside / "keep.txt").exists())
+
+    def test_patterns_are_listed_in_subfolders_too(self) -> None:
+        shots = self.base / "Screenshots"
+        deleted = self.fill(shots, {"a.png": 1, "old\\b.png": 2})
+        kept = self.fill(shots, {"old\\notes.txt": 9})
+        self.check(self.list_then_clean(shots, "; FilePatterns = @('*.png')"), deleted, 3)
+        self.assertTrue(kept[0].exists())
 
 
 if __name__ == "__main__":

@@ -30,6 +30,7 @@ $Global:WinCleanLogCallback = {
 $Global:WinCleanProgressPath = $null
 $Global:WinCleanAdminOnlyMode = $false
 $Global:WinCleanRoot = Split-Path $PSScriptRoot -Parent
+function Test-WinCleanAdmin { return $false }  # refused below otherwise; Elevate.ps1 is not loaded
 
 function Send-Answer($Obj) {
     $Obj.log = @($Global:WinCleanUserLog)
@@ -55,6 +56,7 @@ foreach ($modName in @(
         'Startup.ps1'
         'Debloat.Apps.ps1'  # Read-WinCleanListFile, for Purge's protected lists
         'Purge.ps1'
+        'Recycle.ps1'
     )) {
     $code = [System.IO.File]::ReadAllText((Join-Path $modDir $modName), $utf8)
     if ($code.Length -gt 0 -and [int][char]$code[0] -eq 0xFEFF) { $code = $code.Substring(1) }
@@ -102,6 +104,15 @@ try {
                 $list += @{ Id = $c.Id; Label = $c.Label; Bytes = [long]$c.Bytes; Count = [int]$c.Count; SizeText = $c.SizeText }
             }
             Ok @{ categories = $list; totalBytes = [long]$scan.TotalBytes; refused = @($sel.Refused) }
+        }
+
+        'listTraces' {
+            # Listed by the process that deletes them: same rights, same files.
+            $cats = Get-WinCleanCategories
+            $traceIds = @(Get-WinCleanTraceCategoryIds)
+            $sel = Get-UserScopeIds -Ids (@($p.ids) | Where-Object { $traceIds -contains $_ }) -Categories $cats
+            if (-not $sel.Ok.Count) { Ok @{ categories = @() }; break }
+            Ok (Invoke-WinCleanListTraces -CategoryIds $sel.Ok)
         }
 
         'clean' {
@@ -223,21 +234,16 @@ try {
 
         'recycle' {
             # DiskMap: move files or folders to the Recycle Bin, with this account's rights.
-            Add-Type -AssemblyName Microsoft.VisualBasic
+            # Never a permanent delete: see modules\Recycle.ps1.
             $results = @()
             foreach ($raw in @($p.paths | Select-Object -First 5000)) {
                 $path = [string]$raw
                 $res = @{ path = $path; ok = $false; error = $null }
                 try {
                     if (-not $path -or -not [IO.Path]::IsPathRooted($path)) { throw 'Chemin invalide' }
-                    if ([IO.Directory]::Exists($path)) {
-                        [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory($path, 'OnlyErrorDialogs', 'SendToRecycleBin')
-                    }
-                    elseif ([IO.File]::Exists($path)) {
-                        [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($path, 'OnlyErrorDialogs', 'SendToRecycleBin')
-                    }
-                    else { throw 'Chemin introuvable' }
-                    if ((Test-Path -LiteralPath $path)) { throw 'Toujours présent après envoi à la Corbeille' }
+                    if (-not ([IO.Directory]::Exists($path) -or [IO.File]::Exists($path))) { throw 'Chemin introuvable' }
+                    $why = Move-WinCleanToRecycleBin -Path $path
+                    if ($why) { throw $why }
                     $res.ok = $true
                 }
                 catch {

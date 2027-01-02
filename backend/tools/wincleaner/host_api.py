@@ -121,6 +121,10 @@ TOKEN_ACTIONS = frozenset({
 # that only administrators can change (Get-WinCleanAdminCategoryIds, Cleanup.Categories.ps1;
 # the PowerShell checks the folders again). Every other category is the user's own files,
 # cleaned by user_worker without admin rights.
+# Get-WinCleanTraceCategoryIds (modules/Traces.ps1), same order.
+TRACE_CATEGORY_IDS = (
+    "Recent", "JumpLists", "ExplorerHistory", "Thumbnails", "Prefetch", "ClipboardHistory", "Screenshots",
+)
 ADMIN_CATEGORY_IDS = frozenset({"WindowsUpdate", "DeliveryOpt", "Prefetch", "SystemCrashDumps", "WindowsLogs"})
 
 # Startup entries the administrator PowerShell turns off (HKLM Run keys, all-users Startup
@@ -457,6 +461,8 @@ class WinCleanerHostApi:
                 self._current_proc = None
 
     def _dispatch(self, action: str, payload: dict) -> dict:
+        if action == "listTraces":
+            return self._list_traces(payload)
         if action == "scanClean":
             return self._scan_clean(payload)
         if action == "runClean":
@@ -470,6 +476,30 @@ class WinCleanerHostApi:
     @staticmethod
     def _user_notice(res: dict) -> dict:
         return {"errorKey": res.get("errorKey") or "", "error": str(res.get("error") or "")[:600]}
+
+    def _list_traces(self, payload: dict) -> dict:
+        """The user's own traces are listed by the worker that deletes them, the rest by the admin."""
+        asked = payload.get("ids") or list(TRACE_CATEGORY_IDS)
+        user_ids, admin_ids = _split_ids([i for i in asked if i in TRACE_CATEGORY_IDS])
+        cats: list[dict] = []
+        if user_ids:
+            res = self._call_user("listTraces", {"ids": user_ids})
+            if not (res.get("ok") and isinstance(res.get("data"), dict)):
+                notice = self._user_notice(res)
+                return {"ok": False, "error": notice["error"], "errorKey": notice["errorKey"], "data": None}
+            cats += [c for c in res["data"].get("categories") or [] if isinstance(c, dict) and c.get("id") in user_ids]
+        if admin_ids:
+            admin = self._run_ps("listTraces", {"ids": admin_ids})
+            if not admin.get("ok"):
+                return admin
+            cats += [c for c in (admin.get("data") or {}).get("categories") or []
+                     if isinstance(c, dict) and c.get("id") in admin_ids]
+        cats.sort(key=lambda c: TRACE_CATEGORY_IDS.index(c["id"]))
+        total = sum(user_worker.count(c.get("bytes")) for c in cats)
+        return {"ok": True, "error": None, "data": {
+            "categories": cats, "totalBytes": total, "totalText": _fmt_size(total),
+            "totalCount": sum(user_worker.count(c.get("count")) for c in cats),
+        }}
 
     def _scan_clean(self, payload: dict) -> dict:
         user_ids, admin_ids = _split_ids(payload.get("ids"))

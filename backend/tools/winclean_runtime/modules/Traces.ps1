@@ -114,40 +114,55 @@ function Clear-WinCleanExplorerHistory {
     return $cleared
 }
 
+function Get-WinCleanTraceFiles {
+    # The files the cleanup deletes under Path, walked the way it deletes them (Cleanup.Cleaner.ps1):
+    # subfolders included, links never followed, excluded entries left out.
+    param([string]$Path, [string[]]$FilePatterns, [string[]]$Exclusions)
+    if (-not (Test-WinCleanCleanRoot -Path $Path)) { return }
+    $item = Get-Item -LiteralPath $Path -Force -ErrorAction Stop
+    if ($FilePatterns) {
+        # Each matching file is deleted (and checked against the exclusions) on its own.
+        $found = if (-not $item.PSIsContainer) { $item }
+        else { foreach ($pat in $FilePatterns) { Get-WinCleanFilesNoLink -Path $Path -Filter $pat } }
+        $found | Where-Object { -not (Test-WinCleanPathExcluded -Path $_.FullName -Exclusions $Exclusions) }
+    }
+    else {
+        # The folder is emptied: each entry goes with all it holds, unless it is excluded.
+        Get-ChildItem -LiteralPath $Path -Force -ErrorAction SilentlyContinue |
+            Where-Object { -not (Test-WinCleanPathExcluded -Path $_.FullName -Exclusions $Exclusions) } |
+            ForEach-Object {
+                if (-not $_.PSIsContainer) { $_ }
+                elseif (Test-WinCleanMayEnter -Item $_) { Get-WinCleanFilesNoLink -Path $_.FullName }
+            }
+    }
+}
+
 function Get-WinCleanTraceFileList {
     param(
-        [object]$Cat,
-        [int]$MaxItems = 200
+        [object]$Cat
     )
     $items = New-Object System.Collections.ArrayList
     $bytes = [long]0
     $count = 0
-    $patterns = if ($Cat.FilePatterns) { @($Cat.FilePatterns) } else { @('*') }
+    $excluded = @(Get-WinCleanUserExclusions -BaseDir (Get-WinCleanBaseDir))
 
     foreach ($path in @($Cat.Paths)) {
         if ($path -like 'SPECIAL:*') { continue }
         if (-not $path -or -not (Test-Path -LiteralPath $path)) { continue }
         try {
-            $item = Get-Item -LiteralPath $path -Force -ErrorAction Stop
-            if (-not $item.PSIsContainer) {
-                $count++
-                $bytes += [long]$item.Length
-                Add-WinCleanTraceItem -List $items -Name $item.Name -Path $item.FullName -Detail '' -Size ([long]$item.Length)
-                continue
-            }
-            foreach ($pat in $patterns) {
-                Get-ChildItem -LiteralPath $path -Filter $pat -Force -ErrorAction SilentlyContinue |
-                    Where-Object { -not $_.PSIsContainer } |
-                    ForEach-Object {
-                        $count++
-                        $bytes += [long]$_.Length
-                        $detail = ''
-                        if ($_.Extension -eq '.lnk') {
-                            $detail = Get-WinCleanLnkTarget -LnkPath $_.FullName
-                        }
-                        Add-WinCleanTraceItem -List $items -Name $_.Name -Path $_.FullName -Detail $detail -Size ([long]$_.Length)
+            $root = (Get-Item -LiteralPath $path -Force -ErrorAction Stop).FullName.TrimEnd('\') + '\'
+            Get-WinCleanTraceFiles -Path $path -FilePatterns $Cat.FilePatterns -Exclusions $excluded |
+                ForEach-Object {
+                    $count++
+                    $bytes += [long]$_.Length
+                    $detail = ''
+                    if ($_.Extension -eq '.lnk') {
+                        $detail = Get-WinCleanLnkTarget -LnkPath $_.FullName
                     }
-            }
+                    # In a subfolder, the name says which one.
+                    $name = if ($_.FullName.StartsWith($root, [StringComparison]::OrdinalIgnoreCase)) { $_.FullName.Substring($root.Length) } else { $_.Name }
+                    Add-WinCleanTraceItem -List $items -Name $name -Path $_.FullName -Detail $detail -Size ([long]$_.Length)
+                }
         }
         catch { }
     }
