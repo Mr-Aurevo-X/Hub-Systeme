@@ -1,9 +1,9 @@
 {
-  "suiteVersion": "v2.1.8",
-  "tag": "v2.1.8",
+  "suiteVersion": "v2.1.9",
+  "tag": "v2.1.9",
   "hub": "systeme",
   "repo": "MrAurevo/Hub-Systeme",
   "packs": {
-    "hub-systeme": "v2.1.8"
+    "hub-systeme": "v2.1.9"
   }
 }

@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.1.9
+
+- **DiskMap no longer deletes for good what the Recycle Bin cannot take.** Before, an item too big for the Recycle Bin
+  could be permanently deleted. Now it stays where it is and a message says why; the same applies when the drive has no
+  Recycle Bin, when the bin is turned off or when the path is too long. This version cannot bring back files already
+  deleted.
+- Traces: the list now shows what will be deleted in subfolders too (clipboard history, screenshots). Before, those files
+  were deleted without being listed.
+
+Windows builds are not code-signed; SmartScreen may warn. Each asset is listed with its SHA-256 in `SHA256SUMS.txt`.
+
 ## 2.1.8
 
 - DiskMap: a deleted file or folder now leaves the lists right away.
